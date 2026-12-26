@@ -1,6 +1,6 @@
 extends Node
 ## Abre uma cena, roda um roteiro e salva capturas. Uso (veja LEIAME):
-##   godot --fixed-fps 60 --scene res://testes/foto.tscn -- <roteiro> <pasta>
+##   godot --fixed-fps 60 --scene res://testes/foto.tscn -- <roteiro> <pasta> [nomes]
 ## Entre as fotos o desenho fica desligado: sem placa de vídeo isso economiza minutos.
 
 var pasta := "/tmp"
@@ -66,6 +66,45 @@ func extras() -> void:
 		await foto("extras%d" % i)
 		m._mudar(1)
 		await esperar(0.5)
+
+
+## Revisão dos modelos: corpo inteiro, costas e rosto, com luz de estúdio e sem o acabamento da tela.
+## Aceita nomes no fim: -- modelos /tmp lily,ed
+func modelos() -> void:
+	var a := OS.get_cmdline_user_args()
+	var m := await abrir("res://ui/extras/extras.tscn")
+	m.set_process(false)
+	m.get_node("Ui").visible = false
+	m.get_node("Acabamento").visible = false
+	m.get_node("Palco").visible = false
+	m.get_node("Foco").visible = false
+	for l: Array in [[Vector3(-1.8, 2.7, 2.6), Color(1, 0.94, 0.86), 3.2], [Vector3(2.4, 1.6, 2.0), Color(0.62, 0.7, 1), 1.3], [Vector3(1.6, 2.6, -2.4), Color(1, 0.72, 0.55), 3.0]]:
+		var o := OmniLight3D.new()
+		o.position = l[0]
+		o.light_color = l[1]
+		o.light_energy = l[2]
+		o.omni_range = 9.0
+		o.shadow_enabled = true
+		m.add_child(o)
+	for id: String in (a[2].split(",") if a.size() > 2 else PackedStringArray(Elenco.ORDEM)):
+		m.boneco.queue_free()
+		m.boneco = Elenco.ficha(id).cena.instantiate()
+		var b: Animatronico = m.boneco
+		m.add_child(b)
+		b.tiques = 0.0
+		b.posar({}, true)
+		await get_tree().process_frame
+		var alto := b.rosto().y
+		for v: Array in [["corpo", 24.0], ["costas", 205.0]]:
+			b.rotation_degrees.y = v[1]
+			m.camera.fov = 30
+			m.camera.position = Vector3(0, alto * 0.60, 5.2 * maxf(1.0, alto / 1.85))
+			await foto("%s_%s" % [id, v[0]])
+		for v: Array in [["rosto", 0.0], ["perfil", 42.0]]:
+			b.rotation_degrees.y = v[1]
+			m.camera.fov = 26
+			m.camera.position = Vector3(0, alto + 0.02, 1.75 * b.porte)
+			await foto("%s_%s" % [id, v[0]])
 
 
 func _noite() -> Noite:
