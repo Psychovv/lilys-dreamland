@@ -1,5 +1,7 @@
-"""Sintetiza todos os sons do jogo (nada baixado, nada com direito autoral de terceiros). Saída: jogo/sons/*.ogg"""
-import numpy as np,subprocess,os
+"""Sintetiza todos os sons do jogo (nada baixado, nada com direito autoral de terceiros). Saída: jogo/sons/*.ogg
+uso: python sons.py [nome,nome]   (sem nome, refaz todos)"""
+import numpy as np,subprocess,os,sys
+SO=sys.argv[1].split(",") if len(sys.argv)>1 else None
 from scipy.signal import butter,sosfilt,fftconvolve
 SR=44100;OUT=os.path.join(os.path.dirname(os.path.abspath(__file__)),'..','jogo','sons','');R=np.random.default_rng(11)
 T=lambda d:np.arange(int(SR*d))/SR
@@ -22,6 +24,7 @@ def mix(*L):
 def loop(x,f=1.):
     n=int(SR*f);x=st(x);a=np.sqrt(np.linspace(0,1,n))[:,None];y=x[:-n].copy();y[:n]=y[:n]*a+x[-n:]*np.sqrt(1-a**2);return y
 def grava(n,x,pico=.9,sat=0,q=5):
+    if SO and n not in SO:return
     x=st(x)
     if sat:x=np.tanh(x*sat)
     x=x/np.abs(x).max()*pico;subprocess.run(['ffmpeg','-y','-loglevel','error','-f','f32le','-ar',str(SR),'-ac','2','-i','-','-c:a','libvorbis','-q:a',str(q),OUT+n+'.ogg'],input=x.astype(np.float32).tobytes(),check=True);print(n,round(len(x)/SR,1),'s')
@@ -87,3 +90,10 @@ grava('hora',rev((np.sin(2*np.pi*147*T(2.6))*.6+np.sin(2*np.pi*294*T(2.6))*.25+n
 grava('estatica',filt(ru(1.6),[500,9500],'band')*(.7+.3*(np.random.default_rng(3).random(int(SR*1.6)//400+1).repeat(400)[:int(SR*1.6)]))*env(1.6,.004,2),.7)
 grava('glitch',mix(*[(R.uniform(0,.3),filt(ru(.06),[600,7000],'band')*env(.06,.001,3)) for _ in range(6)],(.05,servo(90,240,.35)*.8)),.45)
 grava('ui_passar',filt(ru(.05),[500,2500],'band')*env(.05,.002,5),.25);grava('ui_ok',rev(mix((0,sweep(150,55,.35)*env(.35,.002,5)),(0,filt(ru(.08),2500)*env(.08)*.6)),SALA,.6),.6)
+# ---- coruja: pio grave que desafina no fim, asas quase mudas e guincho agudo
+def pio(d,f,cai=.94):
+    t=T(d);e=np.sin(np.pi*np.clip(t/d,0,1))**.55;fr=f*np.interp(t/d,[0,.12,.7,1],[.9,1,1,cai])*(1+.012*np.sin(2*np.pi*5.5*t));p=2*np.pi*np.cumsum(fr)/SR
+    return (np.sin(p)+.28*np.sin(2*p+.4)+.12*np.sin(3*p)+filt(ru(d),[f*.8,f*3],'band')*.35)*e
+grava('pio',rev(mix((0,pio(.42,322)*.75),(.62,pio(.2,318)*.6),(.88,pio(.24,326)*.65),(1.3,pio(1.25,300,.72)),(1.5,servo(95,60,.9)*.16)),NAVE,1.1),.9)
+grava('asas',rev(mix(*[(i*.34,filt(ru(.34),[70,620],'band')*np.sin(np.pi*T(.34)/.34)**2*(1-i*.17)) for i in range(4)]),SALA,.5),.8)
+g=grito(690,1.4,21);u=sweep(1500,2700,1.2,'saw')*np.sin(np.pi*T(1.2)/1.2)**.4*(.6+.4*np.sin(2*np.pi*31*T(1.2)));grava('susto_coruja',rev(mix((0,g),(.03,filt(u,[1200,6500],'band')*.7)),SALA,.22),.99,1.6,6)
