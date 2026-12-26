@@ -1,0 +1,40 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://salas/sala.gd" id="1"]
+[ext_resource type="PackedScene" path="res://salas/modelos/duto.glb" id="2"]
+[ext_resource type="Texture2D" path="res://salas/modelos/duto_luz.png" id="3"]
+
+[node name="Duto" type="Node3D"]
+script = ExtResource("1")
+luz_base = ExtResource("3")
+
+[node name="Modelo" parent="." instance=ExtResource("2")]
+
+[node name="Camera" type="Camera3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 0.99995, 0.009677, 0, -0.009677, 0.99995, 0, 0.42, 3.2)
+fov = 41.6
+near = 0.03
+far = 60.0
+
+[node name="Luzes" type="Node3D" parent="."]
+
+[node name="Luz0" type="OmniLight3D" parent="Luzes"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.27, 0.9, -1.2)
+light_color = Color(1.000, 0.804, 0.549, 1)
+light_energy = 0.75
+light_specular = 0.6
+omni_range = 9.0
+
+[node name="Luz1" type="OmniLight3D" parent="Luzes"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.7, 3)
+light_color = Color(0.667, 0.706, 0.941, 1)
+light_energy = 0.35
+light_specular = 0.6
+omni_range = 9.0
+
+[node name="Luz2" type="OmniLight3D" parent="Luzes"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.6, -5)
+light_color = Color(0.863, 0.235, 0.157, 1)
+light_energy = 0.25
+light_specular = 0.6
+omni_range = 9.0
