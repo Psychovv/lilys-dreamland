@@ -362,10 +362,14 @@ func _animar_apagao(delta: float) -> void:
 		for m: MeshInstance3D in b.find_children("*", "MeshInstance3D", true, false):
 			m.layers = CAMADA_PORTA
 		b.olho_acoes("brilho", 1.6)
+		$LuzApagao.global_position = b.rosto() + (camera.global_position - b.rosto()).normalized() * 0.75 + Vector3(0, -0.55, 0)
+		$LuzApagao.visible = true
+		(salas[&"escritorio"] as Escritorio).parametro("ambiente", 0.012)
 		b.visible = true
 	if _apagao >= 4.0:
 		var pisca := sin(_apagao * 13.0) + sin(_apagao * 31.0) > -0.5
 		b.visible = _apagao < _apagao_fim - 2.2 and (pisca or Estado.menos_flashes)
+		$LuzApagao.visible = b.visible
 	if antes < _apagao_fim - 2.2 and _apagao >= _apagao_fim - 2.2:
 		Som.silencio()
 	if _apagao >= _apagao_fim:
