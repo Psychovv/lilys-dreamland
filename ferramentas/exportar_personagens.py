@@ -1,14 +1,17 @@
 """Malha leve + texturas (cor, relevo, ORM) a partir da malha detalhada. Saída: jogo/personagens/modelos/<nome>.glb
-uso: python exportar_personagens.py [nome,nome]"""
+uso: python exportar_personagens.py [nome,nome]   (coruja_a, coruja_b e coruja_c vêm de modelar_coruja.py)
+     SAIDA=../arte/modelos python exportar_personagens.py coruja_b   (para guardar fora do jogo)"""
 import bpy,sys,os,math,pickle,time,numpy as np
 from mathutils import Matrix,Euler,Vector
-AQUI=os.path.dirname(os.path.abspath(__file__));OUT=os.path.join(AQUI,'..','jogo','personagens','modelos');os.makedirs(OUT,exist_ok=True)
-PARTS,INFO=pickle.load(open(os.path.join(AQUI,'saida','partes.pkl'),'rb'));PX=.00252
+AQUI=os.path.dirname(os.path.abspath(__file__));OUT=os.environ.get('SAIDA') or os.path.join(AQUI,'..','jogo','personagens','modelos');os.makedirs(OUT,exist_ok=True)
+ARQ=lambda n:os.path.join(AQUI,'saida',n+'.pkl');PX=.00252
+PARTS,INFO=pickle.load(open(ARQ('partes'),'rb')) if os.path.exists(ARQ('partes')) else([],{})
 PAI=dict(quadril=None,tronco='quadril',pescoco='tronco',cabeca='pescoco',boca='cabeca')
 for n in 'ED':PAI.update({'olho'+n:'cabeca','palp'+n:'cabeca','orelha'+n:'cabeca','orelha'+n+'2':'orelha'+n,'ombro'+n:'tronco','braco'+n:'tronco','antebraco'+n:'braco'+n,'mao'+n:'antebraco'+n,'coxa'+n:'quadril','canela'+n:'coxa'+n,'pe'+n:'canela'+n})
 RM=dict(plastico=(.47,0),fosco=(.75,0),brilho=(.2,0),metal=(.36,.9),preto=(.85,0),dente=(.28,0),lingua=(.3,0),pano=(.66,0))
 SUJ=dict(plastico=.62,fosco=.2,brilho=.25,metal=.6,preto=0,dente=.5,lingua=.3,pano=.4)
 lin=lambda c:np.where(c<=.04045,c/12.92,((c+.055)/1.055)**2.4)
+PAI.update({f'olho{i}':'cabeca' for i in range(1,9)})
 def piv(w):
     I=INFO[w];W=I['w'];ez=I['eye'];d=dict(quadril=(0,0,300),tronco=(0,0,340),pescoco=(0,2,535),cabeca=(0,6,ez-62));h={'boca':(0,18,-50)}
     for n,s in(('E',-1),('D',1)):
@@ -42,27 +45,39 @@ def alto_normal(k):
         g=t.nodes.new('ShaderNodeTexCoord');n=t.nodes.new('ShaderNodeTexNoise');n.inputs['Scale'].default_value=.12;n.inputs['Detail'].default_value=8;bp=t.nodes.new('ShaderNodeBump');bp.inputs['Strength'].default_value=f;bp.inputs['Distance'].default_value=.004
         t.links.new(g.outputs['Object'],n.inputs['Vector']);t.links.new(n.outputs[0],bp.inputs['Height']);t.links.new(bp.outputs[0],b.inputs['Normal'])
     return m
+def alisar(me,n=40):
+    """tira o relevo sem encolher (Taubin); serve só para o recorte da textura sair em pedaços grandes"""
+    nv=len(me.vertices);co=np.empty(nv*3,np.float32);me.vertices.foreach_get('co',co);co=co.reshape(-1,3);e=np.empty(len(me.edges)*2,np.int32);me.edges.foreach_get('vertices',e);e=e.reshape(-1,2)
+    g=np.maximum(np.bincount(e.ravel(),minlength=nv),1)[:,None];x=co.astype(np.float64)
+    for i in range(n*2):
+        m=np.zeros_like(x);np.add.at(m,e[:,0],x[e[:,1]]);np.add.at(m,e[:,1],x[e[:,0]]);x+=(.55 if i%2==0 else -.57)*(m/g-x)
+    me.vertices.foreach_set('co',x.astype(np.float32).ravel());me.update();nr=np.empty(nv*3,np.float32);me.vertices.foreach_get('normal',nr);return co,nr.reshape(-1,3)
 for w in(sys.argv[1].split(',') if len(sys.argv)>1 else list(INFO)):
-    T0=time.time();bpy.ops.wm.read_factory_settings(use_empty=True);sc=bpy.context.scene;sc.render.engine='CYCLES';sc.cycles.device='CPU';d,h,H=piv(w);TAM=2048
+    T0=time.time();bpy.ops.wm.read_factory_settings(use_empty=True);sc=bpy.context.scene;sc.render.engine='CYCLES';sc.cycles.device='CPU';TAM=2048;COR=w.startswith('coruja')
+    if COR:  # a coruja já vem com as peças em volta de cada junta
+        FT=pickle.load(open(ARQ(w),'rb'));LISTA=[(w,*p) for p in FT['partes']];pos=lambda j:Vector(FT['juntas'][j])
+    else:
+        d,h,H=piv(w);LISTA=PARTS;pos=lambda j:(H@Vector(h[j])) if j in h else Vector(d[j])
     mats={m:{k:(alto_normal(k) if m=='nm' else emit(k,m)) for k in RM} for m in('cor','orm','nm')}
     altos=[];baixos=[];olhos=[]
-    pos=lambda j:(H@Vector(h[j])) if j in h else Vector(d[j])
-    for i,(ww,j,mt,v,f,c) in enumerate(PARTS):
+    for i,(ww,j,mt,v,f,c) in enumerate(LISTA):
         if ww!=w:continue
         if mt=='olho':olhos.append((j,f));continue
-        if j in h or j=='cabeca':v=(np.array(H)@np.c_[v,np.ones(len(v))].T).T[:,:3].astype(np.float32)
-        p=pos(j);v=v-np.array(p,np.float32)
+        if not COR and(j in h or j=='cabeca'):v=(np.array(H)@np.c_[v,np.ones(len(v))].T).T[:,:3].astype(np.float32)
+        if not COR:v=v-np.array(pos(j),np.float32)
         me=bpy.data.meshes.new('a');me.vertices.add(len(v));me.vertices.foreach_set('co',v.ravel());me.loops.add(len(f)*3);me.loops.foreach_set('vertex_index',f[:,::-1].ravel());me.polygons.add(len(f));me.polygons.foreach_set('loop_start',np.arange(0,len(f)*3,3));me.polygons.foreach_set('use_smooth',np.ones(len(f),bool));me.update(calc_edges=True)
         a=me.color_attributes.new('Col','FLOAT_COLOR','POINT');a.data.foreach_set('color',np.c_[lin(c),np.ones(len(c))].astype(np.float32).ravel())
         A=bpy.data.objects.new('a%d'%i,me);sc.collection.objects.link(A);A['k']=mt
-        md=A.modifiers.new('d','DECIMATE');alvo=max(220,min(3200,len(f)*.03));alvo=9000 if j=='cabeca' and mt=='plastico' and len(f)>120000 else alvo;alvo=max(alvo,7500) if j in('quadril','tronco') and mt=='plastico' else alvo;md.ratio=min(1,alvo/len(f))
+        md=A.modifiers.new('d','DECIMATE');alvo=max(220,min(3200,len(f)*.03));alvo=9000 if j=='cabeca' and mt=='plastico' and len(f)>120000 else alvo;alvo=max(alvo,7500) if j in('quadril','tronco') and mt=='plastico' else alvo;alvo=dict(cabeca=13000,tronco=13000,braco=3200,antebraco=2600,coxa=3200).get(j.rstrip('ED'),alvo) if COR and mt=='pano' and len(f)>60000 else max(260,min(1900,len(f)*.012)) if COR else alvo;md.ratio=min(1,alvo/len(f))
         bm=bpy.data.meshes.new_from_object(A.evaluated_get(bpy.context.evaluated_depsgraph_get()));A.modifiers.clear();bm.color_attributes.remove(bm.color_attributes[0]);bm.materials.clear()
         B=bpy.data.objects.new(f'{j}__{i}',bm);sc.collection.objects.link(B);B['j']=j
         for o in(A,B):o.scale=(PX,)*3
         A.location=B.location=((len(altos)%8)*2.,(len(altos)//8)*2.,0);altos.append(A);baixos.append(B)
     lm=bpy.data.materials.new(w);lm.use_nodes=True;t=lm.node_tree;no=t.nodes.new('ShaderNodeTexImage');t.nodes.active=no
     for B in baixos:B.data.materials.append(lm)
-    sel(baixos,baixos[0]);bpy.ops.object.mode_set(mode='EDIT');bpy.ops.mesh.select_all(action='SELECT');bpy.ops.uv.smart_project(angle_limit=math.radians(62),island_margin=.0015,area_weight=.4);bpy.ops.object.mode_set(mode='OBJECT')
+    orig=[alisar(B.data) for B in baixos] if COR else []
+    sel(baixos,baixos[0]);bpy.ops.object.mode_set(mode='EDIT');bpy.ops.mesh.select_all(action='SELECT');bpy.ops.uv.smart_project(angle_limit=math.radians(74 if COR else 62),island_margin=.0015,area_weight=.4);bpy.ops.object.mode_set(mode='OBJECT')
+    for B,(co,nr) in zip(baixos,orig):B.data.vertices.foreach_set('co',co.ravel());B.data.update()
     im={};bk=sc.render.bake;bk.use_selected_to_active=True;bk.cage_extrusion=.022;bk.max_ray_distance=.055;bk.margin=8;sc.cycles.samples=6;sc.cycles.use_denoising=False
     for A in altos:A.data.materials.append(mats['cor'][A['k']])
     sel(altos,altos[0]);bpy.ops.object.join();ALTO=altos[0];slots=[m.name[3:].split('.')[0] for m in ALTO.data.materials]
@@ -72,12 +87,17 @@ for w in(sys.argv[1].split(',') if len(sys.argv)>1 else list(INFO)):
             c=B.copy();c.data=B.data.copy();sc.collection.objects.link(c);cs.append(c)
         sel(cs,cs[0]);bpy.ops.object.join();return cs[0]
     BX=copia()
+    if COR:  # os raios saem da superfície alisada; pela normal das escamas eles entram de lado e pegam o avesso
+        for B,(co,nr) in zip(baixos,orig):B.data.vertices.foreach_set('co',(co+nr*(.017/PX)).ravel())
+        GA=copia();GA.hide_render=True;bk.use_cage=True;bk.cage_object=GA;bk.max_ray_distance=.045
+        for B,(co,nr) in zip(baixos,orig):B.data.vertices.foreach_set('co',co.ravel());B.data.update()
     for B in baixos:B.hide_render=True
     for nome,tipo in(('cor','EMIT'),('orm','EMIT'),('nm','NORMAL')):
         I=bpy.data.images.new(w+'_'+nome,TAM,TAM,alpha=False,float_buffer=False);I.colorspace_settings.name='sRGB' if nome=='cor' else 'Non-Color';no.image=I;im[nome]=I
         for q,k in enumerate(slots):ALTO.data.materials[q]=mats[nome][k]
         sel([ALTO,BX],BX);bpy.ops.object.bake(type=tipo);print(w,nome,round(time.time()-T0),flush=True)
     bpy.data.objects.remove(ALTO);bpy.data.objects.remove(BX)
+    if COR:bk.use_cage=False;bpy.data.objects.remove(GA)
     # oclusão com o boneco montado
     for B in baixos:B.location=pos(B['j'])*PX
     bpy.context.view_layer.update();BX=copia();BX.hide_render=False;ao=bpy.data.images.new(w+'_ao',1024,1024,alpha=False);ao.colorspace_settings.name='Non-Color';no.image=ao;bk.use_selected_to_active=False;sc.cycles.samples=32;sc.world=bpy.data.worlds.new('w');sc.world.light_settings.distance=.22
