@@ -1,0 +1,14 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://personagens/animatronico.gd" id="1"]
+[ext_resource type="PackedScene" path="res://personagens/modelos/coruja_a.glb" id="2"]
+
+[node name="Coruja" type="Node3D"]
+script = ExtResource("1")
+id = "coruja"
+cor_iris = Color(0.86, 0.46, 0.05, 1)
+porte = 1.6
+tamanho_iris = 0.62
+olho_morto = true
+
+[node name="Modelo" parent="." instance=ExtResource("2")]
