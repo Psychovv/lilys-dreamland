@@ -3,7 +3,7 @@
   B "Cabeça virada": sem rosto, dentes de gente, feita para usar a cabeça de ponta-cabeça
   C "O ninho": pescoço comprido, bico partido, vários olhos
 As peças ficam em volta da própria junta, na mesma unidade de modelar.py. Para trocar a versão do jogo:
-  python modelar_coruja.py && python exportar_personagens.py coruja_b
+  python modelar_coruja.py && python exportar_personagens.py coruja_b      (python modelar_coruja.py a: só a do jogo)
 e aponte jogo/personagens/coruja.tscn para o modelo novo.
 Saída: saida/coruja_a.pkl, coruja_b.pkl e coruja_c.pkl. As três saem sempre juntas porque dividem o sorteio."""
 import os
@@ -17,6 +17,14 @@ def esc(u,v,w,h):
         r=r0+k;off=.5*np.mod(r,2);i=np.round(u/w-off);cx=(i+off)*w;cy=r*h
         d=np.sqrt(((u-cx)/(w*.60))**2+((v-cy)/(h*1.65))**2);m=(d<1)&(v<=cy+h*.2)&~done;best=np.where(m,d,best);idn=np.where(m,np.mod(i*7.3+r*3.1,1.),idn);done|=m
     return best.astype(F),idn
+def barbas(u,v,w,h,e):
+    """desenho da pena: haste clara no meio e barbas inclinadas, de 0 a 1"""
+    r0=np.floor(v/h);best=np.full(u.shape,9.,F);best[:]=w
+    for k in(3,2,1,0,-1):
+        r=r0+k;off=.5*np.mod(r,2);cx=(np.round(u/w-off)+off)*w;cy=r*h;m=(np.sqrt(((u-cx)/(w*.60))**2+((v-cy)/(h*1.65))**2)<1)&(v<=cy+h*.2)&(best==w);best=np.where(m,u-cx,best)
+    a=np.abs(best);return np.clip(1-a/1.6,0,1).astype(F),(.5+.5*np.sin((v+a*.9)*1.15)).astype(F)
+def penugem(o,x,y,z,u,v,w,h,e):
+    q,b=barbas(u,v,w,h,e);o=o*(1-.26*b*np.clip(1-q,0,1))[...,None];return mix(o,q*.55*(e<.9),CRE)
 def P(j,mat,f,lo,hi,step,cf):add(WHO,j,mat,f,lo,hi,step,cf)
 def fio(p,q,cai,r,j,cor,n=9,mat='fosco'):
     p=np.array(p,F);q=np.array(q,F);t=np.linspace(0,1,n);L=p+(q-p)*t[:,None];L[:,2]-=cai*4*t*(1-t);L[1:-1]+=rng.normal(0,abs(cai)*.05+1,(n-2,3))
@@ -42,7 +50,7 @@ def tronco(prof,alt,buraco,dano_,barriga=CRE):
         return s
     def c(x,y,z):
         d=base(x,y,z);e,i=esc(uv(x,y),z,40,30);fr=np.clip((np.cos(np.arctan2(x,-y))-.55)*5,0,1)*np.clip((alt*.86-z)/30,0,1)
-        o=col(x.shape,BRN);o=mix(o,fr,barriga);o*=(.72+.5*i)[...,None];o=mix(o,(e-.72)*2.6,ESC);o=mix(o,(noise(x,y,z,80,0)-.4)*.7,(44,36,34));o[d<-5]=np.array((.035,.028,.026));return o
+        o=col(x.shape,BRN);o=mix(o,fr,barriga);o*=(.72+.5*i)[...,None];o=penugem(o,x,y,z,uv(x,y),z,40,30,e);o=mix(o,(e-.72)*2.6,ESC);o=mix(o,(noise(x,y,z,80,0)-.4)*.7,(44,36,34));o[d<-5]=np.array((.035,.028,.026));return o
     m=max(prof)+16;P('tronco','pano',f,(-m,-m,-4),(m,m,alt+4),1.8,c)
     # por dentro: coluna, costelas e fios
     def endo(x,y,z):
@@ -79,10 +87,10 @@ def braco(S,s,Lb,La,sh=True,penas=8,cp=1.,garra=1.):
         def f(x,y,z):
             d=base(x,y,z);u,zz=np.broadcast_arrays(np.arctan2(x,-y)*40,z);e,i=esc(u,zz,30,24);d=d-e**2.2*4.2;s_=np.maximum(d,-(d+7));n=noise(x+s*200,y,z,70,2)+.5*noise(x,y,z,17,0);return np.maximum(s_,(n-am)*18)
         def c(x,y,z):
-            e,i=esc(np.arctan2(x,-y)*40,z,30,24);o=col(x.shape,BRN)*(.7+.5*i)[...,None];o=mix(o,(e-.72)*2.6,ESC);o[base(x,y,z)<-3.5]=np.array((.03,.026,.025));return o
+            e,i=esc(np.arctan2(x,-y)*40,z,30,24);o=penugem(col(x.shape,BRN)*(.7+.5*i)[...,None],x,y,z,np.arctan2(x,-y)*40,z,30,24,e);o=mix(o,(e-.72)*2.6,ESC);o[base(x,y,z)<-3.5]=np.array((.03,.026,.025));return o
         return f,c
     if sh:
-        f,c=casca((0,0,-Lb*.86),(0,0,22),[34,40,46,42],.75);P(j,'pano',f,(-58,-60,-Lb),(58,60,40),1.7,c)
+        f,c=casca((0,0,-Lb*.86),(0,0,36),[33,39,44,47,45,24],.75);P(j,'pano',f,(-62,-62,-Lb),(62,62,50),1.7,c)
     j='antebraco'+S
     def e2(x,y,z):
         d=np.minimum(cap(x,y,z,(9,0,0),(7,0,-La),6.5),cap(x,y,z,(-9,2,0),(-7,2,-La),5.5))
@@ -111,7 +119,7 @@ def perna(S,s,Lc,Ln):
     def f(x,y,z):
         d=b(x,y,z);u,zz=np.broadcast_arrays(np.arctan2(x,-y)*55,z);e,i=esc(u,zz,34,26);d=d-e**2.2*4.6;s_=np.maximum(d,-(d+8));return np.maximum(s_,(noise(x+s*90,y,z,80,1)+.5*noise(x,y,z,19,2)-.85)*18)
     def c(x,y,z):
-        e,i=esc(np.arctan2(x,-y)*55,z,34,26);o=col(x.shape,BRN)*(.68+.5*i)[...,None];o=mix(o,(e-.72)*2.6,ESC);o[b(x,y,z)<-4]=np.array((.03,.026,.025));return o
+        e,i=esc(np.arctan2(x,-y)*55,z,34,26);o=penugem(col(x.shape,BRN)*(.68+.5*i)[...,None],x,y,z,np.arctan2(x,-y)*55,z,34,26,e);o=mix(o,(e-.72)*2.6,ESC);o[b(x,y,z)<-4]=np.array((.03,.026,.025));return o
     P(j,'pano',f,(-74,-80,-Lc),(74,80,34),1.8,c)
     P(j,'metal',lambda x,y,z:np.minimum(cap(x,y,z,(0,0,0),(0,0,-Lc),11),sup(x,y,z,(0,0,-Lc),(21,20,18),2.2)),(-24,-24,-Lc-20),(24,24,14),1.8,MET)
     j='canela'+S
@@ -175,7 +183,7 @@ def carcaca(rasgo,am,cor=BRN,disc=CRE,orelhas=(1,1),bico=True,olhos_r=33):
         for c,r in rasgo:s_=np.maximum(s_,-(sup(x,y,z,c,r,2)+noise(x,y,z,30,2)*10+noise(x,y,z,8,0)*2.5))
         return s_
     def c(x,y,z):
-        e,i=esc(np.arctan2(x,-y)*112,z,30,24);o=col(x.shape,cor)*(.7+.5*i)[...,None];o=mix(o,(e-.72)*2.4,ESC)
+        e,i=esc(np.arctan2(x,-y)*112,z,30,24);o=penugem(col(x.shape,cor)*(.7+.5*i)[...,None],x,y,z,np.arctan2(x,-y)*112,z,30,24,e);o=mix(o,(e-.72)*2.4,ESC)
         for s in(-1,1):
             r,a=disco(x,z,s*52,10);m=np.where(y<-18,np.clip((70-r)/5,0,1),0);t=col(x.shape,disc);t=mix(t,np.cos(a*30)*.5+.1,tuple(int(v*.55) for v in disc));t=mix(t,1-(r-olhos_r)/13,(26,20,20));t=mix(t,1-np.abs(r-66)/5,(40,30,28));o=o*(1-m[...,None])+t*m[...,None]
         o=mix(o,noise(x,y,z,60,1)*.8-.25,(40,32,30));o[base(x,y,z)<-5.5]=np.array((.03,.025,.024));return o
@@ -192,13 +200,13 @@ def carcaca(rasgo,am,cor=BRN,disc=CRE,orelhas=(1,1),bico=True,olhos_r=33):
         for k_ in range(9):
             t=k_/8;o=(s*(14+74*t),-101+38*t**2,34+50*t);pena('cabeca',o,(s*(.95-.45*t),.10+.35*t,.42+.85*t),(58+128*t**1.4)*rng.uniform(.88,1.1),10+7*t,tom(cor),2.6,lado=(-.6,-.35,.8))
     if bico:
-        B=[(0,-92,8),(0,-118,-12),(0,-134,-36),(0,-128,-64)];R_=[13,17,12,1.5]
+        B=curva([(0,-88,14),(0,-112,2),(0,-131,-18),(0,-136,-42),(0,-124,-68)],16);R_=np.interp(np.linspace(0,1,16),[0,.3,.6,.85,1],[11,16.5,14.5,7,1.2])
         def bi(x,y,z):
-            d=1e3
-            for a,b,ra,rb in zip(B[:-1],B[1:],R_[:-1],R_[1:]):d=smin(d,cap(x*1.12,y,z,a,b,ra,rb),6)
-            return d+np.clip(noise(x,y,z,14,1)-.8,0,1)*3
-        P('cabeca','brilho',bi,(-22,-152,-68),(22,-74,28),1.1,lambda x,y,z:mix(col(x.shape,(128,96,44)),noise(x,y,z,24,0)*.9,(44,32,26)))
-def gorro(j='cabeca',cor=(58,64,104),dob=1):
+            d=fita(x*1.1,y,z,B,R_,5)-1.6*np.exp(-(x/3.)**2)*(y<-100)
+            for s in(-1,1):d=smax(d,-sup(x,y,z,(s*11,-113,3),(4,7,3.6),2),1.6)
+            return d
+        P('cabeca','brilho',bi,(-24,-156,-74),(24,-68,34),1.,lambda x,y,z:mix(mix(col(x.shape,(142,104,44)),(-z-26+noise(x,y,z,18,1)*5)/22,(48,34,26)),noise(x,y,z,24,0)*.7-.35,(74,52,30)))
+def gorro(j='cabeca',cor=(56,64,122),dob=1):
     L=[(4,14,78),(14,18,128),(46*dob,24,176),(98*dob,18,196),(140*dob,4,168),(154*dob,-8,118)];R_=[97,74,50,30,18,9]
     def b(x,y,z):
         d=1e3
@@ -209,7 +217,7 @@ def gorro(j='cabeca',cor=(58,64,104),dob=1):
         o=col(x.shape,cor);q=np.sin(z*.115+x*.05);o=mix(o,q*3,tuple(int(v*.62) for v in cor))
         return mix(o,noise(x,y,z,50,0)*.8-.2,(34,30,36))
     P(j,'pano',f,(min(-110,dob*180),-100,60),(max(110,dob*180),130,240),1.8,c)
-    P(j,'pano',lambda x,y,z:np.sqrt((np.sqrt((x/1.12)**2+((y-12))**2)-96)**2+(z-76-x*.1)**2)-13+noise(x,y,z,16,1)*2,(-130,-104,46),(130,130,106),1.8,lambda x,y,z:mix(col(x.shape,(150,140,128)),noise(x,y,z,24,0)*.8,(70,60,56)))
+    P(j,'pelo',lambda x,y,z:np.sqrt((np.sqrt((x/1.12)**2+((y-12))**2)-96)**2+(z-76-x*.1)**2)-14+noise(x,y,z,22,1)*2.2+noise(x,y,z,7,2)*.7,(-130,-104,46),(130,130,106),1.8,lambda x,y,z:mix(col(x.shape,(186,176,162)),noise(x,y,z,24,0)*.8,(98,84,76)))
     P(j,'brilho',lambda x,y,z:plate(x,y,z,[(154*dob+q*np.sin(k*np.pi/5),104+q*np.cos(k*np.pi/5)) for k in range(10) for q in[(30 if k%2==0 else 13)]],-12,6,5,.4),(154*dob-34,-28,66),(154*dob+34,6,140),1.2,(168,126,48))
 def pescoco_reto(h):
     def f(x,y,z):
@@ -244,6 +252,7 @@ if __name__=='__main__':
     olho('cabeca',(-50,-60,10),32,(196,120,18));olho('cabeca',(46,-52,10),27,(92,84,70))
     for i in range(6):fio((rng.uniform(50,90),-70,rng.uniform(0,60)),(rng.uniform(40,110),-rng.uniform(60,90),-rng.uniform(60,150)),rng.uniform(6,30),rng.uniform(1.8,3.4),'cabeca',CORES[i])
     braco('E',-1,190,200,True,9);braco('D',1,190,200,False,3,.6);perna('E',-1,150,150);perna('D',1,150,150)
+    if sys.argv[1:]==['a']:salvar('A');sys.exit() # só a do jogo
     # ===== B: "Cabeça virada" — sem rosto, cabeça de cabeça para baixo
     WHO='B';tronco([80,112,122,116,112,104,66],520,[((0,-104,350),(40,60,120)),((60,-90,140),(44,60,60))],1.05,(120,108,92))
     pescoco_reto(90);endocranio();carcaca([((0,-108,-6),(104,64,84))],1.2,(104,88,76),orelhas=(0,0),bico=False)

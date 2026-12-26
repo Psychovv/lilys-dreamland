@@ -83,6 +83,9 @@ godot --headless --path jogo --fixed-fps 60 --scene res://testes/fluxo.tscn
 
 # salva fotos das telas em /tmp (noite, menu, extras, susto ou apagao)
 godot --path jogo --fixed-fps 60 --scene res://testes/foto.tscn -- noite /tmp
+
+# corpo, costas, rosto e perfil dos bonecos, com luz de estúdio
+godot --path jogo --fixed-fps 60 --scene res://testes/foto.tscn -- modelos /tmp lily,ed
 ```
 
 O jogador "atento" do simulador reage na hora e nunca se distrai, então uma pessoa acha as noites mais difíceis do que os números mostram.
@@ -98,14 +101,20 @@ Só é preciso se for mudar a forma de um personagem ou de uma sala. Requer Pyth
 ```bash
 pip install bpy numpy scipy scikit-image opencv-python pillow
 cd ferramentas
-python modelar.py                 # forma dos personagens
-python modelar_coruja.py          # as três versões da coruja
-python exportar_personagens.py    # texturas e .glb (cerca de 6 min)
-python exportar_personagens.py coruja_a
+python modelar.py                 # forma dos personagens (ou: python modelar.py lily,ed)
+python modelar_coruja.py          # as três versões da coruja (com "a" no fim, só a do jogo)
+python previa.py lily foto.png    # foto rápida da forma, sem exportar (rosto, perfil, corpo ou costas)
+python exportar_personagens.py    # texturas e .glb (ou: python exportar_personagens.py lily,ed)
 python salas.py 64 1024           # salas e iluminação (cerca de 12 min)
 python gerar_cenas_salas.py       # cenas das salas; apaga ajustes feitos no editor
 python sons.py                    # sons (precisa do ffmpeg)
 ```
+
+| Quero mudar... | Arquivo em `ferramentas/` |
+| --- | --- |
+| Forma e cores de um personagem | `modelar.py` (tabela `C` no começo) |
+| Rachaduras, sujeira, brilho e ferrugem | `materiais.py` (tabela `MAT`) |
+| Peso da malha e tamanho da textura | `exportar_personagens.py` (`leve` e `TAM`) |
 
 ## Versões guardadas da coruja
 
