@@ -10,6 +10,12 @@ config/features=PackedStringArray("4.7", "GL Compatibility")
 boot_splash/bg_color=Color(0.02, 0.012, 0.03, 1)
 boot_splash/show_image=false
 
+[autoload]
+
+Estado="*res://nucleo/estado.gd"
+Som="*res://nucleo/som.gd"
+Tela="*res://nucleo/tela.gd"
+
 [display]
 
 window/size/viewport_width=1280
