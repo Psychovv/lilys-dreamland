@@ -197,10 +197,12 @@ func _continuar() -> void:
 func _opcoes() -> void:
 	Som.tocar("ui_ok")
 	lista.visible = false
+	titulo.visible = false
 	$Ui/Opcoes.abrir()
 
 
 func _fechou_opcoes() -> void:
 	lista.visible = true
+	titulo.visible = true
 	_atualizar_continuar()
 	lista.get_node("Opcoes").grab_focus()
