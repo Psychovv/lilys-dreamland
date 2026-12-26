@@ -1,4 +1,4 @@
-"""Monta as 7 salas no Blender, calcula a iluminação (lightmap) e exporta para o Godot.
+"""Monta as 8 salas no Blender, calcula a iluminação (lightmap) e exporta para o Godot.
 Saída: jogo/salas/modelos/<sala>.glb + <sala>_luz*.png + saida/salas.json
 uso: python salas.py [amostras] [tamanho] [sala,sala]"""
 import bpy,bmesh,math,sys,os,random,json,time
@@ -220,6 +220,26 @@ def escr():
     post('p4.png',(-1.12,2.69,1.75),.68,0,roll=-3);post('note.png',(1.02,2.69,1.8),.34,0,roll=5);post('p0.png',(1.32,2.69,1.42),.52,0,roll=-4);post('note.png',(-.55,2.69,1.75),.3,0,roll=4)
     bulb(0,1.2,2.95,.32,34);light('POINT',(-.6,1.15,1.3),3.2,(110,180,255),.2);light('POINT',(0,-1.9,2.4),7,(255,190,150),.4)
     SALA['portas']={('E' if q<0 else 'D'):dict(c=list(DOOR[q][0]),n=list(DOOR[q][1]),u=list(DOOR[q][2]),ang=DOOR[q][3],larg=DOOR[q][4],alt=DOOR[q][5]) for q in DOOR}
+def deposito():
+    """sala provisória da coruja: uma passagem alta arrombada, com um vão escuro atrás"""
+    cam((3.0,-3.1,3.25),(-.75,2.0,1.72),58,roll=-2);random.seed(11)
+    t='wall2.png';md=mat((92,62,42),.8);ma=mat((104,74,48),.85);bk=mat((13,11,13),.95)
+    floor(-4.5,-4,4.5,5.2,.5,(104,92,88),(34,30,34));ceil(-4.5,-4,4.5,5.2,4.1);wallq((-4.5,-4),(-4.5,1.6),0,4.1,t)
+    for x0,x1,z0,z1 in((-4.5,-1.75,0,4.1),(.05,4.5,0,4.1),(-1.75,.05,3.5,4.1)):wallq((x0,1.6),(x1,1.6),z0,z1,t,flipu=(x0+4.5)/6)
+    # vão atrás da passagem
+    quad((-4.5,5.2,0),(4.5,5.2,0),(4.5,5.2,4.1),(-4.5,5.2,4.1),bk);quad((-4.5,1.82,0),(-4.5,5.2,0),(-4.5,5.2,4.1),(-4.5,1.82,4.1),bk)
+    for x in(-1.81,.11):box(x,1.7,1.79,.14,.34,3.58,md)
+    box(-.85,1.7,3.56,2.06,.36,.14,md);box(-3.2,1.57,.1,2.6,.05,.2,md);box(2.35,1.57,.1,4.3,.05,.2,md)
+    # tábuas arrancadas
+    for x,y,z,l,ry in((-1.55,1.47,3.05,.95,24),(-.15,1.47,.5,1.15,-16),(-1.75,1.46,1.3,.6,-38)):o=box(x,y,z,l,.05,.2,md);o.rotation_euler.y=math.radians(ry)
+    for x,y,rz in((-.9,.5,.5),(.2,.1,-.9),(-2.1,-.3,1.3)):box(x,y,.03,1.3,.18,.04,md,rz)
+    for x,y,z,sx,sy,sz,rz in((1.15,1.05,.36,.8,.7,.72,.2),(1.95,1.1,.3,.6,.6,.6,-.35),(1.25,1.05,.94,.5,.5,.44,-.14),(-3.6,.9,.45,1.,.8,.9,.14),(-3.0,-.1,.22,.5,.5,.44,.5),(-3.7,.95,1.1,.55,.5,.4,-.2)):box(x,y,z,sx,sy,sz,ma,rz)
+    post('p0.png',(1.75,1.58,2.25),.95,0,roll=9);post('note.png',(.62,1.58,1.75),.32,0,roll=-7);post('p4.png',(-2.9,1.58,2.2),.8,0,roll=-12)
+    for i in range(12):box(random.uniform(-2.6,1.8),random.uniform(-1.2,1.3),.008+i*.001,.2,.28,.004,mat((176,166,146),.8),random.random()*3,0)
+    # penas caídas perto da passagem
+    for i in range(9):box(random.uniform(-1.9,.4),random.uniform(.5,2.4),.02+i*.001,.07,random.uniform(.25,.42),.006,mat((112,86,64),.8),random.random()*3,0)
+    bulb(1.9,-.4,4.1,.9,40,(255,196,130));light('POINT',(2.6,-2.6,3.3),16,(150,165,245),.3);light('SPOT',(1.0,-.9,2.9),95,(255,208,160),.15,(-.75,2.6,2.2),46)
+    return
 def pecas_escr():
     """portas, grade e hélices: peças que se mexem, exportadas à parte"""
     L=[]
@@ -230,7 +250,7 @@ def pecas_escr():
         o=box(0,2.6,2.11+i*.078,1.08,.05,.05,mat((120,122,128),.35,.8));o.rotation_euler.x=.5;o['din']='grade'
     for k in range(3):
         a=k*2.094+.4;v=box(.42+.09*math.cos(a),1.45,1.2+.09*math.sin(a),.17,.012,.1,mat((190,150,60),.3,.7));v.rotation_euler=(.4,-a,0);v['din']='helice'
-ROOMS=dict(palco=palco,salao=salao,corredor_e=corredor(-1),corredor_d=corredor(1),oficina=oficina,duto=duto,escritorio=escr)
+ROOMS=dict(palco=palco,salao=salao,corredor_e=corredor(-1),corredor_d=corredor(1),oficina=oficina,duto=duto,deposito=deposito,escritorio=escr)
 def limpa(obs):
     """aplica modificadores, acerta normais (planos olham para a câmera) e põe a cor nos vértices"""
     dg=bpy.context.evaluated_depsgraph_get();cam_=Vector(CAM['pos'])

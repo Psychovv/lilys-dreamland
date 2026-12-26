@@ -1,5 +1,6 @@
 """Gera jogo/salas/<sala>.tscn a partir de saida/salas.json (câmera, luzes e portas). Rode de novo só se mudar salas.py:
-ele sobrescreve ajustes feitos nas cenas pelo editor."""
+ele sobrescreve ajustes feitos nas cenas pelo editor.
+uso: python gerar_cenas_salas.py [sala,sala]"""
 import json,os,math,numpy as np
 A=os.path.dirname(os.path.abspath(__file__));J=json.load(open(A+'/saida/salas.json'));D=A+'/../jogo/salas/'
 g=lambda p:np.array([p[0],p[2],-p[1]],float)
@@ -8,7 +9,9 @@ def olhar(p,a,roll=0):
 def tr(b,o):
     m=np.array(b).T;return 'Transform3D('+', '.join(f'{v:.5g}' for v in [*m[0],*m[1],*m[2],*o])+')'
 I=np.eye(3);K=.05
+import sys
 for n,d in J.items():
+    if len(sys.argv)>1 and n not in sys.argv[1].split(','):continue
     es=n=='escritorio';c=d['cam'];fv=2*math.degrees(math.atan(math.tan(math.radians(c['fov']/2))/c['asp']))
     ext=[('Script','res://salas/escritorio.gd' if es else 'res://salas/sala.gd','1'),('PackedScene',f'res://salas/modelos/{n}.glb','2'),('Texture2D',f'res://salas/modelos/{n}_luz.png','3')]
     if es:ext+=[('Texture2D',f'res://salas/modelos/{n}_luzE.png','4'),('Texture2D',f'res://salas/modelos/{n}_luzD.png','5')]
