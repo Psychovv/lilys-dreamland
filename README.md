@@ -64,3 +64,36 @@ arte/             desenho original e recortes
 ```
 
 `turno.gd` guarda só as regras e avisa o que aconteceu por sinais. `noite.gd` ouve e mostra. Para mudar o jogo, comece pelo primeiro; para mudar a aparência, pelo segundo.
+
+## Testar
+
+```bash
+# joga 30 partidas de cada noite, sem imagem, e mostra a dificuldade
+godot --headless --path jogo --scene res://testes/simular.tscn -- 30
+
+# percorre menu, noite, derrota e vitória com cliques de verdade
+godot --headless --path jogo --fixed-fps 60 --scene res://testes/fluxo.tscn
+
+# salva fotos das telas em /tmp (noite, menu, extras, susto ou apagao)
+godot --path jogo --fixed-fps 60 --scene res://testes/foto.tscn -- noite /tmp
+```
+
+O jogador "atento" do simulador reage na hora e nunca se distrai, então uma pessoa acha as noites mais difíceis do que os números mostram.
+
+## Exportar
+
+Em **Projeto > Exportar** já existem os perfis Windows e Android. O Godot pede para baixar os modelos de exportação na primeira vez. O Android precisa também do SDK configurado no editor.
+
+## Refazer modelos, salas e sons
+
+Só é preciso se for mudar a forma de um personagem ou de uma sala. Requer Python 3.13.
+
+```bash
+pip install bpy numpy scipy scikit-image opencv-python pillow
+cd ferramentas
+python modelar.py                 # forma dos personagens
+python exportar_personagens.py    # texturas e .glb (cerca de 6 min)
+python salas.py 64 1024           # salas e iluminação (cerca de 12 min)
+python gerar_cenas_salas.py       # cenas das salas; apaga ajustes feitos no editor
+python sons.py                    # sons (precisa do ffmpeg)
+```
