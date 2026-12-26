@@ -34,6 +34,10 @@ func _ready() -> void:
 				m.set_shader_parameter("iris", cor_iris)
 				n.material_override = m
 				olhos.append(m)
+			else:
+				var mat: StandardMaterial3D = n.mesh.surface_get_material(0)
+				mat.metallic_specular = 0.32
+				mat.ao_light_affect = 0.75
 		else:
 			juntas[String(n.name)] = n
 			_repouso[String(n.name)] = n.position
