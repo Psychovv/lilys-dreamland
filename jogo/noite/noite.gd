@@ -19,6 +19,7 @@ var _chiado := 0.0
 var _fim := false
 var _apagao := -1.0
 var _apagao_fim := 0.0
+var _corre := 0.0
 var _treme := 0.0
 
 @onready var turno: Turno = $Turno
@@ -96,6 +97,7 @@ func _process(delta: float) -> void:
 	_treme = maxf(0.0, _treme - delta)
 	if not _fim:
 		_mover_camera(delta)
+		_animar_ed(delta)
 	pos.set_shader_parameter("camera", 1.0 if turno.monitor else 0.0)
 	pos.set_shader_parameter("chiado", _chiado * _chiado * (0.5 if Estado.menos_flashes else 1.0))
 
@@ -277,12 +279,34 @@ func _ao_mover(id: String, de: StringName, para: StringName) -> void:
 		Som.tocar("passos_perto" if perto else "passos_longe", LADO.get(para, 0.0), -4 if perto else -10)
 	elif de in [&"porta_e", &"porta_d"]:
 		Som.tocar("passos_perto", LADO[de], -7)
+	if para == &"corredor_e" and id == "ed":
+		_corre = 0.0
 	if de in [&"porta_e", &"porta_d"] and turno.luz != "" and not Estado.menos_flashes:
 		# a luz falha no momento em que ele some
 		(salas[&"escritorio"] as Escritorio).luz(turno.luz, false)
 		get_tree().create_timer(0.18).timeout.connect(_atualizar_luz)
 	_por_boneco(id)
 	(salas[&"escritorio"] as Escritorio).get_node("LuzGrade").visible = turno.quem_esta(&"grade") != ""
+
+
+## O Ed atravessa o corredor correndo de verdade.
+func _animar_ed(delta: float) -> void:
+	if turno.onde_esta("ed") != &"corredor_e":
+		return
+	_corre += delta
+	var b: Animatronico = bonecos["ed"]
+	if not b.visible:
+		return
+	var s: Sala = salas[&"corredor_e"]
+	b.global_position = s.to_global(Vector3(sin(_corre * 9.0) * 0.06, absf(sin(_corre * 13.0)) * 0.05, lerpf(-4.6, 2.6, minf(_corre / 2.9, 1.0))))
+	var p: Dictionary = (Poses.LUGARES["ed"][&"corredor_e"].pose as Dictionary).duplicate()
+	var f := sin(_corre * 13.0)
+	p["coxaE"] = Vector3(-30 * f - 12, 0, 0)
+	p["canelaE"] = Vector3(maxf(0.0, f) * 55 + 8, 0, 0)
+	p["coxaD"] = Vector3(30 * f - 12, 0, 0)
+	p["canelaD"] = Vector3(maxf(0.0, -f) * 55 + 8, 0, 0)
+	p["tronco"] = Vector3(16, -8 * f, 0)
+	b.posar(p, true)
 
 
 func _ao_bater() -> void:
