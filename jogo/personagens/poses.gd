@@ -59,6 +59,16 @@ const LUGARES := {
 		&"porta_d": {"pos": Vector3(2.858, 0, -1.873), "mira": 0.0, "escala": 1.05, "pose": {
 			"tronco": Vector3(6, 0, 0), "cabeca": Vector3(2, -12, 0), "bracoE": Vector3(-30, 14, 0), "antebracoE": Vector3(-105, 0, 0), "bracoD": Vector3(-6, -10, 0), "boca": Vector3(8, 0, 0)}},
 	},
+	"ed": {
+		&"oficina": {"pos": Vector3(-1.15, 0, -1.75), "mira": 14.0, "pose": {
+			"quadril": Vector3(6, 0, 0), "tronco": Vector3(16, 5, 0), "pescoco": Vector3(10, 0, 0), "cabeca": Vector3(30, 8, 0), "bracoE": Vector3(-18, 4, 0), "bracoD": Vector3(-16, 2, 0), "antebracoE": Vector3(-8, 0, 0), "coxaE": Vector3(-6, 0, 0), "coxaD": Vector3(-6, 0, 0)}},
+		&"oficina2": {"pos": Vector3(0.5, 0, 0.1), "mira": -10.0, "anda": true, "pose": {
+			"tronco": Vector3(10, 7, 0), "cabeca": Vector3(-32, 14, 0), "bracoE": Vector3(-75, 10, 0), "antebracoE": Vector3(-45, 0, 0), "bracoD": Vector3(-20, -10, 0), "boca": Vector3(14, 0, 0)}},
+		&"corredor_e": {"pos": Vector3(0, 0, -3.8), "mira": 0.0, "corre": true, "pose": {
+			"quadril": Vector3(14, 0, 0), "tronco": Vector3(16, -8, 0), "cabeca": Vector3(-42, 8, 0), "boca": Vector3(22, 0, 0), "bracoE": Vector3(-105, 8, 0), "antebracoE": Vector3(-25, 0, 0), "bracoD": Vector3(-85, -14, 0), "antebracoD": Vector3(-40, 0, 0)}},
+		&"porta_e": {"pos": Vector3(-2.98, 0, -1.962), "mira": 6.0, "pose": {
+			"quadril": Vector3(8, 0, 0), "tronco": Vector3(16, -6, 0), "cabeca": Vector3(-18, 8, 0), "boca": Vector3(24, 0, 0), "bracoE": Vector3(-95, 10, 0), "antebracoE": Vector3(-30, 0, 0), "bracoD": Vector3(-78, -10, 0), "antebracoD": Vector3(-45, 0, 0), "coxaE": Vector3(-35, 0, 0), "canelaE": Vector3(35, 0, 0)}},
+	},
 }
 
 const SALAS_DAS_PORTAS := [&"porta_e", &"porta_d", &"grade", &"apagao"]
