@@ -30,7 +30,7 @@ vec3 ler(sampler2D t, vec2 uv) {
 }
 
 void fragment() {
-	vec3 c = COLOR.rgb;
+	vec3 c = pow(COLOR.rgb, vec3(1.0 / 2.2)); // o Godot já entrega a cor do vértice convertida uma vez a mais
 	if (usa_textura) {
 		c = texture(cor_tex, UV).rgb;
 	} else {
