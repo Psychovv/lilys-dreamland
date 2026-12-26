@@ -49,6 +49,16 @@ const LUGARES := {
 		&"porta_d": {"pos": Vector3(2.888, 0, -1.833), "mira": -6.0, "pose": {
 			"quadril": Vector3(6, 0, 0), "tronco": Vector3(10, -6, 0), "pescoco": Vector3(16, -14, 0), "cabeca": Vector3(-22, 24, 0), "bracoE": Vector3(-55, 10, 0), "antebracoE": Vector3(-50, 0, 0), "bracoD": Vector3(-8, -8, 0)}},
 	},
+	"cao": {
+		&"palco": {"pos": Vector3(0.1, 0.44, -1.15), "giro": 0.0, "pose": {
+			"bracoE": Vector3(-52, 14, 0), "antebracoE": Vector3(-85, 0, 0), "bracoD": Vector3(-10, -12, 0), "antebracoD": Vector3(-35, 0, 0), "cabeca": Vector3(-3, -4, 0), "boca": Vector3(6, 0, 0)}},
+		&"salao": {"pos": Vector3(0.55, 0, -3.55), "mira": 0.0, "pose": {
+			"cabeca": Vector3(-4, 14, 0), "bracoD": Vector3(-6, -8, 0)}},
+		&"corredor_d": {"pos": Vector3(0.32, 0, 0.1), "mira": -6.0, "anda": true, "pose": {
+			"cabeca": Vector3(-20, 5, 0), "bracoE": Vector3(-12, 10, 0), "antebracoE": Vector3(-30, 0, 0), "bracoD": Vector3(-14, -14, 0), "antebracoD": Vector3(-85, 0, 0)}},
+		&"porta_d": {"pos": Vector3(2.858, 0, -1.873), "mira": 0.0, "escala": 1.05, "pose": {
+			"tronco": Vector3(6, 0, 0), "cabeca": Vector3(2, -12, 0), "bracoE": Vector3(-30, 14, 0), "antebracoE": Vector3(-105, 0, 0), "bracoD": Vector3(-6, -10, 0), "boca": Vector3(8, 0, 0)}},
+	},
 }
 
 const SALAS_DAS_PORTAS := [&"porta_e", &"porta_d", &"grade", &"apagao"]
