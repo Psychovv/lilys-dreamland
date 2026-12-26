@@ -1,0 +1,40 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://salas/sala.gd" id="1"]
+[ext_resource type="PackedScene" path="res://salas/modelos/corredor_d.glb" id="2"]
+[ext_resource type="Texture2D" path="res://salas/modelos/corredor_d_luz.png" id="3"]
+
+[node name="CorredorD" type="Node3D"]
+script = ExtResource("1")
+luz_base = ExtResource("3")
+
+[node name="Modelo" parent="." instance=ExtResource("2")]
+
+[node name="Camera" type="Camera3D" parent="."]
+transform = Transform3D(0.99116, -0.080653, 0.10535, 0.050499, 0.96359, 0.26258, -0.12269, -0.25494, 0.95914, 0.55, 2.62, 3.9)
+fov = 38.7
+near = 0.03
+far = 60.0
+
+[node name="Luzes" type="Node3D" parent="."]
+
+[node name="Luz0" type="OmniLight3D" parent="Luzes"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 2.41, -3.6)
+light_color = Color(1.000, 0.808, 0.549, 1)
+light_energy = 3.5
+light_specular = 0.6
+omni_range = 9.0
+
+[node name="Luz1" type="OmniLight3D" parent="Luzes"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 2.6, 3.6)
+light_color = Color(0.588, 0.627, 0.941, 1)
+light_energy = 1.5
+light_specular = 0.6
+omni_range = 9.0
+
+[node name="Luz2" type="OmniLight3D" parent="Luzes"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 2.85, 0.9)
+light_color = Color(1.000, 0.745, 0.549, 1)
+light_energy = 0.7
+light_specular = 0.6
+omni_range = 9.0
