@@ -45,7 +45,7 @@ func menu() -> void:
 	m._relogio = 99.0
 	await esperar(1.0)
 	await foto("menu1")
-	for id: String in ["lola", "ed", "kiki", "cao"]:
+	for id: String in ["lola", "ed", "kiki", "cao", "coruja"]:
 		m._dispor(id)
 		m._relogio = 99.0
 		await esperar(1.0)
@@ -61,7 +61,7 @@ func menu() -> void:
 func extras() -> void:
 	var m := await abrir("res://ui/extras/extras.tscn")
 	await esperar(0.8)
-	for i in 5:
+	for i in Elenco.ORDEM.size():
 		m._giro = 0.7
 		await foto("extras%d" % i)
 		m._mudar(1)
@@ -140,6 +140,46 @@ func noite() -> void:
 	n._trocar_sala(&"corredor_e")
 	await esperar(1.5)
 	await foto("cam_ed_corre")
+
+
+## Só a coruja: ficha, câmera nova, portas, menu e susto.
+func coruja() -> void:
+	var n := await _noite()
+	var ia: IAEspreita = n.turno.get_node("Coruja")
+	n._monitor()
+	n._trocar_sala(&"deposito")
+	await esperar(1.2)
+	await foto("cam_deposito")
+	ia.curiosidade = 70.0
+	n._mostrar()
+	await esperar(0.6)
+	await foto("cam_deposito2")
+	n._monitor()
+	for l: String in ["E", "D"]:
+		ia.lado = l
+		n._mostrar()
+		n._luz(l)
+		n._alvo_giro = -0.9 if l == "E" else 0.9
+		await esperar(1.0)
+		await foto("coruja_porta_" + l.to_lower())
+	n.turno.atacado.emit("coruja")
+	await esperar(0.22 + 0.06)
+	for i in 4:
+		await foto("susto_coruja_%d" % i)
+		await esperar([0.12, 0.2, 0.25, 0.1][i])
+	var m := await abrir("res://ui/menu/menu.tscn")
+	m._relogio = 99.0
+	await esperar(1.0)
+	await foto("menu_com_coruja")
+	m._dispor("coruja")
+	await esperar(1.0)
+	await foto("menu_coruja")
+	var x := await abrir("res://ui/extras/extras.tscn")
+	await esperar(0.5)
+	x._mudar(-1)
+	await esperar(0.5)
+	x._giro = 0.4
+	await foto("extras_coruja")
 
 
 func susto() -> void:
