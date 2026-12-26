@@ -1,18 +1,21 @@
 extends Node
-## Percorre o jogo como um jogador, com cliques e toques de verdade, e confere cada passo.
+## Percorre o jogo como um jogador e confere cada passo. Roda tudo duas vezes: com
+## clique de mouse (PC deitado) e com toque na tela (celular em pé e deitado).
 ##   godot --headless --fixed-fps 60 --scene res://testes/fluxo.tscn
 
 var erros := 0
+var toque := false
 
 
 func _ready() -> void:
 	await get_tree().process_frame
 	get_tree().current_scene = null
 	Estado.set("noite_atual", 1)
-	for tam: Vector2i in [Vector2i(1280, 720), Vector2i(720, 1560)]:
-		get_window().size = tam
+	for caso: Array in [[Vector2i(1280, 720), false], [Vector2i(2400, 1080), true], [Vector2i(1080, 2400), true]]:
+		get_window().size = caso[0]
+		toque = caso[1]
 		await _quadros(3)
-		print("--- tela ", tam, " em pé: ", Tela.em_pe, " área ", Tela.area())
+		print("--- ", "toque" if toque else "mouse", ", tela ", caso[0], " em pé: ", Tela.em_pe, " área ", Tela.area())
 		await _percorrer()
 	print("OK" if erros == 0 else "FALHOU: %d" % erros)
 	get_tree().quit(1 if erros else 0)
@@ -24,6 +27,14 @@ func _percorrer() -> void:
 	var m := get_tree().current_scene
 	await _tocar(m.lista.get_node("Opcoes"))
 	_conferir(m.get_node("Ui/Opcoes").visible, "abre opções")
+	var flashes := Estado.menos_flashes
+	await _tocar(m.get_node("Ui/Opcoes/Centro/Painel/Lista/Flashes"))
+	_conferir(Estado.menos_flashes != flashes, "muda opção de flashes")
+	await _tocar(m.get_node("Ui/Opcoes/Centro/Painel/Lista/Flashes"))
+	var v: Rect2 = m.get_node("Ui/Opcoes/Centro/Painel/Lista/Volume").get_global_rect()
+	await _ponto(v.position + v.size * Vector2(0.3, 0.5))
+	_conferir(absf(Estado.volume - 0.3) < 0.11, "muda o volume")
+	await _ponto(v.position + v.size * Vector2(0.8, 0.5))
 	await _tocar(m.get_node("Ui/Opcoes/Centro/Painel/Lista/Voltar"))
 	_conferir(not m.get_node("Ui/Opcoes").visible, "fecha opções")
 	await _tocar(m.lista.get_node("Personagens"))
@@ -46,6 +57,13 @@ func _percorrer() -> void:
 	_conferir(n is Noite, "começa a noite")
 	await _esperar(3.0)
 	var h := n.hud
+	if toque:
+		await _arrastar(Vector2(0.5, 0.35), Vector2(0.15, 0.35))
+		_conferir(n._alvo_giro > 0.3, "arrastar vira a cabeça")
+	await _tocar(h.get_node("Raiz/PortaE"))
+	_conferir(n.turno.portas["E"], "um toque fecha a porta")
+	await _tocar(h.get_node("Raiz/PortaE"))
+	_conferir(not n.turno.portas["E"], "outro toque abre a porta")
 	for b: String in ["PortaE", "PortaD", "Grade", "LuzE"]:
 		await _tocar(h.get_node("Raiz/" + b))
 	_conferir(n.turno.portas == {"E": true, "D": true, "V": true}, "fecha as três entradas")
@@ -120,6 +138,13 @@ func _tocar(c: Control) -> void:
 func _ponto(p: Vector2) -> void:
 	var tela := get_tree().root.get_final_transform() * p
 	for aperta: bool in [true, false]:
+		if toque:
+			var d := InputEventScreenTouch.new()
+			d.pressed = aperta
+			d.position = tela
+			Input.parse_input_event(d)
+			await _quadros(2)
+			continue
 		var e := InputEventMouseButton.new()
 		e.button_index = MOUSE_BUTTON_LEFT
 		e.pressed = aperta
@@ -127,3 +152,24 @@ func _ponto(p: Vector2) -> void:
 		e.global_position = tela
 		Input.parse_input_event(e)
 		await _quadros(2)
+
+
+## Arrasta o dedo entre dois pontos, em proporção da tela.
+func _arrastar(de: Vector2, ate: Vector2) -> void:
+	var f := get_tree().root.get_final_transform()
+	var a := f * (de * Tela.area())
+	var b := f * (ate * Tela.area())
+	var t := InputEventScreenTouch.new()
+	t.pressed = true
+	t.position = a
+	Input.parse_input_event(t)
+	for i in 8:
+		var d := InputEventScreenDrag.new()
+		d.position = a.lerp(b, (i + 1) / 8.0)
+		d.relative = (b - a) / 8.0
+		Input.parse_input_event(d)
+		await _quadros(1)
+	var s := InputEventScreenTouch.new()
+	s.position = b
+	Input.parse_input_event(s)
+	await _quadros(2)
