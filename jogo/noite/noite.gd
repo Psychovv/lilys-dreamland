@@ -100,6 +100,8 @@ func _process(delta: float) -> void:
 		_mover_camera(delta)
 		_animar_ed(delta)
 		_animar_presenca(delta)
+	if _apagao >= 0.0 and not _fim:
+		_animar_apagao(delta)
 	pos.set_shader_parameter("camera", 1.0 if turno.monitor else 0.0)
 	pos.set_shader_parameter("chiado", _chiado * _chiado * (0.5 if Estado.menos_flashes else 1.0))
 
@@ -346,6 +348,28 @@ func _ao_acabar_energia() -> void:
 	_mostrar()
 	for id: String in bonecos:
 		bonecos[id].visible = false
+
+
+## No escuro, a Lily aparece na porta esquerda ao som da caixinha de música.
+func _animar_apagao(delta: float) -> void:
+	var antes := _apagao
+	_apagao += delta
+	var b: Animatronico = bonecos["lily"]
+	if antes < 4.0 and _apagao >= 4.0:
+		Som.tocar("caixinha", -1, -2)
+		_alvo_giro = -0.8
+		Poses.colocar(b, "lily", &"apagao", salas[&"escritorio"], camera.global_position)
+		for m: MeshInstance3D in b.find_children("*", "MeshInstance3D", true, false):
+			m.layers = CAMADA_PORTA
+		b.olho_acoes("brilho", 1.6)
+		b.visible = true
+	if _apagao >= 4.0:
+		var pisca := sin(_apagao * 13.0) + sin(_apagao * 31.0) > -0.5
+		b.visible = _apagao < _apagao_fim - 2.2 and (pisca or Estado.menos_flashes)
+	if antes < _apagao_fim - 2.2 and _apagao >= _apagao_fim - 2.2:
+		Som.silencio()
+	if _apagao >= _apagao_fim:
+		_ao_ser_atacado("lily")
 
 
 func _ao_ser_atacado(id: String) -> void:
