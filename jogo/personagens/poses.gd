@@ -97,6 +97,7 @@ static func colocar(b: Animatronico, id: String, lugar: StringName, no_sala: Nod
 	if d.get("engatinha", false):
 		p.merge(ENGATINHANDO)
 	p.merge(d.pose, true)
+	b.sombra.visible = not d.get("engatinha", false) and lugar != &"grade"
 	b.posar(p, true)
 
 

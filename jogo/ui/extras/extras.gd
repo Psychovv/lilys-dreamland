@@ -84,6 +84,7 @@ func _por_no_lugar() -> void:
 	boneco.position = Vector3(0, 0.44, -0.75)
 	boneco.scale = Vector3.ONE
 	boneco.visible = true
+	boneco.sombra.visible = true
 	boneco.posar(POSES[boneco.id], true)
 
 

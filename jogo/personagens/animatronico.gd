@@ -15,6 +15,7 @@ const OLHO := preload("res://efeitos/olho.gdshader")
 
 var juntas := {}
 var olhos: Array[ShaderMaterial] = []
+var sombra: MeshInstance3D ## mancha escura no chão, embaixo dos pés
 var alvo_olhar: Node3D
 var _repouso := {}
 var _alvo := {}
@@ -25,6 +26,14 @@ var _tique_giro := Vector3.ZERO
 
 
 func _ready() -> void:
+	sombra = MeshInstance3D.new()
+	var plano := PlaneMesh.new()
+	plano.size = Vector2(1.5, 1.3)
+	sombra.mesh = plano
+	sombra.position = Vector3(0, 0.012, 0)
+	sombra.material_override = preload("res://efeitos/sombra.tres")
+	sombra.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	add_child(sombra)
 	for n: Node3D in $Modelo.find_children("*", "Node3D", true, false):
 		if n is MeshInstance3D:
 			n.gi_mode = GeometryInstance3D.GI_MODE_DISABLED
