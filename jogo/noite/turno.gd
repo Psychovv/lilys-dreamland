@@ -8,6 +8,8 @@ signal energia_acabou
 signal alguem_moveu(id: String, de: StringName, para: StringName)
 signal ed_correu
 signal ed_bateu
+signal coruja_piou(lado: String)
+signal coruja_arranhou(lado: String)
 signal atacado(id: String)
 signal venceu
 
@@ -51,6 +53,9 @@ func comecar(n: int) -> void:
 			if ia is IACorredor:
 				ia.correu.connect(func(_i: IA) -> void: ed_correu.emit())
 				ia.bateu.connect(_ao_bater)
+			elif ia is IAEspreita:
+				ia.piou.connect(func(_i: IA, lado: String) -> void: coruja_piou.emit(lado))
+				ia.arranhou.connect(_ao_arranhar)
 	ativo = true
 
 
@@ -67,6 +72,11 @@ func _ao_atacar(ia: IA) -> void:
 func _ao_bater(ia: IA) -> void:
 	energia = maxf(1.0, energia - (ia as IACorredor).custo_batida)
 	ed_bateu.emit()
+
+
+func _ao_arranhar(ia: IA, lado: String) -> void:
+	energia = maxf(1.0, energia - (ia as IAEspreita).custo)
+	coruja_arranhou.emit(lado)
 
 
 func fechado(lado: String) -> bool:
@@ -104,6 +114,7 @@ static func sala_de(lugar: StringName) -> StringName:
 	match lugar:
 		&"duto2": return &"duto"
 		&"oficina2": return &"oficina"
+		&"deposito2": return &"deposito"
 	return lugar
 
 
