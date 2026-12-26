@@ -1,6 +1,6 @@
 class_name Poses
 ## Onde e como cada personagem aparece em cada lugar.
-## pos: posição na sala. mira: vira para a câmera e soma este giro (graus). giro: giro fixo.
+## pos: posição na sala. baixa: quanto o corpo desce por causa das pernas dobradas. mira: vira para a câmera e soma este giro (graus). giro: giro fixo.
 ## Ângulos das juntas em graus: x inclina para a frente, y para o lado, z gira.
 
 const ANDANDO := {
@@ -11,6 +11,11 @@ const ENGATINHANDO := {
 	"quadril": Vector3(80, 0, 0), "tronco": Vector3(4, 0, 0), "pescoco": Vector3(-14, 0, 0), "cabeca": Vector3(-66, 6, 0),
 	"bracoE": Vector3(-118, 6, 0), "antebracoE": Vector3(-30, 0, 0), "bracoD": Vector3(-86, -6, 0), "antebracoD": Vector3(-60, 0, 0),
 	"coxaE": Vector3(-80, 0, 0), "canelaE": Vector3(80, 0, 0), "coxaD": Vector3(-90, 0, 0), "canelaD": Vector3(90, 0, 0),
+}
+
+const AGACHADA := { ## a coruja, com os joelhos dobrados
+	"coxaE": Vector3(-24, -3, 0), "canelaE": Vector3(46, 0, 0), "peE": Vector3(-22, 0, 0),
+	"coxaD": Vector3(-10, 5, 0), "canelaD": Vector3(34, 0, 0), "peD": Vector3(-24, 0, 0),
 }
 
 const LUGARES := {
@@ -69,6 +74,20 @@ const LUGARES := {
 		&"porta_e": {"pos": Vector3(-2.98, 0, -1.962), "mira": 6.0, "pose": {
 			"quadril": Vector3(8, 0, 0), "tronco": Vector3(16, -6, 0), "cabeca": Vector3(-18, 8, 0), "boca": Vector3(24, 0, 0), "bracoE": Vector3(-95, 10, 0), "antebracoE": Vector3(-30, 0, 0), "bracoD": Vector3(-78, -10, 0), "antebracoD": Vector3(-45, 0, 0), "coxaE": Vector3(-35, 0, 0), "canelaE": Vector3(35, 0, 0)}},
 	},
+	"coruja": {
+		&"deposito": {"pos": Vector3(-0.62, 0, -2.45), "mira": -3.0, "baixa": 0.055, "agacha": true, "pose": {
+			"tronco": Vector3(14, 3, 0), "cabeca": Vector3(-6, -13, 7), "boca": Vector3(10, 0, 0),
+			"bracoE": Vector3(-14, 10, 0), "antebracoE": Vector3(-34, 0, 8), "bracoD": Vector3(-8, -14, 0), "antebracoD": Vector3(-52, 0, -14)}},
+		&"deposito2": {"pos": Vector3(-0.35, 0, -0.35), "mira": 4.0, "baixa": 0.055, "agacha": true, "pose": {
+			"tronco": Vector3(30, -6, 0), "cabeca": Vector3(-30, 34, 0), "boca": Vector3(20, 0, 0),
+			"bracoE": Vector3(-40, 22, 0), "antebracoE": Vector3(-40, 0, 8), "bracoD": Vector3(-50, -18, 0), "antebracoD": Vector3(-46, 0, -14)}},
+		&"porta_e": {"pos": Vector3(-3.5, 0, -2.42), "mira": 2.0, "escala": 0.95, "baixa": 0.052, "agacha": true, "pose": {
+			"tronco": Vector3(36, 0, 0), "cabeca": Vector3(-32, -22, 0), "boca": Vector3(16, 0, 0),
+			"bracoE": Vector3(-46, 10, 0), "antebracoE": Vector3(-50, 0, 8), "bracoD": Vector3(-40, -12, 0), "antebracoD": Vector3(-60, 0, -14)}},
+		&"porta_d": {"pos": Vector3(3.5, 0, -2.42), "mira": -2.0, "escala": 0.95, "baixa": 0.052, "agacha": true, "pose": {
+			"tronco": Vector3(36, 0, 0), "cabeca": Vector3(-32, 26, 0), "boca": Vector3(16, 0, 0),
+			"bracoE": Vector3(-46, 10, 0), "antebracoE": Vector3(-50, 0, 8), "bracoD": Vector3(-40, -12, 0), "antebracoD": Vector3(-60, 0, -14)}},
+	},
 }
 
 const SALAS_DAS_PORTAS := [&"porta_e", &"porta_d", &"grade", &"apagao"]
@@ -86,6 +105,10 @@ static func colocar(b: Animatronico, id: String, lugar: StringName, no_sala: Nod
 	var d: Dictionary = LUGARES[id][lugar]
 	b.global_position = no_sala.to_global(d.pos)
 	b.scale = Vector3.ONE * float(d.get("escala", 1.0))
+	# pernas dobradas: desce o corpo para o pé encostar no chão, sem levar a sombra junto
+	var baixa := float(d.get("baixa", 0.0))
+	b.global_position.y -= baixa
+	b.sombra.position.y = 0.012 + baixa / b.scale.y
 	if d.has("mira"):
 		var v := camera - b.global_position
 		b.rotation = Vector3(0, atan2(v.x, v.z) + deg_to_rad(d.mira), 0)
@@ -94,6 +117,8 @@ static func colocar(b: Animatronico, id: String, lugar: StringName, no_sala: Nod
 	var p := {}
 	if d.get("anda", false):
 		p.merge(ANDANDO)
+	if d.get("agacha", false):
+		p.merge(AGACHADA)
 	if d.get("engatinha", false):
 		p.merge(ENGATINHANDO)
 	p.merge(d.pose, true)
@@ -107,9 +132,9 @@ static func colocar(b: Animatronico, id: String, lugar: StringName, no_sala: Nod
 const BOTE := [
 	[2.1, 0, 8, -10, 0], [1.45, 8, 14, -55, -5], [1.02, 20, 18, -85, 7], [0.70, 32, 20, -88, -6], [0.55, 42, 22, -86, 4],
 	[0.49, 24, 22, -90, -9], [0.455, 44, 22, -84, 8], [0.50, 12, 20, -90, -3], [0.45, 38, 24, -84, -11]]
-const BOCA := {"kiki": 0.6, "lily": 0.72, "lola": 0.85, "cao": 0.85}
+const BOCA := {"coruja": 0.8, "kiki": 0.6, "lily": 0.72, "lola": 0.85, "cao": 0.85}
 const PESCOCO := {"lily": 26.0, "lola": 16.0, "cao": 16.0, "ed": 10.0}
-const AVANCO := {"lily": 56.0, "kiki": 40.0}
+const AVANCO := {"lily": 56.0, "kiki": 40.0, "coruja": 0.0}
 
 
 ## Pose do susto no instante t (segundos). Devolve também a distância até a câmera.
@@ -134,9 +159,12 @@ static func bote(id: String, t: float) -> Dictionary:
 		bra = lerpf(bra, -22.0, minf(1.0, q - 2.5))
 		ab = 30.0
 	var g := v[4]
+	var vira := 0.0
+	if id == "coruja": # chega com a cabeça de ponta-cabeça e desvira de uma vez
+		vira = 175.0 * (1.0 - smoothstep(0.10, 0.27, t))
 	return {"distancia": v[0], "pose": {
 		"tronco": Vector3(v[2], g * 0.4, 0), "pescoco": Vector3(v[2] * 0.3 + pe, 0, 0),
-		"cabeca": Vector3(-v[2] * 1.25 - (4.0 if q > 2.0 else 0.0) - pe, g, g * 0.6), "boca": Vector3(m, 0, 0),
+		"cabeca": Vector3(-v[2] * 1.25 - (4.0 if q > 2.0 else 0.0) - pe, g + vira, g * 0.6), "boca": Vector3(m, 0, 0),
 		"avanco": Vector3(0, -minf(1.0, m / 16.0) * float(AVANCO.get(id, 34.0)), minf(1.0, m / 16.0) * (14.0 if id == "lily" else 6.0)),
 		"bracoE": Vector3(bra, ab + g * 0.4, 0), "antebracoE": Vector3(-35.0 - q * 3.0, 0, 0),
 		"bracoD": Vector3(bra * 0.9, -ab - 2.0 + g * 0.4, 0), "antebracoD": Vector3(-50.0 - q * 2.0, 0, 0),
