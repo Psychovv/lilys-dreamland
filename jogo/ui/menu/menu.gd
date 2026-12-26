@@ -15,7 +15,8 @@ const ESPASMOS: Array[Dictionary] = [
 	{"cabeca": Vector3(26, 0, 60)},
 ]
 const AVISO := "Fangame gratuito e não oficial, inspirado em Five Nights at Freddy's.\nContém sustos e sons altos."
-const FILA := {0: Vector3(-1.75, 0.44, -1.2), 1: Vector3(-0.62, 0.44, -1.55), 2: Vector3(0.62, 0.44, -1.5), 3: Vector3(1.75, 0.44, -1.1)}
+const FILA := {0: Vector3(-1.75, 0.44, -1.2), 1: Vector3(-0.62, 0.44, -1.55), 2: Vector3(0.62, 0.44, -1.5), 3: Vector3(1.75, 0.44, -1.1), 4: Vector3(0.05, 0.44, -1.75)}
+const LADO_CORUJA := Vector3(-2.75, 0, 0.1)
 
 var bonecos := {}
 var frente := "lily"
@@ -105,7 +106,7 @@ func _arrumar() -> void:
 	$Ui/Raiz/Estrela.position = titulo.position + Vector2(4, -34)
 
 
-## Põe `id` na frente e os outros quatro no palco.
+## Põe `id` na frente e os outros no palco. A coruja não cabe lá: fica no chão, de lado.
 func _dispor(id: String) -> void:
 	frente = id
 	var n := 0
@@ -113,18 +114,24 @@ func _dispor(id: String) -> void:
 		var b: Animatronico = bonecos[o]
 		b.alvo_olhar = camera
 		if o == id:
-			b.position = palco.position + Vector3(0.0, 0, 1.35)
+			b.position = palco.position + Vector3(0.0, 0, 1.35 - (b.porte - 1.0) * 0.9)
 			b.rotation_degrees.y = -14.0
 			b.tiques = 0.8
 			b.rapidez = 9.0
 			b.olho_acoes("brilho", 0.05)
 			b.posar(POSES[randi() % POSES.size()], true)
+		elif o == "coruja":
+			b.position = palco.position + LADO_CORUJA
+			b.rotation_degrees.y = 34.0
+			b.tiques = 0.2
+			b.olho_acoes("brilho", 0.5)
+			b.posar({"tronco": Vector3(16, 0, 0), "cabeca": Vector3(-6, 20, 0), "bracoE": Vector3(-8, 10, 0), "bracoD": Vector3(-8, -10, 0)}, true)
 		else:
 			b.position = palco.position + FILA[n]
-			b.rotation_degrees.y = [14.0, 6.0, -6.0, -14.0][n]
+			b.rotation_degrees.y = [14.0, 6.0, -6.0, -14.0, 0.0][n]
 			b.tiques = 0.35
 			b.olho_acoes("brilho", 0.5)
-			b.posar({"cabeca": Vector3(10, [8, -10, 12, -6][n], 0), "bracoE": Vector3(-6, 7, 0), "bracoD": Vector3(-6, -7, 0)}, true)
+			b.posar({"cabeca": Vector3(10, [8, -10, 12, -6, 5][n], 0), "bracoE": Vector3(-6, 7, 0), "bracoD": Vector3(-6, -7, 0)}, true)
 			n += 1
 
 
@@ -144,9 +151,10 @@ func _process(delta: float) -> void:
 		chave.light_energy = lerpf(chave.light_energy, 2.5 + 0.35 * sin(_t * 1.7) + (randf_range(-0.8, 0) if randf() < 0.05 else 0.0), 0.25)
 	# a câmera acompanha o rosto de quem está na frente
 	var rosto := b.rosto()
-	var alvo := Vector3(palco.position.x, clampf(rosto.y, 1.35, 1.95), rosto.z)
+	var alvo := Vector3(palco.position.x, clampf(rosto.y, 1.35, 1.95 if b.porte <= 1.0 else 2.6), rosto.z)
 	var desvio := Vector3(0.0, 0.36, 0) if Tela.em_pe else Vector3(-0.46, -0.05, 0)
-	var de := alvo + desvio * Vector3(1, -1, 1) + Vector3(sin(_t * 0.23) * 0.04 + _mira.x * 0.05, sin(_t * 0.31) * 0.02 - _mira.y * 0.03, 1.5 if not Tela.em_pe else 1.62)
+	desvio *= b.porte
+	var de := alvo + desvio * Vector3(1, -1, 1) + Vector3(sin(_t * 0.23) * 0.04 + _mira.x * 0.05, sin(_t * 0.31) * 0.02 - _mira.y * 0.03, (1.5 if not Tela.em_pe else 1.62) * b.porte)
 	camera.global_position = camera.global_position.lerp(de, 1.0 - exp(-4.0 * delta)) if _t > 0.1 else de
 	camera.look_at(alvo + desvio * Vector3(1, -1, 1) + Vector3(-_mira.x * 0.02, 0, 0))
 	pos.set_shader_parameter("chiado", _chiado * _chiado * 0.85 + 0.015)

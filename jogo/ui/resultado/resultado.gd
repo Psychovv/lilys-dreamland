@@ -41,7 +41,7 @@ func _ready() -> void:
 		if no_escuro:
 			texto.text = "A energia acabou às %s. A Lily veio cantando." % _h(hora)
 		else:
-			texto.text = "%s te pegou %s.\n%s" % [f.nome if quem != "cao" else "O cachorro", _as(hora), f.dica]
+			texto.text = "%s te pegou %s.\n%s" % [{"cao": "O cachorro", "coruja": "A coruja"}.get(quem, f.nome), _as(hora), f.dica]
 		$Centro/Lista/Botoes/Principal.text = "Tentar de novo"
 	var t := create_tween()
 	t.tween_property(texto, "modulate:a", 1.0, 0.6)

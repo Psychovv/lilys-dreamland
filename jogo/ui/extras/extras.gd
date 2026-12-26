@@ -6,6 +6,7 @@ const POSES := {
 	"lola": {"bracoD": Vector3(-30, -14, 0), "antebracoD": Vector3(-60, 0, 0), "bracoE": Vector3(-8, 12, 0), "orelhaE2": Vector3(28, 0, 0)},
 	"kiki": {"pescoco": Vector3(3, 8, 0), "cabeca": Vector3(2, -14, 8), "bracoE": Vector3(-12, 10, 0), "bracoD": Vector3(-12, -14, 0), "antebracoD": Vector3(-40, 0, 0)},
 	"ed": {"tronco": Vector3(10, 6, 0), "cabeca": Vector3(4, 10, 0), "bracoE": Vector3(-18, 4, 0), "bracoD": Vector3(-16, 2, 0)},
+	"coruja": {"tronco": Vector3(12, 3, 0), "cabeca": Vector3(-4, -13, 6), "boca": Vector3(8, 0, 0), "bracoE": Vector3(-14, 12, 0), "antebracoE": Vector3(-34, 0, 8), "bracoD": Vector3(-8, -14, 0), "antebracoD": Vector3(-52, 0, -14)},
 	"cao": {"bracoE": Vector3(-52, 14, 0), "antebracoE": Vector3(-85, 0, 0), "bracoD": Vector3(-10, -12, 0), "antebracoD": Vector3(-35, 0, 0)},
 }
 
@@ -53,12 +54,16 @@ func _enquadrar() -> void:
 	if boneco == null:
 		return
 	var alto := 2.3 if boneco.id in ["kiki", "lola", "ed"] else 2.0
+	var longe := 1.0
+	if boneco.porte > 1.0:
+		alto = 3.35
+		longe = 1.36
 	var c := boneco.position + Vector3(0, alto * 0.5, 0)
 	if Tela.em_pe:
-		camera.position = c + Vector3(0, -0.55, 4.3)
+		camera.position = c + Vector3(0, -0.55, 4.3) * longe
 		camera.fov = 46
 	else:
-		camera.position = c + Vector3(-0.72, 0.05, 3.5)
+		camera.position = c + Vector3(-0.72, 0.05, 3.5) * longe
 		camera.fov = 42
 	camera.rotation = Vector3.ZERO
 
@@ -81,7 +86,8 @@ func _mudar(d: int) -> void:
 
 
 func _por_no_lugar() -> void:
-	boneco.position = Vector3(0, 0.44, -0.75)
+	# quem é grande demais para o palco fica no chão, na frente dele
+	boneco.position = Vector3(0, 0.44, -0.75) if boneco.porte <= 1.0 else Vector3(0, 0, 0.55)
 	boneco.scale = Vector3.ONE
 	boneco.visible = true
 	boneco.sombra.visible = true
