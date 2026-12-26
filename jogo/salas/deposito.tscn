@@ -1,0 +1,42 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://salas/sala.gd" id="1"]
+[ext_resource type="PackedScene" path="res://salas/modelos/deposito.glb" id="2"]
+[ext_resource type="Texture2D" path="res://salas/modelos/deposito_luz.png" id="3"]
+
+[node name="Deposito" type="Node3D"]
+script = ExtResource("1")
+luz_base = ExtResource("3")
+
+[node name="Modelo" parent="." instance=ExtResource("2")]
+
+[node name="Camera" type="Camera3D" parent="."]
+transform = Transform3D(0.81002, -0.11097, 0.57581, -0.033923, 0.97142, 0.23493, -0.58542, -0.20983, 0.7831, 3, 3.25, 3.1)
+fov = 34.6
+near = 0.03
+far = 60.0
+
+[node name="Luzes" type="Node3D" parent="."]
+
+[node name="Luz0" type="OmniLight3D" parent="Luzes"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 1.9, 2.96, 0.4)
+light_color = Color(1.000, 0.769, 0.510, 1)
+light_energy = 2
+light_specular = 0.6
+omni_range = 9.0
+
+[node name="Luz1" type="OmniLight3D" parent="Luzes"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 2.6, 3.3, 2.6)
+light_color = Color(0.588, 0.647, 0.961, 1)
+light_energy = 0.8
+light_specular = 0.6
+omni_range = 9.0
+
+[node name="Luz2" type="SpotLight3D" parent="Luzes"]
+transform = Transform3D(0.89443, -0.07875, 0.44023, 0, 0.98437, 0.17609, -0.44721, -0.1575, 0.88045, 1, 2.9, 0.9)
+light_color = Color(1.000, 0.816, 0.627, 1)
+light_energy = 2.61
+light_specular = 0.6
+shadow_enabled = true
+spot_range = 9.0
+spot_angle = 29.0
