@@ -69,5 +69,5 @@ func _ir(novo: int) -> void:
 	var de := local()
 	indice = novo
 	# tempo que o jogador tem para reagir quando ele chega na porta
-	tempo = 6.2 - turno.numero * 0.5 if na_porta() else passo
+	tempo = 6.0 - turno.numero * 0.4 if na_porta() else passo
 	moveu.emit(self, de, local())
