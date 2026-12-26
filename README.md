@@ -4,6 +4,11 @@ Fangame gratuito e não oficial, inspirado em Five Nights at Freddy's. Você cui
 
 Feito em **Godot 4.7.2** com GDScript. Roda no Windows e no Android.
 
+| | |
+| --- | --- |
+| ![Menu](docs/menu.jpg) | ![Escritório com a Lola na porta](docs/escritorio.jpg) |
+| ![Câmera do salão](docs/cameras.jpg) | ![Susto da Lily](docs/susto.jpg) |
+
 ## Abrir e jogar
 
 1. Baixe o [Godot 4.7.2](https://godotengine.org/download/archive/4.7.2-stable/) (versão padrão, sem .NET).
