@@ -1,7 +1,8 @@
 extends Node
 ## Joga noites inteiras só com as regras (sem imagem) para medir a dificuldade.
 ##   godot --headless --scene res://testes/simular.tscn -- [partidas]
-## "atento" usa só o que um jogador percebe; "parado" não faz nada.
+## "atento" usa só o que um jogador percebe; "ignora_coruja" faz tudo menos
+## abrir a câmera 7. "parado" não faz nada.
 
 const PASSO := 0.05
 
@@ -9,23 +10,54 @@ const PASSO := 0.05
 func _ready() -> void:
 	var a := OS.get_cmdline_user_args()
 	var vezes := int(a[0]) if a.size() > 0 else 20
-	var falhou := false
-	for modo: String in ["atento", "parado"]:
+	var falhou := not _conferir_coruja()
+	for modo: String in ["atento", "ignora_coruja", "parado"]:
 		for n in range(1, Estado.TOTAL_NOITES + 1):
 			var vitorias := 0
 			var energia := 0.0
 			var causas := {}
+			var pios := 0
 			for i in vezes:
 				var r := _jogar(n, modo)
+				pios += r.pios
 				if r.venceu:
 					vitorias += 1
 					energia += r.energia
 				else:
 					causas[r.quem] = causas.get(r.quem, 0) + 1
-			print("%s noite %d: %d/%d vitórias, sobra %d%% de energia, derrotas %s" % [modo, n, vitorias, vezes, energia / maxi(1, vitorias), causas])
+			print("%s noite %d: %d/%d vitórias, sobra %d%% de energia, %.1f pios por noite, derrotas %s" % [modo, n, vitorias, vezes, energia / maxi(1, vitorias), float(pios) / vezes, causas])
 			falhou = falhou or (modo == "atento" and n == 1 and vitorias < vezes * 0.8) or (modo == "parado" and vitorias > 0)
 	print("FALHOU" if falhou else "OK")
 	get_tree().quit(1 if falhou else 0)
+
+
+## Sozinha na noite, sem ninguém olhar: ela sai, pia de um lado e vai para aquela porta.
+## Com a porta fechada volta para o depósito; com a porta aberta, ataca.
+func _conferir_coruja() -> bool:
+	var certo := true
+	for fechada: bool in [true, false]:
+		var t := Turno.new()
+		var c := IAEspreita.new()
+		c.id = "coruja"
+		t.add_child(c)
+		add_child(t)
+		var visto := {"lado": "", "porta": false, "voltou": false, "atacou": false}
+		t.coruja_piou.connect(func(l: String) -> void:
+			visto.lado = l
+			if fechada:
+				t.portas[l] = true)
+		t.alguem_moveu.connect(func(_id: String, de: StringName, para: StringName) -> void:
+			visto.porta = visto.porta or para == IAEspreita.PORTAS.get(visto.lado)
+			visto.voltou = visto.voltou or (de in IAEspreita.PORTAS.values() and para == &"deposito"))
+		t.atacado.connect(func(_id: String) -> void: visto.atacou = true)
+		t.comecar(3)
+		while t.ativo and not visto.voltou:
+			t.tique(PASSO)
+		var ok: bool = visto.lado != "" and visto.porta and visto.voltou == fechada and visto.atacou != fechada
+		print("coruja com a porta %s: %s" % ["fechada" if fechada else "aberta", "ok" if ok else "ERRO %s" % visto])
+		certo = certo and ok
+		t.free()
+	return certo
 
 
 func _jogar(n: int, modo: String) -> Dictionary:
@@ -34,7 +66,8 @@ func _jogar(n: int, modo: String) -> Dictionary:
 	noite.remove_child(t)
 	noite.free()
 	add_child(t)
-	var r := {"venceu": false, "quem": "", "energia": 0.0}
+	var r := {"venceu": false, "quem": "", "energia": 0.0, "pios": 0}
+	t.coruja_piou.connect(func(_l: String) -> void: r.pios += 1)
 	t.atacado.connect(func(id: String) -> void: r.quem = id)
 	t.venceu.connect(func() -> void: r.venceu = true)
 	t.energia_acabou.connect(func() -> void:
@@ -44,24 +77,29 @@ func _jogar(n: int, modo: String) -> Dictionary:
 	var espera := 0.0
 	var fase := 0
 	while t.ativo:
-		if modo == "atento":
+		if modo != "parado":
 			espera -= PASSO
 			if espera <= 0.0:
 				espera = 0.7
 				fase = (fase + 1) % 9
-				_agir(t, fase)
+				_agir(t, fase, modo == "atento")
 		t.tique(PASSO)
 	r.energia = t.energia
 	t.free()
 	return r
 
 
-func _agir(t: Turno, fase: int) -> void:
+func _agir(t: Turno, fase: int, olha_deposito: bool) -> void:
 	var ed: IACorredor = t.get_node("Ed")
 	if ed.corrida > 0.0: # dá para ouvir a corrida
 		t.abrir_monitor(false)
 		t.portas["E"] = true
 		return
+	var coruja: IAEspreita = t.get_node("Coruja")
+	if coruja.lado != "": # dá para ouvir o pio e de que lado veio
+		t.portas[coruja.lado] = true
+	if t.monitor and fase == 1 and olha_deposito:
+		t.sala = &"deposito"
 	if t.monitor and fase >= 3:
 		t.abrir_monitor(false)
 	if t.monitor:
@@ -73,9 +111,9 @@ func _agir(t: Turno, fase: int) -> void:
 			t.abrir_monitor(true)
 		4, 7:
 			t.luz = "E"
-			t.portas["E"] = t.quem_esta(&"porta_e") != ""
+			t.portas["E"] = t.quem_esta(&"porta_e") != "" or coruja.lado == "E"
 		5, 8:
 			t.luz = "D"
-			t.portas["D"] = t.quem_esta(&"porta_d") != ""
+			t.portas["D"] = t.quem_esta(&"porta_d") != "" or coruja.lado == "D"
 		_:
 			t.luz = ""
