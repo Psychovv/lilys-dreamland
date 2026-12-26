@@ -1,0 +1,60 @@
+class_name Poses
+## Onde e como cada personagem aparece em cada lugar.
+## pos: posição na sala. mira: vira para a câmera e soma este giro (graus). giro: giro fixo.
+## Ângulos das juntas em graus: x inclina para a frente, y para o lado, z gira.
+
+const ANDANDO := {
+	"coxaE": Vector3(-22, 0, 0), "canelaE": Vector3(26, 0, 0), "peE": Vector3(-4, 0, 0),
+	"coxaD": Vector3(14, 0, 0), "canelaD": Vector3(10, 0, 0), "peD": Vector3(-22, 0, 0),
+}
+const ENGATINHANDO := {
+	"quadril": Vector3(80, 0, 0), "tronco": Vector3(4, 0, 0), "pescoco": Vector3(-14, 0, 0), "cabeca": Vector3(-66, 6, 0),
+	"bracoE": Vector3(-118, 6, 0), "antebracoE": Vector3(-30, 0, 0), "bracoD": Vector3(-86, -6, 0), "antebracoD": Vector3(-60, 0, 0),
+	"coxaE": Vector3(-80, 0, 0), "canelaE": Vector3(80, 0, 0), "coxaD": Vector3(-90, 0, 0), "canelaD": Vector3(90, 0, 0),
+}
+
+const LUGARES := {
+	"lily": {
+		&"palco": {"pos": Vector3(-1.95, 0.44, -1.2), "giro": 8.0, "pose": {
+			"bracoE": Vector3(-20, 18, 0), "antebracoE": Vector3(-95, 0, 20), "cabeca": Vector3(0, -7, 8), "bracoD": Vector3(4, -10, 0), "coxaD": Vector3(0, -4, 0)}},
+		&"salao": {"pos": Vector3(0.3, 0, 1.75), "mira": -20.0, "anda": true, "pose": {
+			"tronco": Vector3(10, 0, 0), "cabeca": Vector3(-22, -12, 18), "bracoE": Vector3(-60, 8, 0), "antebracoE": Vector3(-50, 0, 0), "bracoD": Vector3(-35, -10, 0), "antebracoD": Vector3(-70, 0, 0)}},
+		&"duto": {"pos": Vector3(0.02, -0.32, -3.7), "giro": 0.0, "escala": 0.92, "engatinha": true, "pose": {}},
+		&"duto2": {"pos": Vector3(-0.06, -0.30, 0.55), "giro": 6.0, "escala": 0.92, "engatinha": true, "pose": {
+			"cabeca": Vector3(-66, -14, 0), "antebracoE": Vector3(-20, 0, 0), "antebracoD": Vector3(-55, 0, 0), "boca": Vector3(14, 0, 0)}},
+		&"grade": {"pos": Vector3(-0.02, 1.6, -3.24), "giro": 0.0, "escala": 0.95, "pose": {
+			"quadril": Vector3(80, 0, 0), "pescoco": Vector3(-16, 0, 0), "cabeca": Vector3(-46, -10, 0), "boca": Vector3(10, 0, 0),
+			"bracoE": Vector3(-138, -24, 0), "antebracoE": Vector3(-4, 0, 0), "maoE": Vector3(40, 0, 0),
+			"bracoD": Vector3(-138, 24, 0), "antebracoD": Vector3(-4, 0, 0), "maoD": Vector3(40, 0, 0)}},
+		&"apagao": {"pos": Vector3(-2.93, 0, -1.80), "mira": 0.0, "pose": {
+			"cabeca": Vector3(6, -14, 0), "boca": Vector3(12, 0, 0), "bracoE": Vector3(-6, 8, 0), "bracoD": Vector3(-6, -8, 0)}},
+	},
+}
+
+const SALAS_DAS_PORTAS := [&"porta_e", &"porta_d", &"grade", &"apagao"]
+
+
+## Sala onde fica um lugar.
+static func sala(lugar: StringName) -> StringName:
+	if lugar in SALAS_DAS_PORTAS:
+		return &"escritorio"
+	return Turno.sala_de(lugar)
+
+
+## Coloca o boneco no lugar, na pose certa. `camera` é usada por quem encara o jogador.
+static func colocar(b: Animatronico, id: String, lugar: StringName, no_sala: Node3D, camera: Vector3) -> void:
+	var d: Dictionary = LUGARES[id][lugar]
+	b.global_position = no_sala.to_global(d.pos)
+	b.scale = Vector3.ONE * float(d.get("escala", 1.0))
+	if d.has("mira"):
+		var v := camera - b.global_position
+		b.rotation = Vector3(0, atan2(v.x, v.z) + deg_to_rad(d.mira), 0)
+	else:
+		b.rotation = Vector3(0, deg_to_rad(d.giro), 0)
+	var p := {}
+	if d.get("anda", false):
+		p.merge(ANDANDO)
+	if d.get("engatinha", false):
+		p.merge(ENGATINHANDO)
+	p.merge(d.pose, true)
+	b.posar(p, true)
