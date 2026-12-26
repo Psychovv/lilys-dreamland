@@ -21,6 +21,7 @@ var _apagao := -1.0
 var _apagao_fim := 0.0
 var _corre := 0.0
 var _treme := 0.0
+var _presenca := 0.0
 
 @onready var turno: Turno = $Turno
 @onready var camera: Camera3D = $Camera
@@ -98,6 +99,7 @@ func _process(delta: float) -> void:
 	if not _fim:
 		_mover_camera(delta)
 		_animar_ed(delta)
+		_animar_presenca(delta)
 	pos.set_shader_parameter("camera", 1.0 if turno.monitor else 0.0)
 	pos.set_shader_parameter("chiado", _chiado * _chiado * (0.5 if Estado.menos_flashes else 1.0))
 
@@ -307,6 +309,18 @@ func _animar_ed(delta: float) -> void:
 	p["canelaD"] = Vector3(maxf(0.0, -f) * 55 + 8, 0, 0)
 	p["tronco"] = Vector3(16, -8 * f, 0)
 	b.posar(p, true)
+
+
+## Respiração quando tem alguém parado na porta com a luz apagada.
+func _animar_presenca(delta: float) -> void:
+	if turno.monitor or not turno.ativo:
+		return
+	_presenca -= delta
+	for l: StringName in [&"porta_e", &"porta_d"]:
+		var q := turno.quem_esta(l)
+		if q != "" and q != "ed" and _presenca <= 0.0:
+			_presenca = randf_range(5.0, 9.0)
+			Som.tocar("presenca", LADO[l], -9, randf_range(0.9, 1.1))
 
 
 func _ao_bater() -> void:
