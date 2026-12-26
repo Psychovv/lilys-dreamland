@@ -1,0 +1,13 @@
+[gd_resource type="Resource" script_class="NoiteConfig" format=3]
+
+[ext_resource type="Script" path="res://dados/noite_config.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+lily = 9.0
+lola = 12.0
+kiki = 11.0
+ed = 4.0
+cao = 3.0
+folga = 3.0
+recados = PackedStringArray("Repare no cachorro. Ele nunca se mexe quando você olha.", "Isso não quer dizer que ele esteja parado.")
