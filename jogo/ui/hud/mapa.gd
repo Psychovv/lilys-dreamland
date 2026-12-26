@@ -9,13 +9,14 @@ const FONTE := preload("res://ui/fontes/ShareTechMono.ttf")
 const SALAS := {
 	&"palco": [1, "Palco", Rect2(0.34, 0.02, 0.32, 0.19)],
 	&"salao": [2, "Salão", Rect2(0.27, 0.27, 0.46, 0.27)],
+	&"deposito": [7, "Depósito", Rect2(0.0, 0.02, 0.24, 0.19)],
 	&"oficina": [5, "Oficina", Rect2(0.0, 0.27, 0.22, 0.22)],
 	&"duto": [6, "Duto", Rect2(0.78, 0.27, 0.22, 0.17)],
 	&"corredor_e": [3, "Corr. E", Rect2(0.10, 0.60, 0.22, 0.26)],
 	&"corredor_d": [4, "Corr. D", Rect2(0.68, 0.60, 0.22, 0.26)],
 }
 const VOCE := Rect2(0.38, 0.72, 0.24, 0.20)
-const LIGACOES := [[Vector2(0.5, 0.21), Vector2(0.5, 0.27)], [Vector2(0.22, 0.38), Vector2(0.27, 0.38)], [Vector2(0.73, 0.36), Vector2(0.78, 0.36)],
+const LIGACOES := [[Vector2(0.11, 0.21), Vector2(0.11, 0.27)], [Vector2(0.5, 0.21), Vector2(0.5, 0.27)], [Vector2(0.22, 0.38), Vector2(0.27, 0.38)], [Vector2(0.73, 0.36), Vector2(0.78, 0.36)],
 	[Vector2(0.30, 0.54), Vector2(0.24, 0.60)], [Vector2(0.70, 0.54), Vector2(0.76, 0.60)], [Vector2(0.32, 0.80), Vector2(0.38, 0.80)], [Vector2(0.62, 0.80), Vector2(0.68, 0.80)],
 	[Vector2(0.95, 0.44), Vector2(0.95, 0.95)], [Vector2(0.95, 0.95), Vector2(0.5, 0.95)], [Vector2(0.5, 0.95), Vector2(0.5, 0.92)]]
 
