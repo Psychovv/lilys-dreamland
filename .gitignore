@@ -1,0 +1,11 @@
+# Godot
+.godot/
+*.translation
+# jogos exportados
+/saida/
+# intermediários das ferramentas
+ferramentas/saida/
+__pycache__/
+# chaves de assinatura nunca entram no repositório
+*.keystore
+*.jks
