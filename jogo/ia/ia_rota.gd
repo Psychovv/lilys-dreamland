@@ -7,6 +7,8 @@ extends IA
 @export var caminho: Array[StringName] = []
 ## Segundos entre uma tentativa de andar e outra.
 @export var passo := 4.6
+## Só anda quando ninguém está vendo (o cachorro).
+@export var timido := false
 ## Quanto a agressividade cresce por hora.
 @export var pressa := 1.0
 
@@ -43,6 +45,8 @@ func tique(delta: float) -> void:
 		_decidir_na_porta()
 		return
 	tempo = passo
+	if timido and turno.sendo_visto(local()):
+		return
 	if randf() * 20.0 >= nivel():
 		return
 	var proximo := caminho[indice + 1]
