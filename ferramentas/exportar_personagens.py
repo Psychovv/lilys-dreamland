@@ -85,7 +85,7 @@ for w in(sys.argv[1].split(',') if len(sys.argv)>1 else list(INFO)):
     def px(I):
         a=np.empty(I.size[0]*I.size[1]*4,np.float32);I.pixels.foreach_get(a);return a.reshape(I.size[1],I.size[0],4)
     a=px(ao)[...,0];a=np.repeat(np.repeat(a,TAM//1024,0),TAM//1024,1);import cv2;a=cv2.GaussianBlur(a,(0,0),2.2)
-    o=px(im['orm']);c=px(im['cor']);esc=np.clip((.09-c[...,:3].max(-1))/.05,0,1)*(o[...,2]<.4);o[...,0]=a*(1-.9*esc);o[...,1]=o[...,1]*(1-esc)+esc;im['orm'].pixels.foreach_set(o.ravel());  # preto = fosco, sem reflexo
+    o=px(im['orm']);c=px(im['cor']);esc=np.clip((.09-c[...,:3].max(-1))/.05,0,1)*(o[...,2]<.4);o[...,0]=a*(1-.9*esc);o[...,1]=o[...,1]*(1-esc)+esc;o[...,2]=np.maximum(o[...,2],np.clip((.055-c[...,:3].max(-1))/.015,0,1));im['orm'].pixels.foreach_set(o.ravel());  # preto = fosco, sem reflexo
     c[...,:3]*=(.45+.55*a)[...,None];im['cor'].pixels.foreach_set(c.ravel())
     for q in im.values():q.pack()
     # material final
