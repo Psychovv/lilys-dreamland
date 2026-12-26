@@ -1,7 +1,7 @@
 class_name Elenco
 ## Lista dos personagens, na ordem em que aparecem na tela de personagens.
 
-const ORDEM: Array[String] = ["lily", "lola", "kiki", "ed", "cao"]
+const ORDEM: Array[String] = ["lily", "lola", "kiki", "ed", "cao", "coruja"]
 
 
 static var _fichas := {}

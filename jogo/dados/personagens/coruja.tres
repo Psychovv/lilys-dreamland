@@ -1,0 +1,14 @@
+[gd_resource type="Resource" script_class="Personagem" format=3]
+
+[ext_resource type="Script" path="res://dados/personagem.gd" id="1"]
+[ext_resource type="PackedScene" path="res://personagens/coruja.tscn" id="2"]
+[ext_resource type="AudioStream" path="res://sons/susto_coruja.ogg" id="3"]
+
+[resource]
+script = ExtResource("1")
+id = "coruja"
+nome = "Coruja"
+descricao = "Contava histórias para dormir. Foi trancada no depósito e ninguém lembra por quê. É a maior de todas e voa sem fazer barulho."
+dica = "Olhe a câmera 7 de vez em quando. Ouviu um pio? Feche a porta do lado de onde ele veio."
+cena = ExtResource("2")
+som_susto = ExtResource("3")

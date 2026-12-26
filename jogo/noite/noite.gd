@@ -5,7 +5,7 @@ extends Node3D
 const CENAS_SALAS := {
 	&"escritorio": "res://salas/escritorio.tscn", &"palco": "res://salas/palco.tscn", &"salao": "res://salas/salao.tscn",
 	&"corredor_e": "res://salas/corredor_e.tscn", &"corredor_d": "res://salas/corredor_d.tscn",
-	&"oficina": "res://salas/oficina.tscn", &"duto": "res://salas/duto.tscn"}
+	&"oficina": "res://salas/oficina.tscn", &"duto": "res://salas/duto.tscn", &"deposito": "res://salas/deposito.tscn"}
 const LADO := {&"porta_e": -1.0, &"corredor_e": -1.0, &"porta_d": 1.0, &"corredor_d": 1.0}
 const CAMADA_PORTA := 2 ## camada de luz só dos corredores do escritório
 
@@ -54,6 +54,8 @@ func _ready() -> void:
 	turno.alguem_moveu.connect(_ao_mover)
 	turno.ed_correu.connect(func() -> void: Som.tocar("corrida", -1, 2))
 	turno.ed_bateu.connect(_ao_bater)
+	turno.coruja_piou.connect(_ao_piar)
+	turno.coruja_arranhou.connect(_ao_arranhar)
 	turno.atacado.connect(_ao_ser_atacado)
 	turno.venceu.connect(_ao_vencer)
 	susto.terminou.connect(_ao_terminar_susto)
@@ -276,7 +278,10 @@ func _ao_mover(id: String, de: StringName, para: StringName) -> void:
 	if turno.sendo_visto(de) or turno.sendo_visto(para):
 		_chiado = 1.0
 		Som.tocar("estatica", 0, -9)
-	if para in [&"duto", &"duto2", &"grade"]:
+	if id == "coruja": # voa sem fazer barulho, só o ar se mexe
+		if para in LADO or de in LADO:
+			Som.tocar("asas", LADO.get(para, LADO.get(de, 0.0)), -8 if para in LADO else -13)
+	elif para in [&"duto", &"duto2", &"grade"]:
 		Som.tocar("duto", 0, {&"duto": -15.0, &"duto2": -8.0, &"grade": -3.0}[para])
 	elif id != "ed" and para != &"salao":
 		var perto := para in [&"porta_e", &"porta_d"]
@@ -329,6 +334,19 @@ func _ao_bater() -> void:
 	Som.tocar("batida", -1, 3)
 	_treme = 1.0
 	hud.legenda("O Ed bateu na porta e levou 4% da energia.", 3.0)
+	hud.atualizar()
+
+
+## A legenda ajuda quem joga sem fone, porque o lado do som é a pista.
+func _ao_piar(lado: String) -> void:
+	Som.tocar("pio", -1 if lado == "E" else 1, 2)
+	hud.legenda("Um pio, vindo da %s." % ("esquerda" if lado == "E" else "direita"), 3.5)
+
+
+func _ao_arranhar(lado: String) -> void:
+	Som.tocar("batida", -1 if lado == "E" else 1, -5, 1.45)
+	_treme = 0.5
+	hud.legenda("A coruja arranhou a porta e levou %d%% da energia." % int((turno.get_node("Coruja") as IAEspreita).custo), 3.0)
 	hud.atualizar()
 
 
