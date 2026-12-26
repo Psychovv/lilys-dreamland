@@ -8,6 +8,7 @@ uniform float vermelho = 0.0;
 uniform float grao = 0.055;
 uniform float vinheta = 0.7;
 uniform float desvio = 0.0012;
+uniform float claridade = 0.86; // menor que 1 abre as sombras
 
 float r(vec2 p) { return fract(sin(dot(p, vec2(12.9898, 78.233))) * 43758.5453); }
 
@@ -24,6 +25,7 @@ void fragment() {
 	c.r = textureLod(tela, uv + d * k * 3.0, 0.0).r;
 	c.g = textureLod(tela, uv, 0.0).g;
 	c.b = textureLod(tela, uv - d * k * 3.0, 0.0).b;
+	c = pow(max(c, vec3(0.0)), vec3(claridade));
 	float n = r(floor(FRAGCOORD.xy / 1.5) + t * 3.0);
 	float cinza = dot(c, vec3(0.3, 0.59, 0.11));
 	c = mix(c, mix(vec3(cinza), c, 0.55) * vec3(0.90, 1.04, 0.98), camera);
