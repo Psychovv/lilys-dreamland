@@ -236,7 +236,7 @@ def limpa(obs):
     dg=bpy.context.evaluated_depsgraph_get();cam_=Vector(CAM['pos'])
     for o in obs:
         me=bpy.data.meshes.new_from_object(o.evaluated_get(dg));mt=o.data.materials[0];mw=o.matrix_world.copy();me.transform(mw);o.modifiers.clear();o.matrix_world=Matrix();o.data=me
-        bm=bmesh.new();bm.from_mesh(me)
+        bm=bmesh.new();bm.from_mesh(me);bmesh.ops.remove_doubles(bm,verts=bm.verts,dist=1e-6)
         if all(e.is_manifold for e in bm.edges):bmesh.ops.recalc_face_normals(bm,faces=bm.faces)
         else:
             bm.normal_update()
