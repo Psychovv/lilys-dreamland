@@ -52,7 +52,7 @@ for w in(sys.argv[1].split(',') if len(sys.argv)>1 else list(INFO)):
         if mt=='olho':olhos.append((j,f));continue
         if j in h or j=='cabeca':v=(np.array(H)@np.c_[v,np.ones(len(v))].T).T[:,:3].astype(np.float32)
         p=pos(j);v=v-np.array(p,np.float32)
-        me=bpy.data.meshes.new('a');me.vertices.add(len(v));me.vertices.foreach_set('co',v.ravel());me.loops.add(len(f)*3);me.loops.foreach_set('vertex_index',f.ravel());me.polygons.add(len(f));me.polygons.foreach_set('loop_start',np.arange(0,len(f)*3,3));me.polygons.foreach_set('use_smooth',np.ones(len(f),bool));me.update(calc_edges=True)
+        me=bpy.data.meshes.new('a');me.vertices.add(len(v));me.vertices.foreach_set('co',v.ravel());me.loops.add(len(f)*3);me.loops.foreach_set('vertex_index',f[:,::-1].ravel());me.polygons.add(len(f));me.polygons.foreach_set('loop_start',np.arange(0,len(f)*3,3));me.polygons.foreach_set('use_smooth',np.ones(len(f),bool));me.update(calc_edges=True)
         a=me.color_attributes.new('Col','FLOAT_COLOR','POINT');a.data.foreach_set('color',np.c_[lin(c),np.ones(len(c))].astype(np.float32).ravel())
         A=bpy.data.objects.new('a%d'%i,me);sc.collection.objects.link(A);A['k']=mt
         md=A.modifiers.new('d','DECIMATE');alvo=max(220,min(3200,len(f)*.03));alvo=9000 if j=='cabeca' and mt=='plastico' and len(f)>120000 else alvo;alvo=max(alvo,7500) if j in('quadril','tronco') and mt=='plastico' else alvo;md.ratio=min(1,alvo/len(f))
@@ -63,7 +63,7 @@ for w in(sys.argv[1].split(',') if len(sys.argv)>1 else list(INFO)):
     lm=bpy.data.materials.new(w);lm.use_nodes=True;t=lm.node_tree;no=t.nodes.new('ShaderNodeTexImage');t.nodes.active=no
     for B in baixos:B.data.materials.append(lm)
     sel(baixos,baixos[0]);bpy.ops.object.mode_set(mode='EDIT');bpy.ops.mesh.select_all(action='SELECT');bpy.ops.uv.smart_project(angle_limit=math.radians(62),island_margin=.0015,area_weight=.4);bpy.ops.object.mode_set(mode='OBJECT')
-    im={};bk=sc.render.bake;bk.use_selected_to_active=True;bk.cage_extrusion=.006;bk.max_ray_distance=.014;bk.margin=8;sc.cycles.samples=6;sc.cycles.use_denoising=False
+    im={};bk=sc.render.bake;bk.use_selected_to_active=True;bk.cage_extrusion=.022;bk.max_ray_distance=.055;bk.margin=8;sc.cycles.samples=6;sc.cycles.use_denoising=False
     for A in altos:A.data.materials.append(mats['cor'][A['k']])
     sel(altos,altos[0]);bpy.ops.object.join();ALTO=altos[0];slots=[m.name[3:].split('.')[0] for m in ALTO.data.materials]
     def copia():
