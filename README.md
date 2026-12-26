@@ -8,6 +8,7 @@ Feito em **Godot 4.7.2** com GDScript. Roda no Windows e no Android.
 | --- | --- |
 | ![Menu](docs/menu.jpg) | ![Escritório com a Lola na porta](docs/escritorio.jpg) |
 | ![Câmera do salão](docs/cameras.jpg) | ![Susto da Lily](docs/susto.jpg) |
+| ![Coruja escondida no depósito](docs/coruja.jpg) | |
 
 ## Abrir e jogar
 
@@ -22,7 +23,7 @@ Feito em **Godot 4.7.2** com GDScript. Roda no Windows e no Android.
 | A / D | Luz esquerda / direita |
 | W | Grade do duto |
 | Espaço | Abre e fecha as câmeras |
-| 1 a 6 | Troca de câmera |
+| 1 a 7 | Troca de câmera |
 | Esc | Pausa |
 
 No celular, use os botões e arraste para virar a cabeça. Funciona deitado ou em pé.
@@ -36,6 +37,7 @@ No celular, use os botões e arraste para virar a cabeça. Funciona deitado ou e
 | Kiki | Girafa | Corredor e porta da direita. |
 | Ed | Alce | Fica na oficina e corre se ninguém olhar a câmera 5. |
 | (sem nome) | Cachorro | Só anda quando ninguém está olhando. |
+| (sem nome) | Coruja | Fica no depósito, câmera 7. Se ninguém olhar, ela pia de um lado e ataca por aquela porta. Fechada, arranha e gasta energia. |
 
 ## Onde mexer
 
@@ -58,14 +60,14 @@ jogo/             projeto do Godot
   nucleo/         salvamento, sons e troca de telas
   dados/          fichas dos personagens e das noites
   personagens/    modelos 3D, boneco articulado e poses
-  ia/             comportamento: ia.gd (base), ia_rota.gd, ia_corredor.gd
+  ia/             comportamento: ia.gd (base), ia_rota.gd, ia_corredor.gd, ia_espreita.gd
   noite/          turno.gd (regras), noite.gd (imagem e som), susto.gd
-  salas/          as 7 salas em 3D, com luz pré-calculada
+  salas/          as 8 salas em 3D, com luz pré-calculada
   ui/             menu, HUD, personagens, opções e telas de fim
   efeitos/        shaders
   testes/         simulador de partidas e fotos automáticas
 ferramentas/      scripts Python que geram modelos, salas, luzes e sons
-arte/             desenho original e recortes
+arte/             desenho original, recortes e versões guardadas
 ```
 
 `turno.gd` guarda só as regras e avisa o que aconteceu por sinais. `noite.gd` ouve e mostra. Para mudar o jogo, comece pelo primeiro; para mudar a aparência, pelo segundo.
@@ -97,11 +99,17 @@ Só é preciso se for mudar a forma de um personagem ou de uma sala. Requer Pyth
 pip install bpy numpy scipy scikit-image opencv-python pillow
 cd ferramentas
 python modelar.py                 # forma dos personagens
+python modelar_coruja.py          # as três versões da coruja
 python exportar_personagens.py    # texturas e .glb (cerca de 6 min)
+python exportar_personagens.py coruja_a
 python salas.py 64 1024           # salas e iluminação (cerca de 12 min)
 python gerar_cenas_salas.py       # cenas das salas; apaga ajustes feitos no editor
 python sons.py                    # sons (precisa do ffmpeg)
 ```
+
+## Versões guardadas da coruja
+
+A versão A está no jogo. A B ("Cabeça virada") e a C ("O ninho") ficam em `arte/coruja/`, com imagem e modelo `.glb` pronto. As três saem de `ferramentas/modelar_coruja.py`. Para usar outra, copie o `.glb` para `jogo/personagens/modelos/`, troque o modelo em `jogo/personagens/coruja.tscn` e ajuste as poses.
 
 ## Regras de fangame
 
