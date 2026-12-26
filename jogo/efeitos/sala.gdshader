@@ -15,6 +15,7 @@ uniform float forca_e = 0.0;
 uniform float forca_d = 0.0;
 uniform float ambiente = 0.0;
 uniform float exposicao = 1.0;
+uniform float contraste = 0.68; // menor que 1 clareia as sombras sem estourar as lâmpadas
 
 varying vec3 pos;
 
@@ -37,10 +38,11 @@ void fragment() {
 		vec3 p = pow(abs(normalize(cross(dFdx(pos), dFdy(pos)))) + 0.001, vec3(4.0));
 		p /= p.x + p.y + p.z;
 		float s = texture(sujeira, pos.zy * 0.55).r * p.x + texture(sujeira, pos.xz * 0.55).r * p.y + texture(sujeira, pos.xy * 0.55).r * p.z;
-		c *= mix(0.32, 1.12, smoothstep(0.25, 0.75, s));
+		c *= mix(0.42, 1.12, smoothstep(0.25, 0.75, s));
 	}
 	vec3 l = ler(luz_base, UV2) * forca_base + vec3(0.35, 0.4, 0.6) * ambiente;
 	if (forca_e > 0.0) { l += ler(luz_e, UV2) * forca_e; }
 	if (forca_d > 0.0) { l += ler(luz_d, UV2) * forca_d; }
+	l = pow(l, vec3(contraste));
 	ALBEDO = (c * l + c * emissao * forca_base) * exposicao;
 }

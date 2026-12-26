@@ -10,7 +10,7 @@ const SUJEIRA := preload("res://efeitos/sujeira.png")
 @export var luz_e: Texture2D
 @export var luz_d: Texture2D
 ## Intensidade geral da sala (deixa mais clara ou mais escura).
-@export_range(0.0, 8.0) var exposicao := 5.5
+@export_range(0.0, 8.0) var exposicao := 2.7
 ## Chance de a lâmpada falhar a cada segundo.
 @export_range(0.0, 1.0) var mau_contato := 0.25
 
