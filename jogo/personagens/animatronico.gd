@@ -12,6 +12,12 @@ const OLHO := preload("res://efeitos/olho.gdshader")
 @export var rapidez := 7.0
 ## Tiques nervosos quando está parado (0 desliga).
 @export var tiques := 1.0
+## Tamanho em relação aos outros. Afasta a câmera no menu, na ficha e no susto.
+@export var porte := 1.0
+## Íris menor deixa o olhar mais vidrado.
+@export var tamanho_iris := 1.0
+## O olho direito não funciona: fica cinza e parado.
+@export var olho_morto := false
 
 var juntas := {}
 var olhos: Array[ShaderMaterial] = []
@@ -40,7 +46,8 @@ func _ready() -> void:
 			if n.name.begins_with("m_olho"):
 				var m := ShaderMaterial.new()
 				m.shader = OLHO
-				m.set_shader_parameter("iris", cor_iris)
+				m.set_shader_parameter("iris", Color(0.2, 0.17, 0.13) if olho_morto and n.name == "m_olhoD" else cor_iris)
+				m.set_shader_parameter("tamanho", tamanho_iris)
 				n.material_override = m
 				olhos.append(m)
 			else:
@@ -66,6 +73,8 @@ func posar(p: Dictionary, ja := false) -> void:
 
 
 func olho_acoes(parametro: String, valor: Variant) -> void:
+	if parametro == "tamanho":
+		valor = float(valor) * tamanho_iris
 	for m in olhos:
 		m.set_shader_parameter(parametro, valor)
 
@@ -108,6 +117,8 @@ func _aplicar(extra: Vector3) -> void:
 			n.position = _repouso[j] + Vector3(a.x, a.z, -a.y) * PX
 		elif j.begins_with("palp"):
 			e = _atual.get("palp", Vector3.ZERO)
+		elif j == "olhoD" and olho_morto:
+			e = Vector3(7, 0, -9)
 		elif j.begins_with("olho"):
 			e = _atual.get("olhos", Vector3.ZERO)
 			if alvo_olhar:

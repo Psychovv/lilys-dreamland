@@ -75,5 +75,5 @@ func _quadro() -> void:
 	# em tela estreita ele fica um pouco mais longe para o rosto caber
 	var tam := get_viewport().get_visible_rect().size
 	var aperto := clampf(1.25 * tam.y / maxf(tam.x, 1.0) * 0.62, 1.0, 1.5)
-	var alvo := _base * Vector3(0, 0.055, -(float(q.distancia) + 0.05) * aperto)
+	var alvo := _base * Vector3(0, 0.055, -(float(q.distancia) * _b.porte + 0.05) * aperto)
 	_b.global_position += alvo - _b.rosto()
