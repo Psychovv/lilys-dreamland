@@ -1,0 +1,14 @@
+[gd_resource type="Resource" script_class="Personagem" format=3]
+
+[ext_resource type="Script" path="res://dados/personagem.gd" id="1"]
+[ext_resource type="PackedScene" path="res://personagens/kiki.tscn" id="2"]
+[ext_resource type="AudioStream" path="res://sons/susto_kiki.ogg" id="3"]
+
+[resource]
+script = ExtResource("1")
+id = "kiki"
+nome = "Kiki"
+descricao = "Vem pelo corredor direito e entorta o pescoço para espiar dentro da sala."
+dica = "Ela vem pela direita. Confira a câmera 4 e a luz."
+cena = ExtResource("2")
+som_susto = ExtResource("3")

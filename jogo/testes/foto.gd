@@ -1,0 +1,170 @@
+extends Node
+## Abre uma cena, roda um roteiro e salva capturas. Uso (veja LEIAME):
+##   godot --fixed-fps 60 --scene res://testes/foto.tscn -- <roteiro> <pasta>
+## Entre as fotos o desenho fica desligado: sem placa de vídeo isso economiza minutos.
+
+var pasta := "/tmp"
+
+
+func _ready() -> void:
+	var a := OS.get_cmdline_user_args()
+	pasta = a[1] if a.size() > 1 else "/tmp"
+	await get_tree().process_frame
+	# sai de baixo da cena atual para não ser apagado na troca
+	get_tree().current_scene = null
+	await get_tree().process_frame
+	RenderingServer.render_loop_enabled = false
+	await call(a[0])
+	get_tree().quit()
+
+
+func esperar(s: float) -> void:
+	await get_tree().create_timer(s).timeout
+
+
+func foto(nome: String) -> void:
+	RenderingServer.render_loop_enabled = true
+	for i in 3:
+		await RenderingServer.frame_post_draw
+	get_viewport().get_texture().get_image().save_jpg("%s/%s.jpg" % [pasta, nome], 0.9)
+	RenderingServer.render_loop_enabled = false
+	print("foto ", nome)
+
+
+func abrir(cena: String) -> Node:
+	get_tree().change_scene_to_file(cena)
+	await get_tree().process_frame
+	await get_tree().process_frame
+	await get_tree().process_frame
+	return get_tree().current_scene
+
+
+func menu() -> void:
+	seed(4)
+	var m := await abrir("res://ui/menu/menu.tscn")
+	m._relogio = 99.0
+	await esperar(1.0)
+	await foto("menu1")
+	for id: String in ["lola", "ed", "kiki", "cao"]:
+		m._dispor(id)
+		m._relogio = 99.0
+		await esperar(1.0)
+		await foto("menu_" + id)
+	m._dispor("lily")
+	m._relogio = 0.0
+	seed(9)
+	m._opcoes()
+	await esperar(0.3)
+	await foto("opcoes")
+
+
+func extras() -> void:
+	var m := await abrir("res://ui/extras/extras.tscn")
+	await esperar(0.8)
+	for i in 5:
+		m._giro = 0.7
+		await foto("extras%d" % i)
+		m._mudar(1)
+		await esperar(0.5)
+
+
+func _noite() -> Noite:
+	Estado.noite_escolhida = 1
+	var n: Noite = await abrir("res://noite/noite.tscn")
+	await esperar(3.5)
+	for ia in n.turno.ias:
+		if ia is IARota:
+			ia.tempo = 9999.0
+		else:
+			ia.agressividade = 0.0
+	return n
+
+
+func _por(n: Noite, id: String, i: int) -> void:
+	for ia in n.turno.ias:
+		if ia.id == id:
+			ia.indice = i
+	n._mostrar()
+
+
+func noite() -> void:
+	var n := await _noite()
+	await foto("escritorio")
+	_por(n, "lola", 3)
+	_por(n, "lily", 4)
+	n._ao_mover("lily", &"duto2", &"grade")
+	n._alvo_giro = -0.9
+	n._luz("E")
+	await esperar(1.0)
+	await foto("porta_e")
+	_por(n, "kiki", 3)
+	n._porta("E")
+	n._luz("D")
+	n._alvo_giro = 0.9
+	await esperar(1.0)
+	await foto("porta_d")
+	n._porta("V")
+	_por(n, "kiki", 1)
+	_por(n, "cao", 3)
+	await esperar(0.5)
+	await foto("porta_d2")
+	_por(n, "lola", 0)
+	_por(n, "kiki", 0)
+	_por(n, "lily", 0)
+	_por(n, "cao", 0)
+	n._monitor()
+	await esperar(1.2)
+	await foto("cam1")
+	for i: String in ["lola", "kiki", "lily", "cao"]:
+		_por(n, i, 1)
+	n._trocar_sala(&"salao")
+	await esperar(1.2)
+	await foto("cam2")
+	_por(n, "lola", 2)
+	_por(n, "kiki", 2)
+	_por(n, "cao", 2)
+	_por(n, "lily", 3)
+	for s: StringName in [&"corredor_e", &"corredor_d", &"oficina", &"duto"]:
+		n._trocar_sala(s)
+		await esperar(1.2)
+		await foto("cam_" + s)
+	for ia in n.turno.ias:
+		if ia is IACorredor:
+			ia.raiva = 70.0
+	n._trocar_sala(&"oficina")
+	await esperar(1.2)
+	await foto("cam_oficina2")
+	for ia in n.turno.ias:
+		if ia is IACorredor:
+			ia.corrida = 4.0
+	n._trocar_sala(&"corredor_e")
+	await esperar(1.5)
+	await foto("cam_ed_corre")
+
+
+func susto() -> void:
+	for id: String in Elenco.ORDEM:
+		var n := await _noite()
+		n.turno.atacado.emit(id)
+		await esperar(0.22 + 0.20)
+		await foto("susto_%s_1" % id)
+		await esperar(0.35)
+		await foto("susto_%s_2" % id)
+		Tela.trocando = false
+
+
+func apagao() -> void:
+	var n := await _noite()
+	Estado.menos_flashes = true
+	n.turno.energia = 0.01
+	await esperar(7.0)
+	await foto("apagao")
+	Resultado.guardar(false, n.turno, "kiki")
+	await abrir("res://ui/resultado/resultado.tscn")
+	await esperar(1.5)
+	await foto("fim")
+	Resultado.guardar(true, n.turno if is_instance_valid(n) else Turno.new(), "")
+	await abrir("res://ui/resultado/resultado.tscn")
+	await esperar(5.0)
+	await foto("vitoria")
+

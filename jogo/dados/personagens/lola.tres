@@ -1,0 +1,14 @@
+[gd_resource type="Resource" script_class="Personagem" format=3]
+
+[ext_resource type="Script" path="res://dados/personagem.gd" id="1"]
+[ext_resource type="PackedScene" path="res://personagens/lola.tscn" id="2"]
+[ext_resource type="AudioStream" path="res://sons/susto_lola.ogg" id="3"]
+
+[resource]
+script = ExtResource("1")
+id = "lola"
+nome = "Lola"
+descricao = "Vem pelo corredor esquerdo e para na porta, esperando. Só dá para ver acendendo a luz."
+dica = "Ela espera na porta esquerda. Acenda a luz antes de confiar no silêncio."
+cena = ExtResource("2")
+som_susto = ExtResource("3")

@@ -1,0 +1,418 @@
+class_name Noite
+extends Node3D
+## Junta tudo: ouve o Turno (regras) e mostra na tela (salas, bonecos, câmera, HUD e sons).
+
+const CENAS_SALAS := {
+	&"escritorio": "res://salas/escritorio.tscn", &"palco": "res://salas/palco.tscn", &"salao": "res://salas/salao.tscn",
+	&"corredor_e": "res://salas/corredor_e.tscn", &"corredor_d": "res://salas/corredor_d.tscn",
+	&"oficina": "res://salas/oficina.tscn", &"duto": "res://salas/duto.tscn"}
+const LADO := {&"porta_e": -1.0, &"corredor_e": -1.0, &"porta_d": 1.0, &"corredor_d": 1.0}
+const CAMADA_PORTA := 2 ## camada de luz só dos corredores do escritório
+
+@export var giro_maximo := 20.0 ## quanto a cabeça do jogador vira para cada lado, em graus
+
+var salas := {}
+var bonecos := {}
+var _alvo_giro := 0.0   ## -1 a 1
+var _giro := 0.0
+var _chiado := 0.0
+var _fim := false
+var _apagao := -1.0
+var _apagao_fim := 0.0
+var _corre := 0.0
+var _treme := 0.0
+var _presenca := 0.0
+
+@onready var turno: Turno = $Turno
+@onready var camera: Camera3D = $Camera
+@onready var hud: Hud = $Hud
+@onready var susto: Susto = $Susto
+@onready var pos: ShaderMaterial = $Acabamento/Pano.material
+@onready var abertura: Control = $Abertura/Pano
+
+
+func _ready() -> void:
+	var i := 0
+	for id: StringName in CENAS_SALAS:
+		var s: Sala = load(CENAS_SALAS[id]).instantiate()
+		s.position = Vector3(i * 40.0, 0, 0) # longe uma da outra, para as luzes não vazarem
+		s.visible = false
+		add_child(s)
+		salas[id] = s
+		i += 1
+	for id in Elenco.ORDEM:
+		var b: Animatronico = Elenco.ficha(id).cena.instantiate()
+		b.visible = false
+		b.alvo_olhar = camera
+		add_child(b)
+		bonecos[id] = b
+	var e: Escritorio = salas[&"escritorio"]
+	for l: Light3D in e.luzes.get_children():
+		l.light_cull_mask = 1
+	turno.hora_mudou.connect(_ao_mudar_hora)
+	turno.energia_acabou.connect(_ao_acabar_energia)
+	turno.alguem_moveu.connect(_ao_mover)
+	turno.ed_correu.connect(func() -> void: Som.tocar("corrida", -1, 2))
+	turno.ed_bateu.connect(_ao_bater)
+	turno.atacado.connect(_ao_ser_atacado)
+	turno.venceu.connect(_ao_vencer)
+	susto.terminou.connect(_ao_terminar_susto)
+	hud.porta.connect(_porta)
+	hud.luz.connect(_luz)
+	hud.monitor.connect(_monitor)
+	hud.sala.connect(_trocar_sala)
+	hud.sair.connect(func() -> void: Tela.ir("res://ui/menu/menu.tscn"))
+	Tela.formato_mudou.connect(_ajustar_lente)
+	turno.comecar(Estado.noite_escolhida)
+	_mostrar()
+	_ajustar_lente()
+	hud.comecar(turno)
+	_abertura()
+
+
+func _exit_tree() -> void:
+	Som.parar_tudo()
+
+
+## Letreiro "0h / Noite 1" antes de começar.
+func _abertura() -> void:
+	turno.set_meta("pausado", true)
+	abertura.visible = true
+	$Abertura/Pano/Noite.text = "Noite %d" % turno.numero
+	hud.visible = false
+	await get_tree().create_timer(2.6).timeout
+	Som.tocar("estatica", 0, -14)
+	_chiado = 1.0
+	abertura.visible = false
+	hud.visible = true
+	turno.remove_meta("pausado")
+	Som.laco("ambiente", -7, 2.5)
+	Som.laco("ventilador", -17, 1.5)
+	hud.recados(turno.config.recados)
+
+
+func _process(delta: float) -> void:
+	if not turno.has_meta("pausado"):
+		turno.tique(delta)
+	_chiado = maxf(0.0, _chiado - delta * 2.2)
+	_treme = maxf(0.0, _treme - delta)
+	if not _fim:
+		_mover_camera(delta)
+		_animar_ed(delta)
+		_animar_presenca(delta)
+	if _apagao >= 0.0 and not _fim:
+		_animar_apagao(delta)
+	pos.set_shader_parameter("camera", 1.0 if turno.monitor else 0.0)
+	pos.set_shader_parameter("chiado", _chiado * _chiado * (0.5 if Estado.menos_flashes else 1.0))
+
+
+# ------------------------------------------------------------------ câmera
+
+func _sala_atual() -> StringName:
+	return turno.sala if turno.monitor else &"escritorio"
+
+
+## Mostra só a sala que está sendo vista e coloca cada boneco no lugar.
+func _mostrar() -> void:
+	var atual := _sala_atual()
+	for id: StringName in salas:
+		salas[id].visible = id == atual
+	for id: String in bonecos:
+		_por_boneco(id)
+	var c: Camera3D = salas[atual].camera
+	camera.global_transform = c.global_transform
+	_ajustar_lente()
+
+
+func _por_boneco(id: String) -> void:
+	var b: Animatronico = bonecos[id]
+	var lugar := turno.onde_esta(id)
+	var sala := Poses.sala(lugar)
+	b.visible = sala == _sala_atual()
+	if not b.visible:
+		return
+	Poses.colocar(b, id, lugar, salas[sala], salas[sala].camera.global_position)
+	var na_porta := lugar in [&"porta_e", &"porta_d"]
+	for m: MeshInstance3D in b.find_children("*", "MeshInstance3D", true, false):
+		m.layers = CAMADA_PORTA if na_porta else 1
+	b.tiques = 0.0 if id == "cao" else (0.6 if na_porta else 1.0) # o cachorro nunca se mexe à vista
+
+
+func _ajustar_lente() -> void:
+	if _fim or not is_node_ready():
+		return
+	var c: Camera3D = salas[_sala_atual()].camera
+	var t := Tela.area()
+	var v := deg_to_rad(c.fov)
+	# garante uma largura mínima de visão com o celular em pé
+	var minimo := deg_to_rad(46.0 if _sala_atual() == &"escritorio" else 58.0)
+	v = maxf(v, 2.0 * atan(tan(minimo / 2.0) / (t.x / t.y)))
+	camera.fov = minf(rad_to_deg(v), 88.0)
+
+
+func _giro_limite() -> float:
+	var t := Tela.area()
+	var meia := rad_to_deg(atan(tan(deg_to_rad(camera.fov / 2.0)) * t.x / t.y))
+	return clampf(61.0 - meia, 8.0, 40.0) * giro_maximo / 20.0
+
+
+func _mover_camera(delta: float) -> void:
+	var c: Camera3D = salas[_sala_atual()].camera
+	var base := c.global_transform
+	if turno.monitor:
+		# varredura lenta, como câmera de segurança
+		_giro = sin(Time.get_ticks_msec() * 0.00032) * (0.16 if Tela.em_pe else 0.07)
+		camera.global_transform = Transform3D(Basis(Vector3.UP, _giro) * base.basis, base.origin)
+		return
+	_giro = lerpf(_giro if absf(_giro) <= 1.0 else 0.0, _alvo_giro, 1.0 - exp(-7.0 * delta))
+	var ang := deg_to_rad(-_giro * _giro_limite())
+	var tr := Vector3(randf_range(-1, 1), randf_range(-1, 1), 0) * 0.03 * _treme
+	camera.global_transform = Transform3D(Basis(Vector3.UP, ang) * base.basis, base.origin + tr)
+
+
+func _unhandled_input(ev: InputEvent) -> void:
+	if _fim or turno.monitor:
+		return
+	if ev is InputEventScreenDrag:
+		_alvo_giro = clampf(_alvo_giro - ev.relative.x / Tela.area().x * 2.6 * Estado.sensibilidade, -1, 1)
+	elif ev is InputEventMouseMotion and ev.device != InputEvent.DEVICE_ID_EMULATION:
+		_alvo_giro = clampf((ev.position.x / Tela.area().x - 0.5) * 2.5 * Estado.sensibilidade, -1, 1)
+
+
+func _input(ev: InputEvent) -> void:
+	if ev is InputEventMouseMotion and ev.device != InputEvent.DEVICE_ID_EMULATION and not turno.monitor and not _fim:
+		_alvo_giro = clampf((ev.position.x / Tela.area().x - 0.5) * 2.5 * Estado.sensibilidade, -1, 1)
+	if ev.is_echo() or not ev.is_pressed():
+		return
+	if ev.is_action("porta_e"): _porta("E")
+	elif ev.is_action("porta_d"): _porta("D")
+	elif ev.is_action("luz_e"): _luz("E")
+	elif ev.is_action("luz_d"): _luz("D")
+	elif ev.is_action("duto"): _porta("V")
+	elif ev.is_action("cameras"): _monitor()
+	elif ev.is_action("pausar"): hud.pausar()
+
+
+# ------------------------------------------------------------------ ações do jogador
+
+func _pode_agir() -> bool:
+	return turno.ativo and not turno.sem_energia and not turno.has_meta("pausado")
+
+
+func _porta(lado: String) -> void:
+	if not _pode_agir() or turno.monitor:
+		return
+	turno.alternar_porta(lado)
+	var fechou := turno.fechado(lado)
+	(salas[&"escritorio"] as Escritorio).fechar(lado, fechou)
+	if lado == "V":
+		Som.tocar("grade", 0, 0 if fechou else -5, 1.0 if fechou else 1.25)
+		_alvo_giro = 0.0 if Tela.em_pe else _alvo_giro
+	else:
+		Som.tocar("porta_fecha" if fechou else "porta_abre", -1 if lado == "E" else 1)
+		_olhar(lado)
+		if fechou:
+			_treme = 0.25
+	hud.atualizar()
+
+
+func _luz(lado: String) -> void:
+	if not _pode_agir() or turno.monitor:
+		return
+	turno.alternar_luz(lado)
+	Som.tocar("clique")
+	_atualizar_luz()
+	_olhar(lado)
+	if turno.luz != "" and turno.fechado(lado):
+		hud.legenda("Ainda tem alguém do outro lado." if turno.quem_esta(&"porta_e" if lado == "E" else &"porta_d") != "" else "Parece que não tem ninguém.", 2.5)
+	hud.atualizar()
+
+
+func _atualizar_luz() -> void:
+	var e: Escritorio = salas[&"escritorio"]
+	e.luz("E", turno.luz == "E")
+	e.luz("D", turno.luz == "D")
+	if turno.luz != "":
+		Som.laco("luz_zumbido", -13, 0.03)
+	else:
+		Som.parar("luz_zumbido", 0.05)
+
+
+## Com o celular em pé a tela é estreita, então vira a cabeça para o lado do botão.
+func _olhar(lado: String) -> void:
+	if Tela.em_pe:
+		_alvo_giro = -1.0 if lado == "E" else 1.0
+
+
+func _monitor() -> void:
+	if not _pode_agir():
+		return
+	turno.abrir_monitor(not turno.monitor)
+	Som.tocar("monitor_abre" if turno.monitor else "monitor_fecha", 0, -4)
+	if turno.monitor:
+		Som.laco("chiado_camera", -20, 0.1)
+	else:
+		Som.parar("chiado_camera", 0.1)
+		_giro = _alvo_giro
+	_atualizar_luz()
+	_chiado = 0.75
+	_mostrar()
+	hud.atualizar()
+
+
+func _trocar_sala(id: StringName) -> void:
+	if not turno.monitor or turno.sala == id:
+		return
+	turno.sala = id
+	Som.tocar("troca_camera", 0, -5)
+	_chiado = 0.8
+	_mostrar()
+	hud.atualizar()
+
+
+# ------------------------------------------------------------------ acontecimentos
+
+func _ao_mover(id: String, de: StringName, para: StringName) -> void:
+	if turno.sendo_visto(de) or turno.sendo_visto(para):
+		_chiado = 1.0
+		Som.tocar("estatica", 0, -9)
+	if para in [&"duto", &"duto2", &"grade"]:
+		Som.tocar("duto", 0, {&"duto": -15.0, &"duto2": -8.0, &"grade": -3.0}[para])
+	elif id != "ed" and para != &"salao":
+		var perto := para in [&"porta_e", &"porta_d"]
+		Som.tocar("passos_perto" if perto else "passos_longe", LADO.get(para, 0.0), -4 if perto else -10)
+	elif de in [&"porta_e", &"porta_d"]:
+		Som.tocar("passos_perto", LADO[de], -7)
+	if para == &"corredor_e" and id == "ed":
+		_corre = 0.0
+	if de in [&"porta_e", &"porta_d"] and turno.luz != "" and not Estado.menos_flashes:
+		# a luz falha no momento em que ele some
+		(salas[&"escritorio"] as Escritorio).luz(turno.luz, false)
+		get_tree().create_timer(0.18).timeout.connect(_atualizar_luz)
+	_por_boneco(id)
+	(salas[&"escritorio"] as Escritorio).get_node("LuzGrade").visible = turno.quem_esta(&"grade") != ""
+
+
+## O Ed atravessa o corredor correndo de verdade.
+func _animar_ed(delta: float) -> void:
+	if turno.onde_esta("ed") != &"corredor_e":
+		return
+	_corre += delta
+	var b: Animatronico = bonecos["ed"]
+	if not b.visible:
+		return
+	var s: Sala = salas[&"corredor_e"]
+	b.global_position = s.to_global(Vector3(sin(_corre * 9.0) * 0.06, absf(sin(_corre * 13.0)) * 0.05, lerpf(-4.6, 2.6, minf(_corre / 2.9, 1.0))))
+	var p: Dictionary = (Poses.LUGARES["ed"][&"corredor_e"].pose as Dictionary).duplicate()
+	var f := sin(_corre * 13.0)
+	p["coxaE"] = Vector3(-30 * f - 12, 0, 0)
+	p["canelaE"] = Vector3(maxf(0.0, f) * 55 + 8, 0, 0)
+	p["coxaD"] = Vector3(30 * f - 12, 0, 0)
+	p["canelaD"] = Vector3(maxf(0.0, -f) * 55 + 8, 0, 0)
+	p["tronco"] = Vector3(16, -8 * f, 0)
+	b.posar(p, true)
+
+
+## Respiração quando tem alguém parado na porta com a luz apagada.
+func _animar_presenca(delta: float) -> void:
+	if turno.monitor or not turno.ativo:
+		return
+	_presenca -= delta
+	for l: StringName in [&"porta_e", &"porta_d"]:
+		var q := turno.quem_esta(l)
+		if q != "" and q != "ed" and _presenca <= 0.0:
+			_presenca = randf_range(5.0, 9.0)
+			Som.tocar("presenca", LADO[l], -9, randf_range(0.9, 1.1))
+
+
+func _ao_bater() -> void:
+	Som.tocar("batida", -1, 3)
+	_treme = 1.0
+	hud.legenda("O Ed bateu na porta e levou 4% da energia.", 3.0)
+	hud.atualizar()
+
+
+func _ao_mudar_hora(h: int) -> void:
+	if h < Turno.HORAS:
+		Som.tocar("hora", 0, -10)
+	hud.atualizar()
+
+
+func _ao_acabar_energia() -> void:
+	Som.parar_tudo(0.05)
+	Som.tocar("apagao", 0, 2)
+	(salas[&"escritorio"] as Escritorio).apagao()
+	hud.apagar()
+	_apagao = 0.0
+	_apagao_fim = randf_range(13.0, 21.0)
+	_mostrar()
+	for id: String in bonecos:
+		bonecos[id].visible = false
+
+
+## No escuro, a Lily aparece na porta esquerda ao som da caixinha de música.
+func _animar_apagao(delta: float) -> void:
+	var antes := _apagao
+	_apagao += delta
+	var b: Animatronico = bonecos["lily"]
+	if antes < 4.0 and _apagao >= 4.0:
+		Som.tocar("caixinha", -1, -2)
+		_alvo_giro = -0.8
+		Poses.colocar(b, "lily", &"apagao", salas[&"escritorio"], camera.global_position)
+		for m: MeshInstance3D in b.find_children("*", "MeshInstance3D", true, false):
+			m.layers = CAMADA_PORTA
+		b.olho_acoes("brilho", 1.6)
+		$LuzApagao.global_position = b.rosto() + (camera.global_position - b.rosto()).normalized() * 0.75 + Vector3(0, -0.55, 0)
+		$LuzApagao.visible = true
+		(salas[&"escritorio"] as Escritorio).parametro("ambiente", 0.012)
+		b.visible = true
+	if _apagao >= 4.0:
+		var pisca := sin(_apagao * 13.0) + sin(_apagao * 31.0) > -0.5
+		b.visible = _apagao < _apagao_fim - 2.2 and (pisca or Estado.menos_flashes)
+		$LuzApagao.visible = b.visible
+	if antes < _apagao_fim - 2.2 and _apagao >= _apagao_fim - 2.2:
+		Som.silencio()
+	if _apagao >= _apagao_fim:
+		_ao_ser_atacado("lily")
+
+
+func _ao_ser_atacado(id: String) -> void:
+	if _fim:
+		return
+	turno.ativo = false
+	var estava_na_camera := turno.monitor
+	turno.monitor = false
+	Som.silencio()
+	hud.visible = false
+	if estava_na_camera:
+		_chiado = 1.0
+	_mostrar()
+	_mover_camera(1.0)
+	_fim = true
+	for o: String in bonecos:
+		bonecos[o].visible = false
+	# um instante de escuro e silêncio antes do bote
+	var e: Escritorio = salas[&"escritorio"]
+	e.luz("E", false)
+	e.luz("D", false)
+	e.acender(0.10 if not turno.sem_energia else 0.0)
+	await get_tree().create_timer(0.22).timeout
+	for m: MeshInstance3D in bonecos[id].find_children("*", "MeshInstance3D", true, false):
+		m.layers = 1
+	pos.set_shader_parameter("vermelho", 0.22)
+	susto.atacar(bonecos[id], Elenco.ficha(id), camera)
+	Resultado.guardar(false, turno, id)
+
+
+func _ao_terminar_susto() -> void:
+	pos.set_shader_parameter("escuro", 1.0)
+	Tela.ir("res://ui/resultado/resultado.tscn")
+
+
+func _ao_vencer() -> void:
+	_fim = true
+	Som.silencio()
+	hud.visible = false
+	Estado.venceu_noite(turno.numero)
+	Resultado.guardar(true, turno, "")
+	Tela.ir("res://ui/resultado/resultado.tscn")

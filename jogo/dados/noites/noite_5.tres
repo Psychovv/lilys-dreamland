@@ -1,0 +1,13 @@
+[gd_resource type="Resource" script_class="NoiteConfig" format=3]
+
+[ext_resource type="Script" path="res://dados/noite_config.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+lily = 15.0
+lola = 17.0
+kiki = 16.0
+ed = 6.5
+cao = 10.0
+folga = 0.0
+recados = PackedStringArray("Última noite.", "Ela perguntou o seu nome.")

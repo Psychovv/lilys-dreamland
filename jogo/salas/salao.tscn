@@ -1,0 +1,40 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://salas/sala.gd" id="1"]
+[ext_resource type="PackedScene" path="res://salas/modelos/salao.glb" id="2"]
+[ext_resource type="Texture2D" path="res://salas/modelos/salao_luz.png" id="3"]
+
+[node name="Salao" type="Node3D"]
+script = ExtResource("1")
+luz_base = ExtResource("3")
+
+[node name="Modelo" parent="." instance=ExtResource("2")]
+
+[node name="Camera" type="Camera3D" parent="."]
+transform = Transform3D(0.78261, 0.18622, -0.59401, -0.033716, 0.96549, 0.25826, 0.6216, -0.18209, 0.76188, -3.9, 2.75, 4.3)
+fov = 45.9
+near = 0.03
+far = 60.0
+
+[node name="Luzes" type="Node3D" parent="."]
+
+[node name="Luz0" type="OmniLight3D" parent="Luzes"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -1.4, 2.26, -1)
+light_color = Color(1.000, 0.808, 0.549, 1)
+light_energy = 4.25
+light_specular = 0.6
+omni_range = 9.0
+
+[node name="Luz1" type="OmniLight3D" parent="Luzes"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 2.4, 2.26, -3.2)
+light_color = Color(1.000, 0.706, 0.471, 1)
+light_energy = 2.25
+light_specular = 0.6
+omni_range = 9.0
+
+[node name="Luz2" type="OmniLight3D" parent="Luzes"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -4, 3, 4.6)
+light_color = Color(0.471, 0.510, 0.902, 1)
+light_energy = 1.38
+light_specular = 0.6
+omni_range = 9.0

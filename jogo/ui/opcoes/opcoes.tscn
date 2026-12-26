@@ -1,0 +1,68 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://ui/opcoes/opcoes.gd" id="1"]
+[ext_resource type="Theme" path="res://ui/tema.tres" id="2"]
+
+[node name="Opcoes" type="Control"]
+layout_mode = 3
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+theme = ExtResource("2")
+script = ExtResource("1")
+
+[node name="Centro" type="CenterContainer" parent="."]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+
+[node name="Painel" type="PanelContainer" parent="Centro"]
+layout_mode = 2
+
+[node name="Lista" type="VBoxContainer" parent="Centro/Painel"]
+custom_minimum_size = Vector2(520, 0)
+layout_mode = 2
+theme_override_constants/separation = 14
+
+[node name="Titulo" type="Label" parent="Centro/Painel/Lista"]
+layout_mode = 2
+theme_type_variation = &"Subtitulo"
+text = "Opções"
+
+[node name="T1" type="Label" parent="Centro/Painel/Lista"]
+layout_mode = 2
+text = "Volume"
+
+[node name="Volume" type="HSlider" parent="Centro/Painel/Lista"]
+custom_minimum_size = Vector2(0, 40)
+layout_mode = 2
+max_value = 1.0
+step = 0.05
+
+[node name="T2" type="Label" parent="Centro/Painel/Lista"]
+layout_mode = 2
+text = "Velocidade ao virar a cabeça"
+
+[node name="Sensibilidade" type="HSlider" parent="Centro/Painel/Lista"]
+custom_minimum_size = Vector2(0, 40)
+layout_mode = 2
+min_value = 0.4
+max_value = 2.0
+step = 0.1
+value = 1.0
+
+[node name="Flashes" type="Button" parent="Centro/Painel/Lista"]
+custom_minimum_size = Vector2(0, 60)
+layout_mode = 2
+text = "Menos flashes e tremor: não"
+
+[node name="Apagar" type="Button" parent="Centro/Painel/Lista"]
+custom_minimum_size = Vector2(0, 60)
+layout_mode = 2
+text = "Apagar progresso"
+
+[node name="Voltar" type="Button" parent="Centro/Painel/Lista"]
+custom_minimum_size = Vector2(0, 60)
+layout_mode = 2
+text = "Voltar"
