@@ -339,7 +339,8 @@ def cabeca(w,laco):
         chapa(q([(35,250),(40,220),(60,165),(95,135),(140,133),(155,170),(165,250),(190,300),(235,305),(250,270),(262,200),(290,178),(325,185),(340,230),(335,310),(355,365),(400,370),(425,340),(435,285),(465,275),(490,300),(500,380),(560,395),(640,430),(690,465),(660,540),(610,545),(560,520),(470,510),(400,540),(310,545),(210,525),(140,480),(80,410),(45,330)]),14,6,TA,puff=.55)
         chapa(q([(905,450),(960,375),(1010,345),(1060,335),(1070,290),(1058,225),(1075,203),(1105,205),(1125,235),(1125,270),(1165,285),(1205,270),(1212,225),(1195,130),(1215,102),(1250,98),(1275,130),(1290,190),(1315,210),(1355,205),(1365,150),(1358,60),(1385,30),(1420,40),(1460,90),(1500,170),(1512,250),(1500,330),(1450,395),(1370,440),(1300,460),(1100,455),(1030,490),(960,500)]),14,6,TA,puff=.55)
         chapa(q([(388,580),(430,550),(490,535),(560,550),(640,570),(620,630),(540,660),(490,668),(440,645),(410,610)]),10,5,TA,(84,48,36),6,puff=.4);chapa(q([(990,540),(1075,495),(1140,472),(1200,475),(1238,495),(1220,550),(1180,585),(1130,595),(1085,585),(1010,590)]),10,5,TA,(84,48,36),6,puff=.4)
-for w in(sys.argv[1].split(',') if len(sys.argv)>1 else list(C)):
-    t=time.time();cabeca(w,corpo(w));print(w,round(time.time()-t,1),'s',flush=True)
-J={w:dict(eye=p['eye'],roll=p['roll'],hx=p['hx'],w=p['w']) for w,p in C.items()}
-pickle.dump((PARTS,J),open(__import__('os').path.join(__import__('os').path.dirname(__import__('os').path.abspath(__file__)),'saida','partes.pkl'),'wb'));print(sum(len(q[4]) for q in PARTS if not np.isscalar(q[4])),'tris')
+if __name__=='__main__':
+    for w in(sys.argv[1].split(',') if len(sys.argv)>1 else list(C)):
+        t=time.time();cabeca(w,corpo(w));print(w,round(time.time()-t,1),'s',flush=True)
+    J={w:dict(eye=p['eye'],roll=p['roll'],hx=p['hx'],w=p['w']) for w,p in C.items()}
+    pickle.dump((PARTS,J),open(__import__('os').path.join(__import__('os').path.dirname(__import__('os').path.abspath(__file__)),'saida','partes.pkl'),'wb'));print(sum(len(q[4]) for q in PARTS if not np.isscalar(q[4])),'tris')
