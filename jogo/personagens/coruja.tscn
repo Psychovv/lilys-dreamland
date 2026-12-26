@@ -6,6 +6,7 @@
 [node name="Coruja" type="Node3D"]
 script = ExtResource("1")
 id = "coruja"
+olho_velho = 0.9
 cor_iris = Color(0.86, 0.46, 0.05, 1)
 porte = 1.6
 tamanho_iris = 0.62

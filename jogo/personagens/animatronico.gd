@@ -18,6 +18,8 @@ const OLHO := preload("res://efeitos/olho.gdshader")
 @export var tamanho_iris := 1.0
 ## O olho direito não funciona: fica cinza e parado.
 @export var olho_morto := false
+## Olho amarelado e com veias. 0 é novo, 1 é abandonado há anos.
+@export_range(0.0, 1.0) var olho_velho := 0.0
 
 var juntas := {}
 var olhos: Array[ShaderMaterial] = []
@@ -48,6 +50,7 @@ func _ready() -> void:
 				m.shader = OLHO
 				m.set_shader_parameter("iris", Color(0.2, 0.17, 0.13) if olho_morto and n.name == "m_olhoD" else cor_iris)
 				m.set_shader_parameter("tamanho", tamanho_iris)
+				m.set_shader_parameter("velho", olho_velho)
 				n.material_override = m
 				olhos.append(m)
 			else:
