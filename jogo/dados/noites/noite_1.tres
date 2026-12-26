@@ -1,0 +1,13 @@
+[gd_resource type="Resource" script_class="NoiteConfig" format=3]
+
+[ext_resource type="Script" path="res://dados/noite_config.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+lily = 3.0
+lola = 8.0
+kiki = 5.0
+ed = 2.0
+cao = -3.0
+folga = 14.0
+recados = PackedStringArray("Oi. Você é o vigia novo, né? O turno vai da meia-noite às 6h.", "Abra as câmeras e veja onde cada um está. Eles andam de noite.", "A luz do corredor mostra quem está na porta. Se tiver alguém, feche.", "Porta, luz, grade e câmera gastam energia. Não deixe acabar.", "E dê uma olhada na oficina. O Ed fica chateado quando ninguém vê ele.")

@@ -1,0 +1,129 @@
+extends Node
+## Percorre o jogo como um jogador, com cliques e toques de verdade, e confere cada passo.
+##   godot --headless --fixed-fps 60 --scene res://testes/fluxo.tscn
+
+var erros := 0
+
+
+func _ready() -> void:
+	await get_tree().process_frame
+	get_tree().current_scene = null
+	Estado.set("noite_atual", 1)
+	for tam: Vector2i in [Vector2i(1280, 720), Vector2i(720, 1560)]:
+		get_window().size = tam
+		await _quadros(3)
+		print("--- tela ", tam, " em pé: ", Tela.em_pe, " área ", Tela.area())
+		await _percorrer()
+	print("OK" if erros == 0 else "FALHOU: %d" % erros)
+	get_tree().quit(1 if erros else 0)
+
+
+func _percorrer() -> void:
+	get_tree().change_scene_to_file("res://ui/menu/menu.tscn")
+	await _quadros(5)
+	var m := get_tree().current_scene
+	await _tocar(m.lista.get_node("Opcoes"))
+	_conferir(m.get_node("Ui/Opcoes").visible, "abre opções")
+	await _tocar(m.get_node("Ui/Opcoes/Centro/Painel/Lista/Voltar"))
+	_conferir(not m.get_node("Ui/Opcoes").visible, "fecha opções")
+	await _tocar(m.lista.get_node("Personagens"))
+	await _esperar(1.6)
+	var x := get_tree().current_scene
+	_conferir(x.name == "Extras", "abre personagens")
+	await _tocar(x.get_node("Ui/Raiz/Painel/Lista/Troca/Depois"))
+	_conferir(x.boneco.id == "lola", "troca de personagem")
+	await _tocar(x.get_node("Ui/Raiz/Painel/Lista/Susto"))
+	await _esperar(0.8)
+	_conferir(x.susto.visible, "susto na tela de personagens")
+	await _esperar(1.6)
+	_conferir(x.get_node("Ui").visible, "volta do susto")
+	await _tocar(x.get_node("Ui/Raiz/Painel/Lista/Voltar"))
+	await _esperar(1.6)
+	m = get_tree().current_scene
+	await _tocar(m.lista.get_node("Novo"))
+	await _esperar(1.6)
+	var n: Noite = get_tree().current_scene
+	_conferir(n is Noite, "começa a noite")
+	await _esperar(3.0)
+	var h := n.hud
+	for b: String in ["PortaE", "PortaD", "Grade", "LuzE"]:
+		await _tocar(h.get_node("Raiz/" + b))
+	_conferir(n.turno.portas == {"E": true, "D": true, "V": true}, "fecha as três entradas")
+	_conferir(n.turno.luz == "E", "acende a luz esquerda")
+	_conferir(n.turno.uso() == 5, "uso de energia sobe")
+	await _tocar(h.barra)
+	_conferir(n.turno.monitor and n.turno.luz == "", "abre as câmeras e apaga a luz")
+	for id: StringName in Mapa.SALAS:
+		var r: Rect2 = Mapa.SALAS[id][2]
+		await _ponto(h.mapa.get_global_rect().position + r.get_center() * h.mapa.size)
+		_conferir(n.turno.sala == id and n.salas[id].visible, "câmera " + id)
+	await _tocar(h.barra)
+	_conferir(not n.turno.monitor, "fecha as câmeras")
+	await _tocar(h.get_node("Raiz/Pausar"))
+	_conferir(get_tree().paused, "pausa")
+	await _tocar(h.get_node("Pausa/Centro/Painel/Lista/Continuar"))
+	_conferir(not get_tree().paused, "continua")
+	for lado: String in ["E", "D", "V"]:
+		n._porta(lado)
+	# botões não podem se sobrepor nem sair da tela
+	var vistos: Array[Control] = []
+	for c: Control in [h.botoes.pE, h.botoes.lE, h.botoes.pD, h.botoes.lD, h.grade, h.barra]:
+		_conferir(Rect2(Vector2.ZERO, Tela.area()).encloses(c.get_global_rect()), "%s dentro da tela" % c.name)
+		for o in vistos:
+			_conferir(not c.get_global_rect().intersects(o.get_global_rect()), "%s não cobre %s" % [c.name, o.name])
+		vistos.append(c)
+	n.turno.atacado.emit("kiki")
+	await _esperar(4.0)
+	var f := get_tree().current_scene
+	_conferir(f is Resultado and not Resultado.venceu, "tela de derrota")
+	await _tocar(f.get_node("Centro/Lista/Botoes/Principal"))
+	await _esperar(5.0)
+	n = get_tree().current_scene
+	_conferir(n is Noite, "tenta de novo")
+	n.turno.tempo = n.turno.segundos_por_hora * 6.0 - 0.1
+	n.turno.hora = 5
+	await _esperar(7.0)
+	f = get_tree().current_scene
+	_conferir(f is Resultado and Resultado.venceu and Estado.noite_atual == 2, "vence e libera a noite 2")
+	await _tocar(f.get_node("Centro/Lista/Botoes/Principal"))
+	await _esperar(5.0)
+	n = get_tree().current_scene
+	_conferir(n is Noite and n.turno.numero == 2, "vai para a noite 2")
+	n.turno.energia = 0.01
+	await _esperar(26.0)
+	_conferir(get_tree().current_scene is Resultado and Resultado.no_escuro, "apagão termina em derrota")
+	Estado.noite_atual = 1
+	Estado.salvar()
+
+
+func _conferir(ok: bool, nome: String) -> void:
+	if not ok:
+		erros += 1
+		print("  ERRO: ", nome)
+	elif not nome.contains("cobre") and not nome.contains("dentro"):
+		print("  ok: ", nome)
+
+
+func _quadros(n: int) -> void:
+	for i in n:
+		await get_tree().process_frame
+
+
+func _esperar(s: float) -> void:
+	await get_tree().create_timer(s).timeout
+
+
+func _tocar(c: Control) -> void:
+	await _ponto(c.get_global_rect().get_center())
+
+
+func _ponto(p: Vector2) -> void:
+	var tela := get_tree().root.get_final_transform() * p
+	for aperta: bool in [true, false]:
+		var e := InputEventMouseButton.new()
+		e.button_index = MOUSE_BUTTON_LEFT
+		e.pressed = aperta
+		e.position = tela
+		e.global_position = tela
+		Input.parse_input_event(e)
+		await _quadros(2)

@@ -1,0 +1,83 @@
+class_name Sala
+extends Node3D
+## Uma sala do mapa. Troca os materiais do modelo pelo shader com iluminação
+## pré-calculada e controla quanto cada luz está acesa.
+
+const SHADER := preload("res://efeitos/sala.gdshader")
+const SUJEIRA := preload("res://efeitos/sujeira.png")
+
+@export var luz_base: Texture2D
+@export var luz_e: Texture2D
+@export var luz_d: Texture2D
+## Intensidade geral da sala (deixa mais clara ou mais escura).
+@export_range(0.0, 8.0) var exposicao := 2.7
+## Chance de a lâmpada falhar a cada segundo.
+@export_range(0.0, 1.0) var mau_contato := 0.25
+
+var materiais: Array[ShaderMaterial] = []
+var forca := 1.0
+var _falha := 0.0
+var _energia_original := {}
+
+@onready var camera: Camera3D = $Camera
+@onready var luzes: Node3D = $Luzes
+
+
+func _ready() -> void:
+	for malha: MeshInstance3D in $Modelo.find_children("*", "MeshInstance3D", true, false):
+		if peca_movel(malha.name):
+			continue
+		malha.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		for i in malha.mesh.get_surface_count():
+			malha.set_surface_override_material(i, _criar_material(malha.mesh.surface_get_material(i).resource_name))
+	for l: Light3D in luzes.get_children():
+		_energia_original[l] = l.light_energy
+
+
+## Peças que se mexem usam material comum, não o lightmap.
+func peca_movel(_nome: String) -> bool:
+	return false
+
+
+func _criar_material(nome: String) -> ShaderMaterial:
+	var m := ShaderMaterial.new()
+	m.shader = SHADER
+	m.set_shader_parameter("sujeira", SUJEIRA)
+	m.set_shader_parameter("luz_base", luz_base)
+	m.set_shader_parameter("luz_e", luz_e)
+	m.set_shader_parameter("luz_d", luz_d)
+	m.set_shader_parameter("exposicao", exposicao)
+	if nome.begins_with("tex_"):
+		m.set_shader_parameter("usa_textura", true)
+		m.set_shader_parameter("cor_tex", load("res://salas/texturas/%s.png" % nome.trim_prefix("tex_")))
+	elif nome == "emis":
+		m.set_shader_parameter("emissao", 3.0)
+	materiais.append(m)
+	return m
+
+
+func parametro(nome: String, valor: Variant) -> void:
+	for m in materiais:
+		m.set_shader_parameter(nome, valor)
+
+
+## 1 = luz normal, 0 = apagada.
+func acender(valor: float) -> void:
+	forca = valor
+	_aplicar(valor)
+
+
+func _aplicar(v: float) -> void:
+	parametro("forca_base", v)
+	for l: Light3D in _energia_original:
+		l.light_energy = _energia_original[l] * v
+
+
+func _process(delta: float) -> void:
+	if not is_visible_in_tree() or Estado.menos_flashes or forca <= 0.0:
+		return
+	if _falha > 0.0:
+		_falha -= delta
+		_aplicar(forca * (1.0 if _falha <= 0.0 else randf_range(0.25, 0.9)))
+	elif randf() < mau_contato * delta:
+		_falha = randf_range(0.08, 0.35)

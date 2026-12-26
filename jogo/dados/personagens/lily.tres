@@ -1,0 +1,14 @@
+[gd_resource type="Resource" script_class="Personagem" format=3]
+
+[ext_resource type="Script" path="res://dados/personagem.gd" id="1"]
+[ext_resource type="PackedScene" path="res://personagens/lily.tscn" id="2"]
+[ext_resource type="AudioStream" path="res://sons/susto_lily.ogg" id="3"]
+
+[resource]
+script = ExtResource("1")
+id = "lily"
+nome = "Lily"
+descricao = "A estrela da casa. Não usa porta: rasteja pelo duto até a abertura na sua frente. Dá para ouvir as unhas no metal. Quando a energia acaba, é ela quem vem cantando."
+dica = "Ouviu metal sendo arranhado? Feche a grade antes que o rosto dela apareça por muito tempo."
+cena = ExtResource("2")
+som_susto = ExtResource("3")

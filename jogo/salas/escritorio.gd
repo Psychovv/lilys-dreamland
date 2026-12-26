@@ -1,0 +1,93 @@
+class_name Escritorio
+extends Sala
+## O escritório do jogador: portas, luzes dos corredores, grade do duto, ventilador e telas.
+
+const TELA_SHADER := preload("res://efeitos/tela_monitor.gdshader")
+const ALTURA_PORTA := 2.5
+
+## 0 = aberta, 1 = fechada. O movimento é suave; `fechado` guarda o pedido.
+var fechado := {"E": false, "D": false, "V": false}
+var _pos := {"E": 0.0, "D": 0.0, "V": 0.0}
+var _luz := {"E": 0.0, "D": 0.0}
+var _luz_pedida := {"E": false, "D": false}
+var _telas: Array[ShaderMaterial] = []
+var _giro := 1.0
+var energia := true
+
+@onready var porta_e: MeshInstance3D = $Modelo.find_child("portaE", true, false)
+@onready var porta_d: MeshInstance3D = $Modelo.find_child("portaD", true, false)
+@onready var grade: MeshInstance3D = $Modelo.find_child("grade", true, false)
+@onready var helice: MeshInstance3D = $Modelo.find_child("helice", true, false)
+
+
+func _ready() -> void:
+	super()
+	var metal := StandardMaterial3D.new()
+	metal.albedo_texture = load("res://salas/texturas/door.png")
+	metal.metallic = 0.35
+	metal.roughness = 0.55
+	metal.cull_mode = BaseMaterial3D.CULL_DISABLED
+	porta_e.material_override = metal
+	porta_d.material_override = metal
+	var liso := StandardMaterial3D.new()
+	liso.albedo_color = Color(0.36, 0.36, 0.38)
+	liso.metallic = 0.4
+	liso.roughness = 0.45
+	liso.cull_mode = BaseMaterial3D.CULL_DISABLED
+	grade.material_override = liso
+	var latao: StandardMaterial3D = liso.duplicate()
+	latao.albedo_color = Color(0.62, 0.48, 0.2)
+	helice.material_override = latao
+	for t: MeshInstance3D in $Modelo.find_children("tela*", "MeshInstance3D", true, false):
+		var m := ShaderMaterial.new()
+		m.shader = TELA_SHADER
+		m.set_shader_parameter("semente", randf() * 10.0)
+		t.material_override = m
+		_telas.append(m)
+
+
+func peca_movel(nome: String) -> bool:
+	return nome.begins_with("porta") or nome.begins_with("grade") or nome.begins_with("helice") or nome.begins_with("tela")
+
+
+func fechar(lado: String, valor: bool) -> void:
+	fechado[lado] = valor
+
+
+func luz(lado: String, valor: bool) -> void:
+	_luz_pedida[lado] = valor
+
+
+## Sem energia: tudo apaga e as portas abrem.
+func apagao() -> void:
+	energia = false
+	fechado = {"E": false, "D": false, "V": false}
+	_luz_pedida = {"E": false, "D": false}
+	acender(0.0)
+	for m in _telas:
+		m.set_shader_parameter("ligada", 0.0)
+
+
+func _process(delta: float) -> void:
+	super(delta)
+	for l: String in _pos:
+		_pos[l] = move_toward(_pos[l], 1.0 if fechado[l] else 0.0, delta * (7.0 if fechado[l] else 4.0))
+	porta_e.position.y = ALTURA_PORTA * (1.0 - _pos["E"])
+	porta_d.position.y = ALTURA_PORTA * (1.0 - _pos["D"])
+	porta_e.visible = _pos["E"] > 0.0
+	porta_d.visible = _pos["D"] > 0.0
+	grade.visible = _pos["V"] > 0.0
+	grade.scale.y = maxf(_pos["V"], 0.01)
+	grade.position.y = 2.42 + 0.35 * (1.0 - _pos["V"])
+	for l: String in _luz:
+		var v := 0.0
+		if _luz_pedida[l]:
+			v = 1.0 if Estado.menos_flashes or randf() > 0.06 else randf_range(0.2, 0.6)
+		_luz[l] = lerpf(_luz[l], v, 1.0 - exp(-28.0 * delta))
+		var a: float = _luz[l] * (1.0 - _pos[l] * 0.92)
+		parametro("forca_" + l.to_lower(), a if a > 0.004 else 0.0)
+		var o: OmniLight3D = get_node("LuzCorredor" + l)
+		o.visible = _luz[l] > 0.01
+		o.light_energy = 2.2 * _luz[l]
+	_giro = move_toward(_giro, 1.0 if energia else 0.0, delta * 0.4)
+	helice.rotate_z(delta * 16.0 * _giro)

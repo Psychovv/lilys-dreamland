@@ -1,0 +1,114 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://noite/noite.gd" id="1"]
+[ext_resource type="Script" path="res://noite/turno.gd" id="2"]
+[ext_resource type="Script" path="res://ia/ia_rota.gd" id="3"]
+[ext_resource type="Script" path="res://ia/ia_corredor.gd" id="4"]
+[ext_resource type="Script" path="res://noite/susto.gd" id="5"]
+[ext_resource type="PackedScene" path="res://ui/hud/hud.tscn" id="6"]
+[ext_resource type="Shader" path="res://efeitos/pos.gdshader" id="7"]
+[ext_resource type="Environment" path="res://efeitos/ambiente.tres" id="8"]
+[ext_resource type="Theme" path="res://ui/tema.tres" id="9"]
+
+[sub_resource type="ShaderMaterial" id="pos"]
+shader = ExtResource("7")
+
+[node name="Noite" type="Node3D"]
+script = ExtResource("1")
+
+[node name="Turno" type="Node" parent="."]
+script = ExtResource("2")
+
+[node name="Lola" type="Node" parent="Turno"]
+script = ExtResource("3")
+id = "lola"
+caminho = Array[StringName]([&"palco", &"salao", &"corredor_e", &"porta_e"])
+passo = 4.6
+
+[node name="Kiki" type="Node" parent="Turno"]
+script = ExtResource("3")
+id = "kiki"
+caminho = Array[StringName]([&"palco", &"salao", &"corredor_d", &"porta_d"])
+passo = 4.9
+
+[node name="Lily" type="Node" parent="Turno"]
+script = ExtResource("3")
+id = "lily"
+caminho = Array[StringName]([&"palco", &"salao", &"duto", &"duto2", &"grade"])
+passo = 5.2
+
+[node name="Cachorro" type="Node" parent="Turno"]
+script = ExtResource("3")
+id = "cao"
+caminho = Array[StringName]([&"palco", &"salao", &"corredor_d", &"porta_d"])
+passo = 3.6
+timido = true
+pressa = 1.6
+
+[node name="Ed" type="Node" parent="Turno"]
+script = ExtResource("4")
+id = "ed"
+
+[node name="Camera" type="Camera3D" parent="."]
+current = true
+near = 0.03
+far = 60.0
+
+[node name="Ambiente" type="WorldEnvironment" parent="."]
+environment = ExtResource("8")
+
+[node name="LuzApagao" type="OmniLight3D" parent="."]
+visible = false
+light_color = Color(0.5, 0.58, 1, 1)
+light_energy = 0.32
+light_cull_mask = 2
+omni_range = 2.6
+
+[node name="Susto" type="Node3D" parent="."]
+script = ExtResource("5")
+
+[node name="Acabamento" type="CanvasLayer" parent="."]
+layer = 1
+
+[node name="Pano" type="ColorRect" parent="Acabamento"]
+material = SubResource("pos")
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+mouse_filter = 2
+
+[node name="Hud" parent="." instance=ExtResource("6")]
+
+[node name="Abertura" type="CanvasLayer" parent="."]
+layer = 20
+
+[node name="Pano" type="ColorRect" parent="Abertura"]
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+theme = ExtResource("9")
+color = Color(0, 0, 0, 1)
+
+[node name="Hora" type="Label" parent="Abertura/Pano"]
+layout_mode = 1
+anchors_preset = 14
+anchor_top = 0.5
+anchor_right = 1.0
+anchor_bottom = 0.5
+offset_top = -90.0
+offset_bottom = -10.0
+theme_type_variation = &"Relogio"
+text = "0h"
+horizontal_alignment = 1
+
+[node name="Noite" type="Label" parent="Abertura/Pano"]
+layout_mode = 1
+anchors_preset = 14
+anchor_top = 0.5
+anchor_right = 1.0
+anchor_bottom = 0.5
+offset_top = 0.0
+offset_bottom = 60.0
+theme_type_variation = &"Subtitulo"
+text = "Noite 1"
+horizontal_alignment = 1

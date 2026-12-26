@@ -1,0 +1,155 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://ui/hud/hud.gd" id="1"]
+[ext_resource type="Theme" path="res://ui/tema.tres" id="2"]
+[ext_resource type="Script" path="res://ui/hud/botao_painel.gd" id="3"]
+[ext_resource type="Script" path="res://ui/hud/barra_monitor.gd" id="4"]
+[ext_resource type="Script" path="res://ui/hud/mapa.gd" id="5"]
+
+[node name="Hud" type="CanvasLayer"]
+process_mode = 3
+layer = 10
+script = ExtResource("1")
+
+[node name="Raiz" type="Control" parent="."]
+layout_mode = 3
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+mouse_filter = 2
+theme = ExtResource("2")
+
+[node name="Energia" type="Label" parent="Raiz"]
+layout_mode = 0
+mouse_filter = 2
+theme_type_variation = &"Mono"
+horizontal_alignment = 0
+
+[node name="Hora" type="Label" parent="Raiz"]
+layout_mode = 0
+mouse_filter = 2
+theme_type_variation = &"MonoGrande"
+horizontal_alignment = 2
+text = "0h"
+
+[node name="Noite" type="Label" parent="Raiz"]
+layout_mode = 0
+mouse_filter = 2
+theme_type_variation = &"Mono"
+horizontal_alignment = 2
+
+[node name="NomeSala" type="Label" parent="Raiz"]
+layout_mode = 0
+mouse_filter = 2
+theme_type_variation = &"Mono"
+horizontal_alignment = 2
+
+[node name="Rec" type="Label" parent="Raiz"]
+layout_mode = 0
+mouse_filter = 2
+theme_type_variation = &"Mono"
+horizontal_alignment = 1
+theme_override_colors/font_color = Color(1, 0.25, 0.22, 1)
+text = "● REC"
+
+[node name="Recado" type="Label" parent="Raiz"]
+layout_mode = 0
+mouse_filter = 2
+horizontal_alignment = 1
+vertical_alignment = 2
+autowrap_mode = 2
+theme_override_font_sizes/font_size = 25
+
+[node name="Uso" type="Control" parent="Raiz"]
+layout_mode = 3
+anchors_preset = 0
+mouse_filter = 2
+
+[node name="Mapa" type="Control" parent="Raiz"]
+visible = false
+layout_mode = 3
+anchors_preset = 0
+script = ExtResource("5")
+
+[node name="PortaE" type="TextureButton" parent="Raiz"]
+layout_mode = 0
+script = ExtResource("3")
+texto = "Porta"
+tecla = "Q"
+cor = Color(0.95, 0.18, 0.16, 1)
+
+[node name="LuzE" type="TextureButton" parent="Raiz"]
+layout_mode = 0
+script = ExtResource("3")
+texto = "Luz"
+tecla = "A"
+cor = Color(1, 0.93, 0.72, 1)
+
+[node name="PortaD" type="TextureButton" parent="Raiz"]
+layout_mode = 0
+script = ExtResource("3")
+texto = "Porta"
+tecla = "E"
+cor = Color(0.95, 0.18, 0.16, 1)
+
+[node name="LuzD" type="TextureButton" parent="Raiz"]
+layout_mode = 0
+script = ExtResource("3")
+texto = "Luz"
+tecla = "D"
+cor = Color(1, 0.93, 0.72, 1)
+
+[node name="Grade" type="TextureButton" parent="Raiz"]
+layout_mode = 0
+script = ExtResource("3")
+texto = "Duto"
+tecla = "W"
+cor = Color(0.95, 0.18, 0.16, 1)
+
+[node name="Barra" type="TextureButton" parent="Raiz"]
+layout_mode = 0
+script = ExtResource("4")
+
+[node name="Pausar" type="Button" parent="Raiz"]
+layout_mode = 0
+focus_mode = 0
+theme_type_variation = &"ItemMenu"
+theme_override_font_sizes/font_size = 30
+text = "II"
+
+[node name="Pausa" type="ColorRect" parent="."]
+visible = false
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+theme = ExtResource("2")
+color = Color(0, 0, 0, 0.72)
+
+[node name="Centro" type="CenterContainer" parent="Pausa"]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+
+[node name="Painel" type="PanelContainer" parent="Pausa/Centro"]
+layout_mode = 2
+
+[node name="Lista" type="VBoxContainer" parent="Pausa/Centro/Painel"]
+layout_mode = 2
+theme_override_constants/separation = 18
+
+[node name="Titulo" type="Label" parent="Pausa/Centro/Painel/Lista"]
+layout_mode = 2
+theme_type_variation = &"Subtitulo"
+text = "Turno pausado"
+horizontal_alignment = 1
+
+[node name="Continuar" type="Button" parent="Pausa/Centro/Painel/Lista"]
+custom_minimum_size = Vector2(360, 64)
+layout_mode = 2
+text = "Continuar"
+
+[node name="Sair" type="Button" parent="Pausa/Centro/Painel/Lista"]
+custom_minimum_size = Vector2(360, 64)
+layout_mode = 2
+text = "Voltar ao menu"

@@ -1,0 +1,72 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://salas/escritorio.gd" id="1"]
+[ext_resource type="PackedScene" path="res://salas/modelos/escritorio.glb" id="2"]
+[ext_resource type="Texture2D" path="res://salas/modelos/escritorio_luz.png" id="3"]
+[ext_resource type="Texture2D" path="res://salas/modelos/escritorio_luzE.png" id="4"]
+[ext_resource type="Texture2D" path="res://salas/modelos/escritorio_luzD.png" id="5"]
+
+[node name="Escritorio" type="Node3D"]
+script = ExtResource("1")
+luz_base = ExtResource("3")
+luz_e = ExtResource("4")
+luz_d = ExtResource("5")
+
+[node name="Modelo" parent="." instance=ExtResource("2")]
+
+[node name="Camera" type="Camera3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 0.99731, 0.073365, 0, -0.073365, 0.99731, 0, 1.6, 1.75)
+fov = 51.8
+near = 0.03
+far = 60.0
+
+[node name="Luzes" type="Node3D" parent="."]
+
+[node name="Luz0" type="OmniLight3D" parent="Luzes"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 2.39, -1.2)
+light_color = Color(1.000, 0.808, 0.549, 1)
+light_energy = 1.7
+light_specular = 0.6
+omni_range = 9.0
+
+[node name="Luz1" type="OmniLight3D" parent="Luzes"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.6, 1.3, -1.15)
+light_color = Color(0.431, 0.706, 1.000, 1)
+light_energy = 0.16
+light_specular = 0.6
+omni_range = 9.0
+
+[node name="Luz2" type="OmniLight3D" parent="Luzes"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 2.4, 1.9)
+light_color = Color(1.000, 0.745, 0.588, 1)
+light_energy = 0.35
+light_specular = 0.6
+omni_range = 9.0
+
+[node name="PortaE" type="Marker3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -2.4646, 0, -1.6486)
+
+[node name="LuzCorredorE" type="OmniLight3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -2.125, 1.72, -1.4016)
+visible = false
+light_color = Color(1, 0.886, 0.667, 1)
+light_energy = 2.2
+omni_range = 6.0
+
+[node name="PortaD" type="Marker3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 2.4646, 0, -1.6486)
+
+[node name="LuzCorredorD" type="OmniLight3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 2.125, 1.72, -1.4016)
+visible = false
+light_color = Color(1, 0.886, 0.667, 1)
+light_energy = 2.2
+omni_range = 6.0
+
+[node name="LuzGrade" type="SpotLight3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 0.97384, -0.22723, 0, 0.22723, 0.97384, 0, 2, -0.9)
+visible = false
+light_color = Color(1, 0.82, 0.63, 1)
+light_energy = 1.6
+spot_range = 4.0
+spot_angle = 26.0
