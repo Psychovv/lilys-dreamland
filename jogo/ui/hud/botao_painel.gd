@@ -15,7 +15,8 @@ const FONTE := preload("res://ui/fontes/ShareTechMono.ttf")
 
 func _ready() -> void:
 	focus_mode = Control.FOCUS_NONE
-	action_mode = BaseButton.ACTION_MODE_BUTTON_PRESS
+	# age ao soltar: no modo "ao apertar", um toque no celular vale por dois (toque + mouse emulado)
+	action_mode = BaseButton.ACTION_MODE_BUTTON_RELEASE
 	mouse_entered.connect(queue_redraw)
 	mouse_exited.connect(queue_redraw)
 
