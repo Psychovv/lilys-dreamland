@@ -5,7 +5,7 @@ config_version=5
 
 config/name="Lily's Dreamland"
 config/description="Fangame gratuito e não oficial, inspirado em Five Nights at Freddy's."
-config/version="0.1.1"
+config/version="0.2.0"
 run/main_scene="res://ui/menu/menu.tscn"
 config/features=PackedStringArray("4.7", "GL Compatibility")
 boot_splash/bg_color=Color(0.02, 0.012, 0.03, 1)
