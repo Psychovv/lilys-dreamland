@@ -91,8 +91,13 @@ func _arrumar() -> void:
 		_por(grade, Vector2(t.x / 2 - 260 - 16 - 128, t.y - m - 96), Vector2(128, 96))
 		var l := minf(430.0, t.x * 0.40)
 		_por(mapa, Vector2(t.x - esq - l, t.y - m - l * 0.70), Vector2(l, l * 0.70))
-		_por(barra, Vector2(t.x / 2 - 260, t.y - m - 66), Vector2(520, 66))
-		_por(recado, Vector2(t.x / 2 - 330, t.y - m - 66 - 120), Vector2(660, 100))
+		if mapa.visible:
+			# com o monitor aberto, a barra e os recados saem de baixo do mapa
+			_por(barra, Vector2(esq, t.y - m - 66), Vector2(t.x - 2 * esq - l - 24, 66))
+			_por(recado, Vector2(esq, t.y - m - 66 - 112), Vector2(t.x - 2 * esq - l - 24, 96))
+		else:
+			_por(barra, Vector2(t.x / 2 - 260, t.y - m - 66), Vector2(520, 66))
+			_por(recado, Vector2(t.x / 2 - 330, t.y - m - 66 - 112), Vector2(660, 96))
 		_por($Raiz/Pausar, Vector2(esq, topo + 78), Vector2(56, 48))
 
 
@@ -113,7 +118,9 @@ func atualizar() -> void:
 	botoes.lD.ligado = turno.luz == "D"
 	grade.ligado = turno.fechado("V")
 	grade.visible = not no_monitor
-	mapa.visible = no_monitor
+	if mapa.visible != no_monitor:
+		mapa.visible = no_monitor
+		_arrumar()
 	mapa.atual = turno.sala
 	nome_sala.visible = no_monitor
 	nome_sala.text = "CAM %d  %s" % [Mapa.SALAS[turno.sala][0], {&"corredor_e": "Corredor esquerdo", &"corredor_d": "Corredor direito"}.get(turno.sala, Mapa.SALAS[turno.sala][1])]
