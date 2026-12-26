@@ -97,3 +97,13 @@ python salas.py 64 1024           # salas e iluminação (cerca de 12 min)
 python gerar_cenas_salas.py       # cenas das salas; apaga ajustes feitos no editor
 python sons.py                    # sons (precisa do ffmpeg)
 ```
+
+## Regras de fangame
+
+O criador da série pede que fangames sejam gratuitos, sem anúncios nem vendas, e deixem claro que não são oficiais. O texto que encontramos, de 2015, também pede para não lançar versão para celular. Use a versão Android só para testes entre vocês e confira as regras atuais antes de publicar.
+
+## Créditos
+
+- Personagens e arte original: primo do Psychovv.
+- Sons: gerados por código em `ferramentas/sons.py`.
+- Fontes: Rubik Dirt, Special Elite e Share Tech Mono, com as licenças em `jogo/ui/fontes`.
