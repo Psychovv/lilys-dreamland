@@ -10,6 +10,8 @@ signal bateu(ia: IA)
 @export var tempo_corrida := 4.2
 ## Energia perdida quando ele bate na porta fechada.
 @export var custo_batida := 4.0
+## Quanto a raiva cai por segundo quando a câmera está nele.
+@export var calma := 26.0
 
 var raiva := 0.0
 var corrida := 0.0
@@ -41,7 +43,7 @@ func tique(delta: float) -> void:
 				return
 	else:
 		var visto := turno.sendo_visto(&"oficina")
-		raiva = clampf(raiva + (-15.0 if visto else nivel() * 0.55) * delta, 0.0, 100.0)
+		raiva = clampf(raiva + (-calma if visto else nivel() * 0.55) * delta, 0.0, 100.0)
 		if raiva >= 100.0:
 			corrida = tempo_corrida
 			correu.emit(self)
