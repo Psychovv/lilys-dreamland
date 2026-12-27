@@ -16,9 +16,9 @@ signal venceu
 
 const HORAS := 6
 
-@export var segundos_por_hora := 38.0
+@export var segundos_por_hora := 60.0
 ## Porcentagem de energia gasta por segundo para cada ponto de uso.
-@export var gasto := 0.143
+@export var gasto := 0.095
 
 var numero := 1
 var config: NoiteConfig

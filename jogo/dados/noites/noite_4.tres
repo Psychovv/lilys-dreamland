@@ -4,11 +4,11 @@
 
 [resource]
 script = ExtResource("1")
-lily = 12.0
-lola = 14.0
-kiki = 14.0
-ed = 5.0
-cao = 6.0
-coruja = 4.5
-folga = 2.0
-recados = PackedStringArray("Tem alguém trocando os cartazes de lugar. Não sou eu.", "Economize energia. Hoje vai fazer falta.")
+lily = 4.0
+lola = 6.0
+kiki = 6.0
+ed = 2.5
+cao = 3.0
+coruja = 2.0
+folga = 6.0
+recados = PackedStringArray("Arrombaram a passagem da oficina. Olhe a câmera 5.", "Se uma câmera ficar sem sinal, ela está se arrastando ali. Escute de que lado vem.", "Tem alguém trocando os cartazes de lugar. Não sou eu.", "Economize energia. Hoje vai fazer falta.")

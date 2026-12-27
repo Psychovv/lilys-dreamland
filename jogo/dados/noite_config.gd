@@ -1,6 +1,7 @@
 class_name NoiteConfig
 extends Resource
 ## Dificuldade de uma noite. Agressividade vai de 0 (parado) a 20 (anda sempre que pode).
+## -10 deixa o personagem fora da noite.
 
 @export_range(-10, 20) var lily := 0.0
 @export_range(-10, 20) var lola := 0.0

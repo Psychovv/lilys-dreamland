@@ -9,8 +9,10 @@ extends IA
 @export var passo := 4.6
 ## Só anda quando ninguém está vendo (o Robby).
 @export var timido := false
-## Quanto a agressividade cresce por hora.
+## Quanto a agressividade cresce por hora, a partir das 2h.
 @export var pressa := 1.0
+## Horas em que ela cresce. Depois para de subir.
+@export var horas_subindo := 3.0
 ## Sala onde às vezes entra antes de seguir para a porta. Vazio: nunca desvia.
 @export var desvio: StringName
 ## Chance de desviar cada vez que passa.
@@ -38,7 +40,7 @@ func local() -> StringName:
 
 
 func nivel() -> float:
-	return agressividade + pressa * maxf(0.0, turno.hora - 1)
+	return agressividade + pressa * clampf(turno.hora - 1, 0.0, horas_subindo)
 
 
 func na_porta() -> bool:
@@ -92,6 +94,6 @@ func _ir(novo: int) -> void:
 	indice = novo
 	if novo == VOLTA:
 		_pode_desviar = true
-	# tempo que o jogador tem para reagir quando ele chega na porta
-	tempo = 6.0 - turno.numero * 0.4 if na_porta() else passo
+	# tempo que o jogador tem para reagir quando ele chega na porta: 10 s na noite 1, 6 s na noite 5
+	tempo = 11.0 - turno.numero if na_porta() else passo
 	moveu.emit(self, de, local())

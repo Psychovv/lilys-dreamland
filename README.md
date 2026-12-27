@@ -49,6 +49,8 @@ No começo de cada noite uma funcionária da Starlight Attractions telefona e de
 | Robby | Cachorro | Começa na sala de jogos e vem pela esquerda. Só anda quando ninguém está olhando. |
 | (sem nome) | Coruja | Fica na oficina, câmera 5, e vai saindo do escuro em quatro estágios. Se ninguém olhar, ela se arrasta de sala em sala até uma das portas. Enquanto se arrasta, a câmera dali fica sem sinal e só dá para ouvir; quando a imagem volta, ela está lá, parada. Com a porta fechada, arranha e gasta energia. |
 
+Quem entra em cada noite: Lola e Kiki na 1, Robby na 2, Lily e Ed na 3, a coruja na 4. A noite dura 6 minutos. Sem energia, a Lily ataca em qualquer noite.
+
 ## Mapa
 
 | Câmera | Sala | Quem começa lá |

@@ -4,11 +4,10 @@
 
 [resource]
 script = ExtResource("1")
-lily = 6.0
-lola = 10.0
-kiki = 8.0
-ed = 3.0
-cao = 0.0
-coruja = 2.5
-folga = 6.0
-recados = PackedStringArray("Você voltou. O último não voltou.", "A Lily aprendeu a usar a ventilação. Escute o metal.", "Fechar a grade resolve. Por enquanto.", "Arrombaram a passagem da oficina. Olhe a câmera 5.", "Se uma câmera ficar sem sinal, ela está se arrastando ali. Escute de que lado vem.")
+lily = -10.0
+lola = 4.0
+kiki = 3.0
+ed = -10.0
+cao = 1.0
+folga = 20.0
+recados = PackedStringArray("Você voltou. O último não voltou.", "Repare no Robby. Ele nunca se mexe quando você olha.", "Isso não quer dizer que ele esteja parado.")

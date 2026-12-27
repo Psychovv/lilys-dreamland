@@ -52,7 +52,7 @@ func _conferir_coruja() -> bool:
 			visto.porta = visto.porta or para == IAEspreita.PORTAS.get(visto.lado)
 			visto.voltou = visto.voltou or (de in IAEspreita.PORTAS.values() and para == &"oficina"))
 		t.atacado.connect(func(_id: String) -> void: visto.atacou = true)
-		t.comecar(3)
+		t.comecar(4)
 		while t.ativo and not visto.voltou:
 			t.tique(PASSO)
 			var sala := Turno.sala_de(c.local())

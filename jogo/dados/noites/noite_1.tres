@@ -4,10 +4,10 @@
 
 [resource]
 script = ExtResource("1")
-lily = 3.0
-lola = 8.0
-kiki = 5.0
-ed = 2.0
-cao = -3.0
-folga = 14.0
-recados = PackedStringArray("Abra as câmeras e veja onde cada um está. Arraste a imagem para virar elas de lado.", "A luz do corredor mostra quem está na porta. Se tiver alguém, feche.", "Porta, luz, grade e câmera gastam energia. Não deixe acabar.", "E dê uma olhada no depósito. O Ed fica chateado quando ninguém vê ele.")
+lily = -10.0
+lola = 2.0
+kiki = 1.0
+ed = -10.0
+cao = -10.0
+folga = 40.0
+recados = PackedStringArray("Abra as câmeras e veja onde cada um está. Arraste a imagem para virar elas de lado.", "A luz do corredor mostra quem está na porta. Se tiver alguém, feche.", "Porta, luz, grade e câmera gastam energia. Não deixe acabar.")

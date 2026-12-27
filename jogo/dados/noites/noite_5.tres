@@ -4,11 +4,11 @@
 
 [resource]
 script = ExtResource("1")
-lily = 14.0
-lola = 15.5
-kiki = 14.5
-ed = 6.5
-cao = 7.5
-coruja = 5.5
+lily = 7.0
+lola = 9.0
+kiki = 8.0
+ed = 3.5
+cao = 5.0
+coruja = 3.0
 folga = 0.0
 recados = PackedStringArray("Última noite.", "Ela perguntou o seu nome.")
