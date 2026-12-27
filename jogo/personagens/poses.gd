@@ -1,6 +1,7 @@
 class_name Poses
 ## O jeito do corpo de cada personagem em cada lugar. A posição no mapa fica em dados/lugares.gd.
 ## baixa: quanto o corpo desce por causa das pernas dobradas.
+## rosto: a cara (personagens/expressoes.gd), ou um roteiro [cara, segundos à vista, próxima cara].
 ## Ângulos das juntas em graus: x inclina para a frente, y para o lado, z gira.
 
 const ANDANDO := {
@@ -22,18 +23,18 @@ const SOLTO := {"bracoE": Vector3(-6, 8, 0), "bracoD": Vector3(-6, -8, 0)} ## pa
 
 const POSES := {
 	"lily": {
-		&"palco": {"pose": {
+		&"palco": {"rosto": [&"sorriso", 5.0, &"vazio"], "pose": {
 			"bracoE": Vector3(-20, 18, 0), "antebracoE": Vector3(-95, 0, 20), "cabeca": Vector3(0, -7, 8), "bracoD": Vector3(4, -10, 0), "coxaD": Vector3(0, -4, 0)}},
-		&"salao": {"anda": true, "pose": {
+		&"salao": {"rosto": [&"curioso", 6.0, &"sorriso"], "anda": true, "pose": {
 			"tronco": Vector3(10, 0, 0), "cabeca": Vector3(-22, -12, 18), "bracoE": Vector3(-60, 8, 0), "antebracoE": Vector3(-50, 0, 0), "bracoD": Vector3(-35, -10, 0), "antebracoD": Vector3(-70, 0, 0)}},
-		&"duto": {"engatinha": true, "pose": {}},
-		&"duto2": {"engatinha": true, "pose": {
+		&"duto": {"rosto": [&"vazio", 2.5, &"bravo"], "engatinha": true, "pose": {}},
+		&"duto2": {"rosto": &"bravo", "engatinha": true, "pose": {
 			"cabeca": Vector3(-66, -14, 0), "antebracoE": Vector3(-20, 0, 0), "antebracoD": Vector3(-55, 0, 0), "boca": Vector3(14, 0, 0)}},
-		&"grade": {"pose": {
+		&"grade": {"rosto": [&"sorriso", 4.0, &"bravo"], "pose": {
 			"quadril": Vector3(80, 0, 0), "pescoco": Vector3(-16, 0, 0), "cabeca": Vector3(-46, -10, 0), "boca": Vector3(10, 0, 0),
 			"bracoE": Vector3(-138, -24, 0), "antebracoE": Vector3(-4, 0, 0), "maoE": Vector3(40, 0, 0),
 			"bracoD": Vector3(-138, 24, 0), "antebracoD": Vector3(-4, 0, 0), "maoD": Vector3(40, 0, 0)}},
-		&"apagao": {"pose": {
+		&"apagao": {"rosto": &"sorriso", "pose": {
 			"cabeca": Vector3(6, -14, 0), "boca": Vector3(12, 0, 0), "bracoE": Vector3(-6, 8, 0), "bracoD": Vector3(-6, -8, 0)}},
 	},
 	"lola": {
@@ -111,6 +112,7 @@ static func colocar(b: Animatronico, id: String, lugar: StringName, no_sala: Nod
 	p.merge(d.pose, true)
 	b.sombra.visible = not d.get("engatinha", false) and lugar != &"grade"
 	b.posar(p, true)
+	b.expressao(d.get("rosto", &"neutro"), true)
 
 
 # ------------------------------------------------------------------ susto

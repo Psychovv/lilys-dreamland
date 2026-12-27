@@ -5,7 +5,7 @@ from mathutils import Vector
 from exportar_personagens import carregar,malha,PX
 from materiais import MAT,material
 w,saida,vista=sys.argv[1],sys.argv[2],(sys.argv[3] if len(sys.argv)>3 else 'rosto')
-bpy.ops.wm.read_factory_settings(use_empty=True);sc=bpy.context.scene;sc.render.engine='CYCLES';sc.cycles.samples=12;sc.cycles.use_denoising=True;L,P=carregar(w);mats={}
+bpy.ops.wm.read_factory_settings(use_empty=True);sc=bpy.context.scene;sc.render.engine='CYCLES';sc.cycles.samples=12;sc.cycles.use_denoising=True;L,P,_=carregar(w);mats={}
 def por(o,j,k):o.scale=(PX,)*3;o.location=P[j]*PX;o.data.materials.append(k);sc.collection.objects.link(o)
 def olho():
     m=bpy.data.materials.new('olho');m.use_nodes=True;m.node_tree.nodes['Principled BSDF'].inputs['Roughness'].default_value=.06;return m

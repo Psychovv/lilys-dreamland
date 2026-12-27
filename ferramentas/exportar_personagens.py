@@ -11,6 +11,7 @@ TODOS=['lily','lola','cao','kiki','ed','coruja_a']
 PAI=dict(quadril=None,tronco='quadril',pescoco='tronco',cabeca='pescoco',boca='cabeca')
 for n in 'ED':PAI.update({'olho'+n:'cabeca','palp'+n:'cabeca','orelha'+n:'cabeca','orelha'+n+'2':'orelha'+n,'ombro'+n:'tronco','braco'+n:'tronco','antebraco'+n:'braco'+n,'mao'+n:'antebraco'+n,'coxa'+n:'quadril','canela'+n:'coxa'+n,'pe'+n:'canela'+n})
 lin=lambda c:np.where(c<=.04045,c/12.92,((c+.055)/1.055)**2.4)
+for n in 'ED':PAI.update({'sobr'+n:'cabeca','palp2'+n:'cabeca','boch'+n:'cabeca'})
 PAI.update({f'olho{i}':'cabeca' for i in range(1,9)})
 def piv(I,w):
     W=I['w'];ez=I['eye'];d=dict(quadril=(0,0,300),tronco=(0,0,340),pescoco=(0,2,535),cabeca=(0,6,ez-62));h={'boca':(0,18,-50)}
@@ -19,6 +20,7 @@ def piv(I,w):
         dob=w=='ed' and n=='D';sx=s*82*W+(s*4 if w=='ed' else 0)
         d['ombro'+n]=(sx-s*20,0,510);d['braco'+n]=(sx,0,510);d['antebraco'+n]=(sx+(30 if dob else s*20),0,398 if dob else 404);d['mao'+n]=(sx+(58 if dob else s*33),-4,304)
         x=s*51*W;d['coxa'+n]=(x,0,290);d['canela'+n]=(x,0,154);d['pe'+n]=(x,0,46)
+    h.update(I.get('juntas',{}))
     return d,h,Matrix.Translation((0,0,ez))@Euler((0,math.radians(I['roll']),0)).to_matrix().to_4x4()@Matrix.Diagonal((I['hx'],1,1,1))
 def sel(obs,at):
     bpy.ops.object.select_all(action='DESELECT')
@@ -34,13 +36,13 @@ def alisar(me,n=40):
 def area(v,f):a,b,c=v[f[:,0]],v[f[:,1]],v[f[:,2]];return float(np.linalg.norm(np.cross(b-a,c-a),axis=1).sum()/2)
 def carregar(w):
     """peças em volta de cada junta: [(junta, material, vértices, faces, cor+curvatura)] e a posição das juntas"""
-    if w.startswith('coruja'):FT=pickle.load(open(ARQ(w),'rb'));return FT['partes'],{j:Vector(p) for j,p in FT['juntas'].items()}
+    if w.startswith('coruja'):FT=pickle.load(open(ARQ(w),'rb'));return FT['partes'],{j:Vector(p) for j,p in FT['juntas'].items()},None
     P,I=pickle.load(open(ARQ(w),'rb'));d,h,H=piv(I,w);pos={j:Vector(p) for j,p in d.items()}|{j:H@Vector(p) for j,p in h.items()};S=[]
     for _,j,mt,v,f,c in P:
         if mt=='olho':S.append((j,mt,v,f,c));continue
         if j in h or j=='cabeca':v=(np.array(H)@np.c_[v,np.ones(len(v))].T).T[:,:3].astype(np.float32)
         S.append((j,mt,v-np.array(pos[j],np.float32),f,c))
-    return S,pos
+    return S,pos,(H if 'juntas' in I and I['juntas'] else None)
 def malha(v,f,c):
     me=bpy.data.meshes.new('a');me.vertices.add(len(v));me.vertices.foreach_set('co',v.ravel());me.loops.add(len(f)*3);me.loops.foreach_set('vertex_index',f[:,::-1].ravel());me.polygons.add(len(f));me.polygons.foreach_set('loop_start',np.arange(0,len(f)*3,3));me.polygons.foreach_set('use_smooth',np.ones(len(f),bool));me.update(calc_edges=True)
     a=me.color_attributes.new('Col','FLOAT_COLOR','POINT');a.data.foreach_set('color',np.c_[lin(c[:,:3]),c[:,3]].astype(np.float32).ravel());return me
@@ -51,7 +53,7 @@ def leve(j,mt,v,f,COR):
     if COR and mt=='pelo':return 3200
     if COR:return max(260,min(1900,len(f)*.012))
     if mt=='dente':return 1700
-    if j in('cabeca','boca') or j.startswith(('palp','orelha')):return max(520,min(12000,a/8))
+    if j in('cabeca','boca') or j.startswith(('palp','orelha','sobr','boch')):return max(520,min(12000,a/8))
     return max(200,min(6500,a/(21 if mt!='metal' else 16)))
 def emite(attr):
     m=bpy.data.materials.new(attr);m.use_nodes=True;t=m.node_tree;t.nodes.clear();a=t.nodes.new('ShaderNodeAttribute');a.attribute_name=attr;e=t.nodes.new('ShaderNodeEmission');o=t.nodes.new('ShaderNodeOutputMaterial');t.links.new(a.outputs['Color'],e.inputs[0]);t.links.new(e.outputs[0],o.inputs[0]);return m
@@ -70,9 +72,23 @@ def transferir(P,N,ID,altas,tam):
         d,k=cKDTree(v).query(P[q],k=min(8,len(v)),workers=-1);nn=n[k];al=np.clip((nn*N[q][:,None]).sum(2),0,1);h=np.maximum(d[:,:1],.35);p=(al**2+1e-5)*np.exp(-(d/h)**2*.7)+1e-9;p/=p.sum(1,keepdims=True)
         cor[q]=(c[k]*p[...,None]).sum(1);m=(nn*p[...,None]).sum(1);nor[q]=m/np.maximum(np.linalg.norm(m,axis=1,keepdims=True),1e-6)
     return cor,nor
+def passo(a,b,x):q=np.clip((x-a)/(b-a),0,1);return q*q*(3-2*q)
+def caretas(o,j,H,pj):
+    """formas do focinho e da boca (blend shapes). sorriso: puxa os cantos para cima e para fora. rosnado: levanta o beiço e mostra a gengiva"""
+    me=o.data;n=len(me.vertices);v=np.empty(n*3,np.float32);me.vertices.foreach_get('co',v);v=v.reshape(-1,3);g=np.empty(n,np.float32);me.attributes['gengiva'].data.foreach_get('value',g)
+    q=(np.linalg.inv(H)@np.c_[v/PX+pj,np.ones(n)].T).T;x,y,z=q[:,0],q[:,1],q[:,2];a=np.abs(x);s=np.sign(x);nada=np.zeros(n)
+    if j=='cabeca':
+        w=passo(12,40,a)*(1-passo(-46,-12,z))*(1-passo(-12,12,y));sor=(s*3.5*w,2.5*w,11*w)
+        w=passo(5,17,a)*(1-.45*passo(26,46,a))*(1-passo(-44,-14,z))*(1-passo(-44,-22,y))*(1-g);nz=(1-passo(8,20,a))*passo(-60,-70,y)*(1-passo(-6,6,z));ros=(s*1.5*w,2.*w,9.5*w+2.5*nz)
+    else:
+        w=passo(10,36,a)*(1-passo(-14,10,y))*passo(-96,-74,z);sor=(s*2.5*w,1.5*w,9*w)
+        w=passo(12,34,a)*(1-passo(-30,0,y))*(1-g);ros=(s*2.*w,nada,-4*w)
+    o.shape_key_add(name='Basis',from_mix=False)
+    for nome,d in(('sorriso',sor),('rosnado',ros)):
+        k=o.shape_key_add(name=nome,from_mix=False);k.data.foreach_set('co',(v+(np.stack(d,1)@H[:3,:3].T)*PX).astype(np.float32).ravel())
 def exportar(w):
     T0=time.time();bpy.ops.wm.read_factory_settings(use_empty=True);sc=bpy.context.scene;sc.render.engine='CYCLES';sc.cycles.device='CPU';TAM=2048;COR=w.startswith('coruja')
-    LISTA,POS=carregar(w);pos=lambda j:POS[j]
+    LISTA,POS,HC=carregar(w);pos=lambda j:POS[j]
     KS=sorted({q[1] for q in LISTA if q[1]!='olho'});altas=[];baixos=[];olhos=[]
     for i,(j,mt,v,f,c) in enumerate(LISTA):
         if mt=='olho':olhos.append((j,f));continue
@@ -85,14 +101,16 @@ def exportar(w):
     orig=[alisar(B.data) for B in baixos] if COR else []
     sel(baixos,baixos[0]);bpy.ops.object.mode_set(mode='EDIT');bpy.ops.mesh.select_all(action='SELECT');bpy.ops.uv.smart_project(angle_limit=math.radians(74 if COR else 62),island_margin=.0015,area_weight=.4);bpy.ops.object.mode_set(mode='OBJECT')
     for B in baixos: # o rosto enche a tela no susto: ganha mais espaço na textura; o avesso escuro das peças não precisa
-        k=1.55 if B['j'] in('cabeca','boca') or B['j'].startswith('palp') else 1.;u=B.data.uv_layers[0].data;q=np.empty(len(u)*2,np.float32);u.foreach_get('uv',q);u.foreach_set('uv',q*k)
+        k=1.55 if B['j'] in('cabeca','boca') or B['j'].startswith(('palp','sobr')) else 1.;u=B.data.uv_layers[0].data;q=np.empty(len(u)*2,np.float32);u.foreach_get('uv',q);u.foreach_set('uv',q*k)
     bpy.ops.object.mode_set(mode='EDIT');bpy.ops.mesh.select_all(action='SELECT');bpy.ops.uv.select_all(action='SELECT');bpy.ops.uv.pack_islands(rotate=True,scale=True,margin_method='FRACTION',margin=.0012,merge_overlap=False,shape_method='AABB');bpy.ops.object.mode_set(mode='OBJECT')
     for B,(co,nr) in zip(baixos,orig):B.data.vertices.foreach_set('co',co.ravel());B.data.update()
     # posição, direção e número da peça em cada ponto da textura
     def attr(me,n,v):a=me.color_attributes.new(n,'FLOAT_COLOR','POINT');a.data.foreach_set('color',np.c_[v,np.ones(len(v))].astype(np.float32).ravel())
+    solta=lambda B:HC is not None and B['j'].startswith(('palp','sobr')) # peças que saem do lugar não podem deixar sombra gravada
     def copia(extra=False):
         cs=[]
         for i,B in enumerate(baixos):
+            if not extra and solta(B):continue
             c=B.copy();c.data=B.data.copy();sc.collection.objects.link(c);cs.append(c)
             if extra:
                 me=c.data;n=len(me.vertices);p=np.empty(n*3,np.float32);me.vertices.foreach_get('co',p);q=np.empty(n*3,np.float32);me.vertices.foreach_get('normal',q);attr(me,'xP',p.reshape(-1,3));attr(me,'xN',q.reshape(-1,3)*.5+.5);attr(me,'xI',np.full((n,3),i+1,np.float32))
@@ -116,7 +134,7 @@ def exportar(w):
     for B in baixos:B.location=pos(B['j'])*PX
     bpy.context.view_layer.update();BX=copia();BX.hide_render=False;ao=bpy.data.images.new(w+'_ao',1024,1024,alpha=False);ao.colorspace_settings.name='Non-Color';no.image=ao;sc.cycles.samples=48;no.image=ao;sc.world=bpy.data.worlds.new('w');sc.world.light_settings.distance=.22
     sel([BX],BX);bpy.ops.object.bake(type='AO');bpy.data.objects.remove(BX);print(w,'ao',round(time.time()-T0),flush=True)
-    a=px(ao)[...,0];a=np.repeat(np.repeat(a,TAM//1024,0),TAM//1024,1);import cv2;a=cv2.GaussianBlur(a,(0,0),2.2)
+    a=px(ao)[...,0];a=np.repeat(np.repeat(a,TAM//1024,0),TAM//1024,1);a[np.isin(np.rint(px(G['I'])[...,0]),[i+1 for i,B in enumerate(baixos) if solta(B)])]=.93;import cv2;a=cv2.GaussianBlur(a,(0,0),2.2)
     o=px(im['orm']);c=px(im['cor']);esc=np.clip((.09-c[...,:3].max(-1))/.05,0,1)*(o[...,2]<.4);o[...,0]=a*(1-.9*esc);o[...,1]=o[...,1]*(1-esc)+esc;o[...,2]=np.maximum(o[...,2],np.clip((.055-c[...,:3].max(-1))/.015,0,1));im['orm'].pixels.foreach_set(o.ravel());  # preto = fosco, sem reflexo
     q=a[...,None];c[...,:3]*=(.45+.55*q)*(1-(1-q)*np.array((.10,.22,.28),np.float32));im['cor'].pixels.foreach_set(c.ravel())
     for q in im.values():q.pack()
@@ -132,6 +150,7 @@ def exportar(w):
         if j in need:
             e=bpy.data.objects.new(j,None);sc.collection.objects.link(e);p=PAI[j];e.parent=E[p] if p else raiz;e.location=(pos(j)-(pos(p) if p else Vector()))*PX;E[j]=e
     tris=0;GR={}
+    for B in baixos:B.data.attributes.new('gengiva','FLOAT','POINT').data.foreach_set('value',np.full(len(B.data.vertices),float(KS[B['k']] in('lingua','dente')),np.float32))
     for B in baixos:GR.setdefault(B['j'],[]).append(B)
     for j in E:
         G=GR.get(j,[])
@@ -139,6 +158,8 @@ def exportar(w):
         sel(G,G[0]);bpy.ops.object.transform_apply(location=False,rotation=False,scale=True)
         if len(G)>1:bpy.ops.object.join()
         o=G[0];o.name='m_'+j;o.data.name='m_'+j;o.parent=E[j];o.location=(0,0,0);o.data.calc_loop_triangles();tris+=len(o.data.loop_triangles);o.data.polygons.foreach_set('use_smooth',np.ones(len(o.data.polygons),bool))
+        if HC is not None and j in('cabeca','boca'):caretas(o,j,np.array(HC),np.array(pos(j)))
+        o.data.attributes.remove(o.data.attributes['gengiva'])
     mo=bpy.data.materials.new('olho')
     for j,r in olhos:
         n,k=36,24;V=[];F=[]

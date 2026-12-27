@@ -5,6 +5,7 @@ render_mode specular_schlick_ggx;
 
 uniform vec3 iris : source_color = vec3(0.15, 0.5, 0.85);
 uniform float tamanho = 1.0;      // 1 = normal, 0.4 = íris pequena (susto)
+uniform float pupila = 1.0;       // 1 = normal, menor = alfinete, maior = dilatada
 uniform float brilho = 0.0;       // olhos acesos no escuro
 uniform vec3 cor_brilho : source_color = vec3(1.0, 0.95, 0.85);
 uniform float velho = 0.0;        // 0 = limpo, 1 = amarelado e cheio de veias
@@ -45,8 +46,8 @@ void fragment() {
 	ir = mix(ir, iris * 0.10, smoothstep(0.72, 0.98, t));
 	ir *= mix(1.15, 0.55, smoothstep(-0.25, 0.42, d.y / max(tamanho, 0.3)));
 	vec3 c = mix(ir, branco, smoothstep(0.62 - w, 0.62 + w * 1.6, a));
-	float pupila = 1.0 - smoothstep(0.26 - w, 0.26 + w, a);
-	c = mix(c, vec3(0.003), pupila);
+	float furo = 1.0 - smoothstep(0.26 * pupila - w, 0.26 * pupila + w, a);
+	c = mix(c, vec3(0.003), furo);
 	ALBEDO = c;
 	ROUGHNESS = 0.06;
 	SPECULAR = 0.75;
@@ -56,5 +57,5 @@ void fragment() {
 	float ponto = (1.0 - smoothstep(0.75, 1.0, length(q))) * step(0.0, d.z);
 	vec2 q2 = (d.xy - vec2(0.17, -0.19) * k) / 0.040;
 	ponto += 0.35 * (1.0 - smoothstep(0.5, 1.0, length(q2))) * step(0.0, d.z);
-	EMISSION = c * 0.035 + vec3(0.92, 0.95, 1.0) * ponto * 0.5 + cor_brilho * brilho * (1.0 - smoothstep(0.0, 1.0, abs(a - 0.36) / 0.34)) * (1.0 - pupila);
+	EMISSION = c * 0.035 + vec3(0.92, 0.95, 1.0) * ponto * 0.5 + cor_brilho * brilho * (1.0 - smoothstep(0.0, 1.0, abs(a - 0.36) / 0.34)) * (1.0 - furo);
 }

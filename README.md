@@ -46,7 +46,8 @@ No celular, use os botões e arraste para virar a cabeça. Funciona deitado ou e
 | Dificuldade e recados de uma noite | `jogo/dados/noites/noite_N.tres` |
 | Nome, descrição e dica de um personagem | `jogo/dados/personagens/*.tres` |
 | Posição de cada personagem no mapa | `jogo/dados/lugares.gd` |
-| Poses e o bote do susto | `jogo/personagens/poses.gd` |
+| Poses, a cara em cada lugar e o bote do susto | `jogo/personagens/poses.gd` |
+| Expressões do rosto (por enquanto, só a Lily) | `jogo/personagens/expressoes.gd` |
 | Caminho e velocidade de cada um | `jogo/noite/noite.tscn`, nós dentro de `Turno` |
 | Duração da hora e gasto de energia | `jogo/noite/noite.tscn`, nó `Turno` |
 | Cores e fontes da interface | `jogo/ui/tema.tres` |
@@ -87,6 +88,10 @@ godot --path jogo --fixed-fps 60 --scene res://testes/foto.tscn -- noite /tmp
 
 # corpo, costas, rosto e perfil dos bonecos, com luz de estúdio
 godot --path jogo --fixed-fps 60 --scene res://testes/foto.tscn -- modelos /tmp lily,ed
+
+# todas as expressões do rosto, e a cara em cada parada do caminho
+godot --path jogo --fixed-fps 60 --scene res://testes/foto.tscn -- caras /tmp lily
+godot --path jogo --fixed-fps 60 --scene res://testes/foto.tscn -- rota /tmp lily
 ```
 
 O jogador "atento" do simulador reage na hora e nunca se distrai, então uma pessoa acha as noites mais difíceis do que os números mostram.

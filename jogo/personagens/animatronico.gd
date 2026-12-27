@@ -31,6 +31,21 @@ var _atual := {}
 var _t := randf() * 50.0
 var _tique := 0.0
 var _tique_giro := Vector3.ZERO
+# rosto
+var _vivo := false ## o modelo tem sobrancelha, pálpebra e boca que se mexem
+var _malhas: Array[MeshInstance3D] = []
+var _cara := {} ## como o rosto está agora
+var _cara_alvo := {}
+var _roteiro: Array = []
+var _roteiro_t := 0.0
+var _visto := 0
+var _tam_pedido := 1.0
+var _pisca := randf_range(1.0, 4.0)
+var _pisca_atraso := 0.0
+var _salto := Vector3.ZERO
+var _salto_t := 0.0
+var _orelha := 0.0
+var _orelha_lado := "E"
 
 
 func _ready() -> void:
@@ -54,12 +69,18 @@ func _ready() -> void:
 				n.material_override = m
 				olhos.append(m)
 			else:
+				if n.get_blend_shape_count() > 0:
+					_malhas.append(n)
 				var mat: StandardMaterial3D = n.mesh.surface_get_material(0)
 				mat.metallic_specular = 0.32
 				mat.ao_light_affect = 0.75
 		else:
 			juntas[String(n.name)] = n
 			_repouso[String(n.name)] = n.position
+	_vivo = juntas.has("sobrE") and Expressoes.tem(id)
+	if _vivo:
+		_cara = Expressoes.cara(id, &"neutro")
+		_cara_alvo = _cara
 
 
 ## Graus no padrão do Blender (Z para cima) -> rotação do Godot (Y para cima).
@@ -75,9 +96,27 @@ func posar(p: Dictionary, ja := false) -> void:
 		_aplicar(Vector3.ZERO)
 
 
+## Muda a cara. Aceita um nome (&"bravo") ou um roteiro com segundos entre as caras:
+## [&"sorriso", 5.0, &"vazio"] sorri e, depois de 5 s sendo vista, a cara cai. Quem não tem rosto articulado ignora.
+func expressao(e: Variant, ja := false) -> void:
+	if not _vivo:
+		return
+	var r: Array = e if e is Array else [e]
+	if r == _roteiro and Time.get_ticks_msec() - _visto < 250: # já está nela, à vista: não recomeça
+		return
+	_roteiro = r.duplicate()
+	_roteiro_t = 0.0
+	_cara_alvo = Expressoes.cara(id, _roteiro[0])
+	if ja:
+		_cara = _cara_alvo.duplicate()
+		_mostrar_cara()
+		_aplicar(Vector3.ZERO)
+
+
 func olho_acoes(parametro: String, valor: Variant) -> void:
 	if parametro == "tamanho":
-		valor = float(valor) * tamanho_iris
+		_tam_pedido = valor
+		valor = float(valor) * tamanho_iris * float(_cara.get("iris", 1.0))
 	for m in olhos:
 		m.set_shader_parameter(parametro, valor)
 
@@ -107,7 +146,85 @@ func _process(delta: float) -> void:
 		extra = Vector3(sin(_t * 1.1) * 0.8, sin(_t * 0.7) * 1.2, 0) * tiques
 		if _tique > 0.0:
 			extra += _tique_giro * (0.6 + 0.4 * sin(_t * 70.0))
+	if _vivo:
+		_viver(delta)
 	_aplicar(extra)
+
+
+## Anda o roteiro das caras, pisca, treme o olhar e mexe a orelha.
+func _viver(delta: float) -> void:
+	_visto = Time.get_ticks_msec()
+	_roteiro_t += delta
+	if _roteiro.size() > 2 and _roteiro_t >= float(_roteiro[1]):
+		_roteiro = _roteiro.slice(2)
+		_roteiro_t = 0.0
+		_cara_alvo = Expressoes.cara(id, _roteiro[0])
+	var k := 1.0 - exp(-rapidez * 0.8 * delta)
+	for j: String in _cara_alvo:
+		_cara[j] = lerp(_cara[j], _cara_alvo[j], k)
+	_mostrar_cara()
+	if tiques <= 0.0:
+		_pisca = 1.0
+		_salto = Vector3.ZERO
+		_orelha = 0.0
+		return
+	_pisca -= delta
+	if _pisca < -0.5:
+		_pisca = 0.12 if randf() < 0.15 else randf_range(1.8, 6.5) # às vezes pisca duas vezes
+		_pisca_atraso = 0.09 if randf() < 0.3 else 0.0 # e às vezes um olho atrasa
+	_salto_t -= delta
+	if _salto_t < 0.0:
+		_salto_t = randf_range(0.3, 1.8)
+		_salto = Vector3(randf_range(-1.5, 1.5), 0, randf_range(-2.5, 2.5))
+	_orelha -= delta
+	if _orelha < -randf_range(3.0, 60.0):
+		_orelha = 0.28
+		_orelha_lado = "E" if randf() < 0.5 else "D"
+
+
+## Quanto a pálpebra está fechada pela piscada, de 0 a 1.
+func _piscada(lado: String) -> float:
+	var t := -_pisca - (_pisca_atraso if lado == "D" else 0.0)
+	return smoothstep(0.0, 0.06, t) * (1.0 - smoothstep(0.10, 0.24, t))
+
+
+func _mostrar_cara() -> void:
+	for m in _malhas:
+		for f: String in ["sorriso", "rosnado"]:
+			var i := m.find_blend_shape_by_name(f)
+			if i >= 0 and not is_equal_approx(m.get_blend_shape_value(i), _cara[f]):
+				m.set_blend_shape_value(i, _cara[f])
+	olho_acoes("tamanho", _tam_pedido)
+	olho_acoes("pupila", _cara.pupila)
+
+
+## Soma a cara à junta `j`. Os lados são espelhados: o mesmo número faz o mesmo movimento nos dois.
+func _rosto(j: String, n: Node3D, e: Vector3) -> Vector3:
+	var lado := j.right(1)
+	var tipo := j.left(-1)
+	var c := Vector3.ZERO
+	if tipo in ["sobr", "palp", "palp2", "orelha"]:
+		c = (_cara[tipo] as Vector3) + (_cara.get(j, Vector3.ZERO) as Vector3)
+	match tipo:
+		"sobr": # escorrega pela testa em vez de subir reto, para não descolar
+			var sobe := Quaternion(Vector3.RIGHT, deg_to_rad(-c.x))
+			var raio := Vector3(0, 37, 48) * PX
+			n.position = _repouso[j] + sobe * raio - raio + Vector3(c.z if lado == "E" else -c.z, 0, 0) * PX
+			return Vector3(-c.x, c.y if lado == "E" else -c.y, 0)
+		"palp":
+			var x := lerpf(c.x + (_atual.get("palp", Vector3.ZERO) as Vector3).x, 50.0, _piscada(lado))
+			return Vector3(x, c.y if lado == "E" else -c.y, 0)
+		"palp2":
+			return Vector3(lerpf(c.x, -24.0, _piscada(lado)), 0, 0)
+		"orelha":
+			if lado == _orelha_lado and _orelha > 0.0:
+				c += Vector3(-10, -9, 0) * sin(_orelha / 0.28 * TAU * 1.5) * tiques
+			return e + Vector3(c.x, c.y if lado == "E" else -c.y, 0)
+		"boch":
+			n.position = _repouso[j] + Vector3(0, 4.5, 1.5) * PX * float(_cara.sorriso)
+	if j == "boca" or j == "cabeca":
+		return e + (_cara[j] as Vector3)
+	return e
 
 
 func _aplicar(extra: Vector3) -> void:
@@ -124,10 +241,17 @@ func _aplicar(extra: Vector3) -> void:
 			e = Vector3(7, 0, -9)
 		elif j.begins_with("olho"):
 			e = _atual.get("olhos", Vector3.ZERO)
+			if _vivo:
+				e += (_cara.olhos as Vector3) + _salto
+			var solto := e
 			if alvo_olhar:
 				n.quaternion = Quaternion.IDENTITY
 				var d := n.global_transform.basis.orthonormalized().inverse() * (alvo_olhar.global_position - n.global_position)
 				e = Vector3(clampf(rad_to_deg(-atan2(d.y, d.z)), -20, 20), 0, clampf(rad_to_deg(atan2(d.x, d.z)), -26, 26))
+				if _vivo:
+					e = solto.lerp(e + _salto, _cara.segue)
 		elif j == "tronco":
 			e.x += extra.x * 0.6
+		if _vivo:
+			e = _rosto(j, n, e)
 		n.quaternion = giro(e)

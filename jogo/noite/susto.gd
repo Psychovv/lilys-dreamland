@@ -39,6 +39,7 @@ func atacar(b: Animatronico, ficha: Personagem, cam: Camera3D) -> void:
 	b.alvo_olhar = null
 	b.olho_acoes("tamanho", 0.45)
 	b.olho_acoes("brilho", 0.0)
+	b.expressao(&"susto", true)
 	Som.tocar_stream(ficha.som_susto, 0, 2.0)
 	Input.vibrate_handheld(900)
 	_quadro()

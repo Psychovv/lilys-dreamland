@@ -72,6 +72,50 @@ func extras() -> void:
 ## Aceita nomes no fim: -- modelos /tmp lily,ed
 func modelos() -> void:
 	var a := OS.get_cmdline_user_args()
+	var m := await _estudio()
+	for id: String in (a[2].split(",") if a.size() > 2 else PackedStringArray(Elenco.ORDEM)):
+		var b := await _modelo(m, id)
+		var alto := b.rosto().y
+		for v: Array in [["corpo", 24.0], ["costas", 205.0]]:
+			b.rotation_degrees.y = v[1]
+			m.camera.fov = 30
+			m.camera.position = Vector3(0, alto * 0.60, 5.2 * maxf(1.0, alto / 1.85))
+			await foto("%s_%s" % [id, v[0]])
+		for v: Array in [["rosto", 0.0], ["perfil", 42.0]]:
+			b.rotation_degrees.y = v[1]
+			m.camera.fov = 26
+			m.camera.position = Vector3(0, alto + 0.02, 1.75 * b.porte)
+			await foto("%s_%s" % [id, v[0]])
+
+
+## Todas as expressões de quem já tem o rosto articulado, de frente e de lado, e a piscada.
+func caras() -> void:
+	var a := OS.get_cmdline_user_args()
+	var m := await _estudio()
+	for id: String in (a[2].split(",") if a.size() > 2 else PackedStringArray(Expressoes.CARAS.keys())):
+		var b := await _modelo(m, id)
+		b.alvo_olhar = m.camera
+		m.camera.fov = 26
+		m.camera.position = Vector3(0, b.rosto().y + 0.02, 1.75 * b.porte)
+		for c: StringName in (Expressoes.CARAS[id] as Dictionary).keys():
+			b.olho_acoes("tamanho", 0.45 if c == &"susto" else 1.0)
+			b.posar({"boca": Vector3(26, 0, 0), "cabeca": Vector3(-14, 0, 0), "avanco": Vector3(0, -40, 10)} if c == &"susto" else {}, true)
+			b.expressao(c, true)
+			for g: float in [0.0, 38.0]:
+				b.rotation_degrees.y = g
+				await foto("%s_%s_%d" % [id, c, g])
+		b.olho_acoes("tamanho", 1.0)
+		b.posar({}, true)
+		b.expressao(&"neutro", true)
+		b.set_process(false)
+		b._pisca = -0.08
+		b._aplicar(Vector3.ZERO)
+		for g: float in [0.0, 38.0]:
+			b.rotation_degrees.y = g
+			await foto("%s_piscada_%d" % [id, g])
+
+
+func _estudio() -> Node:
 	var m := await abrir("res://ui/extras/extras.tscn")
 	m.set_process(false)
 	m.get_node("Ui").visible = false
@@ -86,25 +130,18 @@ func modelos() -> void:
 		o.omni_range = 9.0
 		o.shadow_enabled = true
 		m.add_child(o)
-	for id: String in (a[2].split(",") if a.size() > 2 else PackedStringArray(Elenco.ORDEM)):
-		m.boneco.queue_free()
-		m.boneco = Elenco.ficha(id).cena.instantiate()
-		var b: Animatronico = m.boneco
-		m.add_child(b)
-		b.tiques = 0.0
-		b.posar({}, true)
-		await get_tree().process_frame
-		var alto := b.rosto().y
-		for v: Array in [["corpo", 24.0], ["costas", 205.0]]:
-			b.rotation_degrees.y = v[1]
-			m.camera.fov = 30
-			m.camera.position = Vector3(0, alto * 0.60, 5.2 * maxf(1.0, alto / 1.85))
-			await foto("%s_%s" % [id, v[0]])
-		for v: Array in [["rosto", 0.0], ["perfil", 42.0]]:
-			b.rotation_degrees.y = v[1]
-			m.camera.fov = 26
-			m.camera.position = Vector3(0, alto + 0.02, 1.75 * b.porte)
-			await foto("%s_%s" % [id, v[0]])
+	return m
+
+
+func _modelo(m: Node, id: String) -> Animatronico:
+	m.boneco.queue_free()
+	m.boneco = Elenco.ficha(id).cena.instantiate()
+	var b: Animatronico = m.boneco
+	m.add_child(b)
+	b.tiques = 0.0
+	b.posar({}, true)
+	await get_tree().process_frame
+	return b
 
 
 func _noite() -> Noite:
@@ -221,8 +258,36 @@ func coruja() -> void:
 	await foto("extras_coruja")
 
 
+## Cada parada do caminho de quem anda pelo mapa, logo que aparece e depois de alguns segundos (a cara muda).
+func rota() -> void:
+	var a := OS.get_cmdline_user_args()
+	for id: String in (a[2].split(",") if a.size() > 2 else PackedStringArray(["lily", "lola", "kiki", "cao"])):
+		var n := await _noite()
+		n.hud.visible = false
+		var ia: IARota
+		for o in n.turno.ias:
+			if o.id == id:
+				ia = o
+		for i in ia.caminho.size():
+			_por(n, id, i)
+			var s := Lugares.sala(ia.caminho[i])
+			if n.turno.monitor != (s != &"escritorio"):
+				n._monitor()
+			if n.turno.monitor:
+				n._trocar_sala(s)
+			else:
+				n._alvo_giro = {&"porta_e": -0.9, &"porta_d": 0.9}.get(ia.caminho[i], 0.0)
+				if ia.caminho[i] in [&"porta_e", &"porta_d"]:
+					n._luz("E" if ia.caminho[i] == &"porta_e" else "D")
+			await esperar(1.0)
+			await foto("%s_%s_1" % [id, ia.caminho[i]])
+			await esperar(7.0)
+			await foto("%s_%s_2" % [id, ia.caminho[i]])
+
+
 func susto() -> void:
-	for id: String in Elenco.ORDEM:
+	var a := OS.get_cmdline_user_args()
+	for id: String in (a[2].split(",") if a.size() > 2 else PackedStringArray(Elenco.ORDEM)):
 		var n := await _noite()
 		n.turno.atacado.emit(id)
 		await esperar(0.22 + 0.20)
