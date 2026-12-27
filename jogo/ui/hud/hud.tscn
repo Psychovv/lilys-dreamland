@@ -124,6 +124,13 @@ theme_type_variation = &"ItemMenu"
 theme_override_font_sizes/font_size = 30
 text = "II"
 
+[node name="Desligar" type="Button" parent="Raiz"]
+visible = false
+layout_mode = 0
+focus_mode = 0
+theme_override_font_sizes/font_size = 22
+text = "Desligar [F]"
+
 [node name="Pausa" type="ColorRect" parent="."]
 visible = false
 anchors_preset = 15

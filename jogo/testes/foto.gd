@@ -58,14 +58,39 @@ func menu() -> void:
 	await foto("opcoes")
 
 
-func extras() -> void:
-	var m := await abrir("res://ui/extras/extras.tscn")
-	await esperar(0.8)
-	for i in Elenco.ORDEM.size():
-		m._giro = 0.7
-		await foto("extras%d" % i)
-		m._mudar(1)
-		await esperar(0.5)
+## O manual de longe e de perto. Aceita "em_pe" no fim.
+func manual() -> void:
+	if OS.get_cmdline_user_args().has("em_pe"):
+		get_window().size = Vector2i(1080, 2400)
+	var m := await abrir("res://ui/manual/manual.tscn")
+	for i in 11:
+		await esperar(0.4)
+		await foto("manual%d" % i)
+		if i in [0, 6]:
+			m.aproximar(m.paginas().size() - 1)
+			await foto("manual%d_perto" % i)
+			m.aproximar()
+		m.virar(1)
+
+
+## A ligação: tocando, falando, com o monitor aberto e depois de desligar. Aceita "em_pe" no fim.
+func ligacao() -> void:
+	if OS.get_cmdline_user_args().has("em_pe"):
+		get_window().size = Vector2i(1080, 2400)
+	var n := await _noite()
+	await foto("ligacao_toca")
+	n.telefone._ao_acabar()
+	await esperar(0.2)
+	n.telefone.seek(20.0)
+	await esperar(0.5)
+	await foto("ligacao_fala")
+	n._monitor()
+	await esperar(0.5)
+	await foto("ligacao_monitor")
+	n._monitor()
+	n.telefone.desligar()
+	await esperar(2.5)
+	await foto("ligacao_recado")
 
 
 ## Revisão dos modelos: corpo inteiro, costas e rosto, com luz de estúdio e sem o acabamento da tela.
@@ -78,13 +103,13 @@ func modelos() -> void:
 		var alto := b.rosto().y
 		for v: Array in [["corpo", 24.0], ["costas", 205.0]]:
 			b.rotation_degrees.y = v[1]
-			m.camera.fov = 30
-			m.camera.position = Vector3(0, alto * 0.60, 5.2 * maxf(1.0, alto / 1.85))
+			m.get_node("Camera").fov = 30
+			m.get_node("Camera").position = Vector3(0, alto * 0.60, 5.2 * maxf(1.0, alto / 1.85))
 			await foto("%s_%s" % [id, v[0]])
 		for v: Array in [["rosto", 0.0], ["perfil", 42.0]]:
 			b.rotation_degrees.y = v[1]
-			m.camera.fov = 26
-			m.camera.position = Vector3(0, alto + 0.02, 1.75 * b.porte)
+			m.get_node("Camera").fov = 26
+			m.get_node("Camera").position = Vector3(0, alto + 0.02, 1.75 * b.porte)
 			await foto("%s_%s" % [id, v[0]])
 
 
@@ -95,10 +120,10 @@ func caras() -> void:
 	var m := await _estudio()
 	for id: String in (a[2].split(",") if a.size() > 2 else PackedStringArray(Elenco.ORDEM)):
 		var b := await _modelo(m, id)
-		b.alvo_olhar = m.camera
+		b.alvo_olhar = m.get_node("Camera")
 		b.set_process(false)
-		m.camera.fov = 26
-		m.camera.position = Vector3(0, b.rosto().y + 0.02, 1.75 * b.porte)
+		m.get_node("Camera").fov = 26
+		m.get_node("Camera").position = Vector3(0, b.rosto().y + 0.02, 1.75 * b.porte)
 		var provas := {
 			"parado": {}, "piscada": {},
 			"bravo_max": {"sobr": Vector3(-12, 22, 3), "palp": Vector3(10, 16, 0), "palp2": Vector3(-14, 0, 0), "orelha": Vector3(-28, -16, 0)},
@@ -120,12 +145,7 @@ func caras() -> void:
 
 
 func _estudio() -> Node:
-	var m := await abrir("res://ui/extras/extras.tscn")
-	m.set_process(false)
-	m.get_node("Ui").visible = false
-	m.get_node("Acabamento").visible = false
-	m.get_node("Palco").visible = false
-	m.get_node("Foco").visible = false
+	var m := await abrir("res://testes/estudio.tscn")
 	for l: Array in [[Vector3(-1.8, 2.7, 2.6), Color(1, 0.94, 0.86), 3.2], [Vector3(2.4, 1.6, 2.0), Color(0.62, 0.7, 1), 1.3], [Vector3(1.6, 2.6, -2.4), Color(1, 0.72, 0.55), 3.0]]:
 		var o := OmniLight3D.new()
 		o.position = l[0]
@@ -138,9 +158,10 @@ func _estudio() -> Node:
 
 
 func _modelo(m: Node, id: String) -> Animatronico:
-	m.boneco.queue_free()
-	m.boneco = Elenco.ficha(id).cena.instantiate()
-	var b: Animatronico = m.boneco
+	if m.has_node("Boneco"):
+		m.get_node("Boneco").free()
+	var b: Animatronico = Elenco.ficha(id).cena.instantiate()
+	b.name = "Boneco"
 	m.add_child(b)
 	b.tiques = 0.0
 	b.posar({}, true)
@@ -263,12 +284,6 @@ func coruja() -> void:
 	m._dispor("coruja")
 	await esperar(1.0)
 	await foto("menu_coruja")
-	var x := await abrir("res://ui/extras/extras.tscn")
-	await esperar(0.5)
-	x._mudar(-1)
-	await esperar(0.5)
-	x._giro = 0.4
-	await foto("extras_coruja")
 
 
 ## Cada parada do caminho de quem anda pelo mapa, logo que aparece e depois de alguns segundos (a cara muda).

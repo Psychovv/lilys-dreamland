@@ -132,10 +132,10 @@ theme_override_font_sizes/font_size = 26
 horizontal_alignment = 0
 vertical_alignment = 1
 
-[node name="Personagens" type="Button" parent="Ui/Raiz/Lista"]
+[node name="Manual" type="Button" parent="Ui/Raiz/Lista"]
 layout_mode = 2
 theme_type_variation = &"ItemMenu"
-text = "Personagens"
+text = "Manual"
 alignment = 0
 
 [node name="Opcoes" type="Button" parent="Ui/Raiz/Lista"]

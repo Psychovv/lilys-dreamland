@@ -97,3 +97,9 @@ def pio(d,f,cai=.94):
 grava('pio',rev(mix((0,pio(.42,322)*.75),(.62,pio(.2,318)*.6),(.88,pio(.24,326)*.65),(1.3,pio(1.25,300,.72)),(1.5,servo(95,60,.9)*.16)),NAVE,1.1),.9)
 grava('asas',rev(mix(*[(i*.34,filt(ru(.34),[70,620],'band')*np.sin(np.pi*T(.34)/.34)**2*(1-i*.17)) for i in range(4)]),SALA,.5),.8)
 g=grito(690,1.4,21);u=sweep(1500,2700,1.2,'saw')*np.sin(np.pi*T(1.2)/1.2)**.4*(.6+.4*np.sin(2*np.pi*31*T(1.2)));grava('susto_coruja',rev(mix((0,g),(.03,filt(u,[1200,6500],'band')*.7)),SALA,.22),.99,1.6,6)
+# ---- telefone do escritório: campainha de dois sinos e o gancho
+def sino(d):t=T(d);b=(np.sin(2*np.pi*20*t)>0);m=filt(np.diff(b.astype(float),prepend=0),[300,6000],'band');return sum(v*(np.sin(2*np.pi*f*t)+.4*np.sin(2*np.pi*f*2.71*t))*(.55+.45*(b if i%2 else ~b)) for i,(f,v) in enumerate(((1180,1),(1470,.9),(2230,.35),(2790,.3))))*np.minimum(t/.01,1)+m*2
+def toca(d):r=T(.7);return np.concatenate([sino(d),sum(v*np.sin(2*np.pi*f*r)*np.exp(-9*r) for f,v in((1180,.9),(1470,.8)))])
+def gancho():return mix((0,filt(ru(.05),[500,3500],'band')*env(.05,.0005,6)),(.05,sweep(210,120,.12)*env(.12,.002,6)*.5),(.13,filt(ru(.04),[900,4500],'band')*env(.04,.0005,6)*.7))
+grava('telefone',mix((0,rev(toca(1.),SALA,.35)),(2.6,rev(toca(1.),SALA,.35)),(4.5,gancho()*2)),.75);grava('telefone_gancho',rev(gancho(),SALA,.25),.7)
+grava('pagina',mix((0,filt(ru(.34),[900,7000],'band')*np.sin(np.pi*T(.34)/.34)**1.6*(.55+.45*R.random(int(SR*.34)))),(.27,filt(ru(.09),[250,2200],'band')*env(.09,.004,6)*.8)),.5)
