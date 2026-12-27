@@ -3,6 +3,7 @@ class_name Lugares
 ## O jeito do corpo e a expressão ficam em personagens/poses.gd. Lugar novo sem pose lá aparece em pé, com os braços soltos.
 ##   pos: posição dentro da sala   mira: vira para a câmera e soma este giro (graus)   giro: giro fixo   escala: tamanho
 ##   perto: no lugar de pos, põe o rosto colado na câmera: direita, cima e distância, em metros. Os pés ficam fora da imagem
+##   recua: só nas portas e na grade. Metros que ele dá para trás quando ela fecha, para nada atravessar a chapa (testes/sobrepor.gd confere)
 ##   como: pega emprestada a pose de outro lugar enquanto este não tem uma própria em poses.gd
 
 const LUGARES := {
@@ -11,21 +12,21 @@ const LUGARES := {
 		&"salao": {"pos": Vector3(5.5, 0, 1.9), "giro": -20.0},
 		&"duto": {"pos": Vector3(0.02, -0.32, -3.7), "giro": 0.0, "escala": 0.92},
 		&"duto2": {"perto": Vector3(-0.10, 0.0, 0.78), "giro": 0.0, "escala": 0.92},
-		&"grade": {"pos": Vector3(-0.02, 1.6, -3.24), "giro": 0.0, "escala": 0.95},
+		&"grade": {"pos": Vector3(-0.02, 1.6, -3.24), "giro": 0.0, "escala": 0.95, "recua": 0.44},
 		&"apagao": {"pos": Vector3(-2.93, 0, -1.80), "mira": 0.0},
 	},
 	"lola": {
 		&"palco": {"pos": Vector3(0.3, 0.44, -1.4), "giro": -8.0},
-		&"salao": {"pos": Vector3(-1.5, 0, -3.7), "mira": 115.0},
+		&"salao": {"pos": Vector3(-1.5, 0, -3.85), "mira": 115.0},
 		&"cozinha": {"perto": Vector3(-0.46, -0.02, 0.84), "mira": 0.0},
 		&"corredor_e": {"pos": Vector3(0.62, 0, -2.4), "giro": 90.0},
-		&"porta_e": {"pos": Vector3(-3.19, 0, -1.41), "mira": 8.0},
+		&"porta_e": {"pos": Vector3(-3.19, 0, -1.41), "mira": 8.0, "recua": 0.30},
 	},
 	"kiki": {
 		&"playground": {"pos": Vector3(-0.75, 0, -1.9), "giro": -75.0},
 		&"playground2": {"perto": Vector3(-0.30, -0.03, 0.95), "mira": 0.0},
 		&"corredor_d": {"pos": Vector3(-0.35, 0, -0.9), "giro": -70.0},
-		&"porta_d": {"pos": Vector3(3.19, 0, -1.41), "mira": -8.0},
+		&"porta_d": {"pos": Vector3(3.19, 0, -1.41), "mira": -8.0, "recua": 0.33},
 	},
 	"cao": {
 		&"sala_jogos": {"pos": Vector3(0.75, 0, 0.0), "mira": 0.0},
@@ -37,15 +38,15 @@ const LUGARES := {
 		&"estoque": {"pos": Vector3(-1.15, 0, -1.75), "mira": 14.0},
 		&"estoque2": {"perto": Vector3(-0.34, -0.05, 0.95), "mira": 0.0},
 		&"corredor_d": {"pos": Vector3(0, 0, -3.8), "mira": 0.0},
-		&"porta_d": {"pos": Vector3(2.98, 0, -1.962), "mira": -6.0},
+		&"porta_d": {"pos": Vector3(2.98, 0, -1.962), "mira": -6.0, "recua": 0.45},
 	},
 	"coruja": {
 		&"oficina": {"pos": Vector3(3.2, 0, -4.4), "giro": 0.0},
 		&"oficina2": {"pos": Vector3(-1.78, 0, -4.3), "mira": 0.0},
 		&"oficina3": {"pos": Vector3(-0.40, 0, -2.45), "mira": 0.0},
 		&"oficina4": {"pos": Vector3(-0.72, 0, -2.05), "mira": 0.0},
-		&"porta_e": {"pos": Vector3(-3.78, 0, -1.80), "mira": 4.0, "escala": 0.95},
-		&"porta_d": {"pos": Vector3(3.78, 0, -1.80), "mira": -4.0, "escala": 0.95},
+		&"porta_e": {"pos": Vector3(-3.78, 0, -1.80), "mira": 4.0, "escala": 0.95, "recua": 0.62},
+		&"porta_d": {"pos": Vector3(3.78, 0, -1.80), "mira": -4.0, "escala": 0.95, "recua": 0.64},
 	},
 }
 

@@ -66,7 +66,7 @@ func tique(delta: float) -> void:
 			_desviar(true)
 			return
 	var proximo := caminho[indice + 1]
-	if PORTAS.has(proximo) and turno.ocupado(proximo):
+	if Turno.so_cabe_um(proximo) and turno.ocupado(proximo):
 		return
 	_ir(indice + 1)
 

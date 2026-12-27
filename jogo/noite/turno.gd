@@ -114,11 +114,17 @@ static func sala_de(lugar: StringName) -> StringName:
 	return StringName(String(lugar).rstrip("0123456789"))
 
 
+## Portas, grade e corredores são estreitos: entra um de cada vez.
+static func so_cabe_um(lugar: StringName) -> bool:
+	return lugar in [&"porta_e", &"porta_d", &"grade", &"corredor_e", &"corredor_d"]
+
+
+## Tem alguém neste lugar? Quem corre ocupa o corredor e a porta até o fim da corrida.
 func ocupado(lugar: StringName) -> bool:
 	for ia in ias:
 		if ia.local() == lugar:
 			return true
-	return ias.any(func(i: IA) -> bool: return i is IACorredor and i.corrida > 0.0 and i.porta() == lugar)
+	return ias.any(func(i: IA) -> bool: return i is IACorredor and i.corrida > 0.0 and lugar in [i.porta(), StringName("corredor_" + i.lado.to_lower())])
 
 
 func quem_esta(lugar: StringName) -> String:

@@ -37,6 +37,11 @@ func nivel() -> float:
 	return agressividade + 0.4 * maxf(0.0, turno.hora - 1)
 
 
+## Só corre com o corredor e a porta livres, para não atravessar quem está lá.
+func _livre() -> bool:
+	return not turno.ocupado(StringName("corredor_" + lado.to_lower())) and not turno.ocupado(porta())
+
+
 func tique(delta: float) -> void:
 	var de := local()
 	if corrida > 0.0:
@@ -52,7 +57,7 @@ func tique(delta: float) -> void:
 	else:
 		var visto := turno.sendo_visto(casa)
 		raiva = clampf(raiva + (-calma if visto else nivel() * 0.55) * delta, 0.0, 100.0)
-		if raiva >= 100.0:
+		if raiva >= 100.0 and _livre():
 			corrida = tempo_corrida
 			correu.emit(self)
 	if local() != de:
