@@ -217,7 +217,7 @@ def gorro(j='cabeca',cor=(56,64,122),dob=1):
         o=col(x.shape,cor);q=np.sin(z*.115+x*.05);o=mix(o,q*3,tuple(int(v*.62) for v in cor))
         return mix(o,noise(x,y,z,50,0)*.8-.2,(34,30,36))
     P(j,'pano',f,(min(-110,dob*180),-100,60),(max(110,dob*180),130,240),1.8,c)
-    P(j,'pelo',lambda x,y,z:np.sqrt((np.sqrt((x/1.12)**2+((y-12))**2)-96)**2+(z-76-x*.1)**2)-14+noise(x,y,z,22,1)*2.2+noise(x,y,z,7,2)*.7,(-130,-104,46),(130,130,106),1.8,lambda x,y,z:mix(col(x.shape,(186,176,162)),noise(x,y,z,24,0)*.8,(98,84,76)))
+    P(j,'pelo',lambda x,y,z:np.sqrt((np.sqrt((x/1.12)**2+((y-12))**2)-96)**2+(z-76-x*.1)**2)-14+noise(x,y,z,26,1)*2.4+noise(x,y,z,9,2)*.3,(-130,-104,46),(130,130,106),1.8,lambda x,y,z:mix(col(x.shape,(186,176,162)),noise(x,y,z,24,0)*.8,(98,84,76)))
     P(j,'brilho',lambda x,y,z:plate(x,y,z,[(154*dob+q*np.sin(k*np.pi/5),104+q*np.cos(k*np.pi/5)) for k in range(10) for q in[(30 if k%2==0 else 13)]],-12,6,5,.4),(154*dob-34,-28,66),(154*dob+34,6,140),1.2,(168,126,48))
 def pescoco_reto(h):
     def f(x,y,z):

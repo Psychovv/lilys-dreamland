@@ -48,6 +48,7 @@ def leve(j,mt,v,f,COR):
     """quantos triângulos a peça merece no jogo: pela área, com mais capricho no rosto"""
     a=area(v,f)
     if COR and mt=='pano' and len(f)>60000:return dict(cabeca=13000,tronco=13000,braco=3200,antebraco=2600,coxa=3200).get(j.rstrip('ED'),3000)
+    if COR and mt=='pelo':return 3200
     if COR:return max(260,min(1900,len(f)*.012))
     if mt=='dente':return 1700
     if j in('cabeca','boca') or j.startswith(('palp','orelha')):return max(520,min(12000,a/8))
