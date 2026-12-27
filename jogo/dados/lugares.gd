@@ -29,7 +29,7 @@ const LUGARES := {
 	},
 	"cao": {
 		&"sala_jogos": {"pos": Vector3(0.75, 0, 0.0), "mira": 0.0},
-		&"salao": {"pos": Vector3(2.75, 0, -4.35), "mira": 0.0},
+		&"salao": {"pos": Vector3(0.7, 0, -4.2), "mira": 0.0},
 		&"corredor_e": {"pos": Vector3(-0.5, 0, 0.0), "mira": 0.0},
 		&"porta_e": {"pos": Vector3(-2.858, 0, -1.873), "mira": 0.0, "escala": 1.05},
 	},
