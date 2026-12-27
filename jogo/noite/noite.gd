@@ -283,7 +283,10 @@ func _input(ev: InputEvent) -> void:
 	elif ev.is_action("duto"): _porta("V")
 	elif ev.is_action("cameras"): _monitor()
 	elif ev.is_action("desligar"): telefone.desligar()
-	elif ev.is_action("pausar"): hud.pausar()
+	elif ev.is_action("pausar"):
+		get_viewport().set_input_as_handled() # senão o HUD recebe a mesma tecla e despausa na hora
+		if hud.visible: # na abertura e no susto o menu de pausa não aparece
+			hud.pausar()
 
 
 # ------------------------------------------------------------------ ações do jogador

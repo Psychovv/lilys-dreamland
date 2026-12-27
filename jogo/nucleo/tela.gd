@@ -6,6 +6,9 @@ signal formato_mudou
 ## Linhas da imagem 3D, seja qual for a tela. Pouca resolução deixa com jeito de imagem renderizada antes, e pesa menos no celular.
 const LINHAS_3D := 600.0
 
+## Limite de quadros por segundo no celular, para poupar bateria em telas de 90 ou 120 Hz.
+const FPS_CELULAR := 60
+
 var em_pe := false
 var trocando := false
 var _pano: ColorRect
@@ -15,6 +18,8 @@ var _mat: ShaderMaterial
 func _ready() -> void:
 	process_mode = Node.PROCESS_MODE_ALWAYS
 	layer = 100
+	if OS.has_feature("mobile"):
+		Engine.max_fps = FPS_CELULAR
 	_pano = ColorRect.new()
 	_pano.set_anchors_preset(Control.PRESET_FULL_RECT)
 	_pano.mouse_filter = Control.MOUSE_FILTER_IGNORE

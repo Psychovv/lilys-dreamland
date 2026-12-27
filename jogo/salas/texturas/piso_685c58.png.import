@@ -3,19 +3,21 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://lquijvulsyoh"
-path="res://.godot/imported/piso_685c58.png-83fdf01d8996e779a05a1dd9f9aa4741.ctex"
+path.s3tc="res://.godot/imported/piso_685c58.png-83fdf01d8996e779a05a1dd9f9aa4741.s3tc.ctex"
+path.etc2="res://.godot/imported/piso_685c58.png-83fdf01d8996e779a05a1dd9f9aa4741.etc2.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc", "etc2_astc"],
+"vram_texture": true
 }
 
 [deps]
 
 source_file="res://salas/texturas/piso_685c58.png"
-dest_files=["res://.godot/imported/piso_685c58.png-83fdf01d8996e779a05a1dd9f9aa4741.ctex"]
+dest_files=["res://.godot/imported/piso_685c58.png-83fdf01d8996e779a05a1dd9f9aa4741.s3tc.ctex", "res://.godot/imported/piso_685c58.png-83fdf01d8996e779a05a1dd9f9aa4741.etc2.ctex"]
 
 [params]
 
-compress/mode=0
+compress/mode=2
 compress/high_quality=false
 compress/lossy_quality=0.7
 compress/uastc_level=0

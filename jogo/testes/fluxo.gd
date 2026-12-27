@@ -128,6 +128,10 @@ func _percorrer() -> void:
 	_conferir(get_tree().paused, "pausa")
 	await _tocar(h.get_node("Pausa/Centro/Painel/Lista/Continuar"))
 	_conferir(not get_tree().paused, "continua")
+	await _tecla(KEY_ESCAPE)
+	_conferir(get_tree().paused and h.pausa.visible, "Esc pausa")
+	await _tecla(KEY_ESCAPE)
+	_conferir(not get_tree().paused and not h.pausa.visible, "Esc continua")
 	for lado: String in ["E", "D", "V"]:
 		n._porta(lado)
 	# botões não podem se sobrepor nem sair da tela
@@ -139,6 +143,8 @@ func _percorrer() -> void:
 		vistos.append(c)
 	n.turno.atacado.emit("kiki")
 	_conferir(not n.telefone.playing or not n.telefone.chamando, "o ataque corta a ligação")
+	await _tecla(KEY_ESCAPE)
+	_conferir(not get_tree().paused, "Esc no susto não congela o jogo")
 	await _esperar(4.0)
 	var f := get_tree().current_scene
 	_conferir(f is Resultado and not Resultado.venceu, "tela de derrota")
@@ -180,6 +186,16 @@ func _quadros(n: int) -> void:
 
 func _esperar(s: float) -> void:
 	await get_tree().create_timer(s).timeout
+
+
+func _tecla(k: Key) -> void:
+	for aperta: bool in [true, false]:
+		var t := InputEventKey.new()
+		t.keycode = k
+		t.physical_keycode = k
+		t.pressed = aperta
+		Input.parse_input_event(t)
+		await _quadros(2)
 
 
 func _tocar(c: Control) -> void:
