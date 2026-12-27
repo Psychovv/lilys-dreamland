@@ -129,7 +129,7 @@ func _mostrar() -> void:
 func _por_boneco(id: String) -> void:
 	var b: Animatronico = bonecos[id]
 	var lugar := turno.onde_esta(id)
-	var sala := Poses.sala(lugar)
+	var sala := Lugares.sala(lugar)
 	b.visible = sala == _sala_atual()
 	if not b.visible:
 		return
@@ -308,7 +308,7 @@ func _animar_ed(delta: float) -> void:
 		return
 	var s: Sala = salas[&"corredor_e"]
 	b.global_position = s.to_global(Vector3(sin(_corre * 9.0) * 0.06, absf(sin(_corre * 13.0)) * 0.05, lerpf(-4.6, 2.6, minf(_corre / 2.9, 1.0))))
-	var p: Dictionary = (Poses.LUGARES["ed"][&"corredor_e"].pose as Dictionary).duplicate()
+	var p: Dictionary = (Poses.POSES["ed"][&"corredor_e"].pose as Dictionary).duplicate()
 	var f := sin(_corre * 13.0)
 	p["coxaE"] = Vector3(-30 * f - 12, 0, 0)
 	p["canelaE"] = Vector3(maxf(0.0, f) * 55 + 8, 0, 0)

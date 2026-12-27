@@ -45,7 +45,8 @@ No celular, use os botões e arraste para virar a cabeça. Funciona deitado ou e
 | --- | --- |
 | Dificuldade e recados de uma noite | `jogo/dados/noites/noite_N.tres` |
 | Nome, descrição e dica de um personagem | `jogo/dados/personagens/*.tres` |
-| Poses, posições e o bote do susto | `jogo/personagens/poses.gd` |
+| Posição de cada personagem no mapa | `jogo/dados/lugares.gd` |
+| Poses e o bote do susto | `jogo/personagens/poses.gd` |
 | Caminho e velocidade de cada um | `jogo/noite/noite.tscn`, nós dentro de `Turno` |
 | Duração da hora e gasto de energia | `jogo/noite/noite.tscn`, nó `Turno` |
 | Cores e fontes da interface | `jogo/ui/tema.tres` |
@@ -58,7 +59,7 @@ Os `.tres` e `.tscn` abrem no inspetor do Godot, sem precisar programar.
 ```
 jogo/             projeto do Godot
   nucleo/         salvamento, sons e troca de telas
-  dados/          fichas dos personagens e das noites
+  dados/          fichas dos personagens e das noites, e posições no mapa
   personagens/    modelos 3D, boneco articulado e poses
   ia/             comportamento: ia.gd (base), ia_rota.gd, ia_corredor.gd, ia_espreita.gd
   noite/          turno.gd (regras), noite.gd (imagem e som), susto.gd
