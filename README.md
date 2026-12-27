@@ -47,7 +47,7 @@ No começo de cada noite uma funcionária da Starlight Attractions telefona e de
 | Kiki | Girafa | Sai do playground e vem pelo corredor e porta da direita. |
 | Ed | Alce | Fica no depósito e corre pelo corredor direito se ninguém olhar a câmera 7. |
 | Robby | Cachorro | Começa na sala de jogos e vem pela esquerda. Só anda quando ninguém está olhando. |
-| (sem nome) Fica na oficina, câmera 5, e vai saindo do escuro em quatro estágios. Se ninguém olhar, ela pia na oficina, câmera 5. Se ninguém olhar, ela pia de um lado e ataca por aquela porta. Fechada, arranha e gasta energia. |
+| (sem nome) | Coruja | Fica na oficina, câmera 5, e vai saindo do escuro em quatro estágios. Se ninguém olhar, ela se arrasta de sala em sala até uma das portas. Enquanto se arrasta, a câmera dali fica sem sinal e só dá para ouvir; quando a imagem volta, ela está lá, parada. Com a porta fechada, arranha e gasta energia. |
 
 ## Mapa
 
@@ -83,6 +83,7 @@ No começo de cada noite uma funcionária da Starlight Attractions telefona e de
 | Filtro da imagem (cor, grão, sombras, curvatura) | `jogo/efeitos/pos.gdshader` |
 | Quanto cada câmera vira | `jogo/salas/*.tscn`, propriedade `vira` (graus para a esquerda e para a direita) |
 | Estágios da coruja | `ESTAGIOS` em `jogo/ia/ia_espreita.gd` |
+| Caminho da coruja e tempo sem sinal | `CAMINHOS`, `tempo_arrasto` e `parada` em `jogo/ia/ia_espreita.gd` |
 | Nitidez do 3D | `LINHAS_3D` em `jogo/nucleo/tela.gd` |
 
 Os `.tres` e `.tscn` abrem no inspetor do Godot, sem precisar programar.
@@ -111,6 +112,9 @@ arte/             desenho original, recortes e versões guardadas
 ```bash
 # joga 30 partidas de cada noite, sem imagem, e mostra a dificuldade
 godot --headless --path jogo --scene res://testes/simular.tscn -- 30
+
+# conta quantas vezes por noite cada um chega na porta: rode antes e depois de mexer em alguém
+godot --headless --path jogo --scene res://testes/equilibrio.tscn -- 60
 
 # confere se alguém atravessa porta ou grade fechada e se dois ocupam o mesmo corredor ou porta
 godot --headless --path jogo --scene res://testes/sobrepor.tscn

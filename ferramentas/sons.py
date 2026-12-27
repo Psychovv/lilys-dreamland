@@ -94,8 +94,23 @@ grava('ui_passar',filt(ru(.05),[500,2500],'band')*env(.05,.002,5),.25);grava('ui
 def pio(d,f,cai=.94):
     t=T(d);e=np.sin(np.pi*np.clip(t/d,0,1))**.55;fr=f*np.interp(t/d,[0,.12,.7,1],[.9,1,1,cai])*(1+.012*np.sin(2*np.pi*5.5*t));p=2*np.pi*np.cumsum(fr)/SR
     return (np.sin(p)+.28*np.sin(2*p+.4)+.12*np.sin(3*p)+filt(ru(d),[f*.8,f*3],'band')*.35)*e
-grava('pio',rev(mix((0,pio(.42,322)*.75),(.62,pio(.2,318)*.6),(.88,pio(.24,326)*.65),(1.3,pio(1.25,300,.72)),(1.5,servo(95,60,.9)*.16)),NAVE,1.1),.9)
-grava('asas',rev(mix(*[(i*.34,filt(ru(.34),[70,620],'band')*np.sin(np.pi*T(.34)/.34)**2*(1-i*.17)) for i in range(4)]),SALA,.5),.8)
+# corpo pesado puxado aos trancos: a garra raspa e prende no piso, a lataria treme, as penas varrem o chão e o corpo larga
+def puxada(d):
+    t=T(d);h=np.sin(np.pi*np.clip(t/d,0,1))**.7*np.interp(t/d,[0,.2,.8,1],[.5,1,.9,.2]);tr=np.zeros(len(t));q=0.
+    while q<d-.08: # prende e solta, cada vez num ritmo
+        i=int(q*SR);g=env(.09,.002,6)*R.uniform(.5,1);tr[i:i+len(g)]+=g[:len(tr)-i];q+=R.uniform(.026,.062)
+    corpo=filt(ru(d),[55,420],'band')*(.35+tr)*2.6;f=R.uniform(1500,1900)*(1+.10*np.sin(2*np.pi*1.3*t+R.uniform(0,6))+.05*tr);p=2*np.pi*np.cumsum(f)/SR
+    metal=(np.sin(p)+.7*np.sin(p*1.47)+.5*np.sin(p*2.13))*filt(tr,90)*.30+filt(ru(d),[1700,3600],'band')*tr*.55
+    return (corpo+metal+filt(ru(d),[3500,8500],'band')*(.3+.7*filt(np.abs(ru(d)),14))*.16)*h
+def garra():return mix(*[(i*.045+R.uniform(0,.012),(np.sin(2*np.pi*R.uniform(1900,2700)*T(.09))*.25+filt(ru(.09),[1500,6000],'band'))*env(.09,.0006,9)*R.uniform(.5,1)) for i in range(4)])
+def larga():return mix((0,sweep(86,32,.4)*env(.4,.002,5)*1.5),(0,filt(ru(.2),700)*env(.2,.001,6)),(.03,np.sin(2*np.pi*263*T(.5))*env(.5,.001,7)*.13),(.05,np.sin(2*np.pi*611*T(.4))*env(.4,.001,8)*.08))
+for i,(a,b) in enumerate(((1.15,1.0),(.9,1.3),(1.35,.8))):grava('arrasto_%d'%(i+1),rev(mix((0,garra()*.7),(.2,puxada(a)),(.2+a,larga()*.8),(.62+a,garra()*.8),(.8+a,puxada(b)),(.8+a+b,larga())),TUBO,.55),.92,1.3)
+# a voz dela: um pio gravado que emperra, cai de tom e volta ao contrário, puxando o ar
+def voz():
+    d=1.9;t=T(d);x=pio(d,205,.55);x=np.tanh(x*2.2)*(.6+.4*np.sin(2*np.pi*(23+30*t/d)*t));c=1.-.92*(R.random(int(d*22)+1)<.28).repeat(SR//22+1)[:len(t)];x=x*filt(c,60);a=(filt(ru(1.1),[350,1500],'band')*T(1.1)**2*np.minimum((1.1-T(1.1))/.02,1))*1.1
+    return mix((0,a),(1.05,x*.8),(1.05,filt(x,[900,2600],'band')*1.2),(2.55,pio(.5,150,.6)[::-1]*.5))
+grava('coruja_voz',rev(voz(),NAVE,.8),.85,1.3)
+d=4;t=T(d);c=(R.random(int(d*16)+1)<.3).repeat(SR//16+1)[:len(t)].astype(float);x=filt(sweep(60,60,d,'saw'),[100,1400],'band')*.5+filt(ru(d),[900,7000],'band')*(.16+.5*filt(c,80))+np.sin(2*np.pi*1040*t)*.035*(1-c);grava('sem_sinal',loop(x,.3),.5)
 g=grito(690,1.4,21);u=sweep(1500,2700,1.2,'saw')*np.sin(np.pi*T(1.2)/1.2)**.4*(.6+.4*np.sin(2*np.pi*31*T(1.2)));grava('susto_coruja',rev(mix((0,g),(.03,filt(u,[1200,6500],'band')*.7)),SALA,.22),.99,1.6,6)
 # ---- telefone do escritório: campainha de dois sinos e o gancho
 def sino(d):t=T(d);b=(np.sin(2*np.pi*20*t)>0);m=filt(np.diff(b.astype(float),prepend=0),[300,6000],'band');return sum(v*(np.sin(2*np.pi*f*t)+.4*np.sin(2*np.pi*f*2.71*t))*(.55+.45*(b if i%2 else ~b)) for i,(f,v) in enumerate(((1180,1),(1470,.9),(2230,.35),(2790,.3))))*np.minimum(t/.01,1)+m*2

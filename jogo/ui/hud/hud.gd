@@ -108,6 +108,7 @@ func _arrumar() -> void:
 			_por(recado, Vector2(t.x / 2 - 330, t.y - m - 66 - 112), Vector2(660, 96))
 		_por($Raiz/Pausar, Vector2(esq, topo + 78), Vector2(56, 48))
 		_por($Raiz/Desligar, Vector2(esq + 68, topo + 78), Vector2(210, 48))
+	_por($Raiz/SemSinal, Vector2(0, t.y * (0.24 if Tela.em_pe else 0.32)), Vector2(t.x, 60))
 	_por(nome_sala, mapa.position - Vector2(0, 54), Vector2(mapa.size.x, 48))
 
 
@@ -212,6 +213,11 @@ func _desenhar_uso() -> void:
 	for i in 5:
 		var c := Color(0.35, 0.8, 0.35) if i < 2 else (Color(0.95, 0.75, 0.2) if i < 3 else Color(0.93, 0.22, 0.2))
 		uso.draw_rect(Rect2(58 + i * 19, 3, 14, 23), c if i < turno.uso() else Color(1, 1, 1, 0.13))
+
+
+## Aviso no lugar da imagem quando a câmera cai.
+func sem_sinal(caiu: bool) -> void:
+	$Raiz/SemSinal.visible = caiu and not _apagado and fmod(Time.get_ticks_msec() / 1000.0, 0.9) < 0.6
 
 
 func mostrar_vira(v: float) -> void:

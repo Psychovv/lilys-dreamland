@@ -9,6 +9,7 @@ shader_type canvas_item;
 //   monitor    linhas, faixa rolando, chiado (só com `camera`)
 uniform sampler2D tela : hint_screen_texture, repeat_disable, filter_linear_mipmap;
 uniform float camera = 0.0;    // 1 quando está no monitor
+uniform float falha = 0.0; // 1: a câmera ficou sem sinal
 uniform float chiado = 0.0;    // 0 a 1
 uniform float escuro = 0.0;    // 0 a 1
 uniform float vermelho = 0.0;
@@ -33,6 +34,10 @@ void fragment() {
 	float linha = floor(uv.y * 40.0);
 	float pulo = step(0.985, r(vec2(linha, t))) * (0.25 * chiado + 0.008 * camera);
 	uv.x += pulo * (r(vec2(t, linha)) - 0.5);
+
+	// caindo, a imagem rasga em faixas e escorrega antes de sumir
+	uv.x += falha * (r(vec2(floor(uv.y * 14.0), t)) - 0.5) * 0.5;
+	uv.y = mix(uv.y, fract(uv.y + falha * 0.7), step(0.02, falha));
 
 	float k = desvio * (1.0 + camera * 1.2 + chiado * 9.0 + vermelho * 5.0) * 3.0;
 	vec3 c = textureLod(tela, uv, 0.0).rgb;
@@ -67,6 +72,11 @@ void fragment() {
 	float risco = r(vec2(floor(FRAGCOORD.x / 5.0), floor(FRAGCOORD.y / 1.6)) + t * 5.0); // chiado deitado, de fita
 	c += (risco - 0.5) * camera * 0.045 * (0.6 + 0.8 * r(vec2(t, 3.0)));
 	c = mix(c, vec3(r(floor(FRAGCOORD.xy / vec2(3.5, 2.0)) + t * 5.0)) * 0.6, clamp(chiado, 0.0, 1.0));
+	// sem sinal: tela morta, com chuvisco fraco, umas linhas claras e uma barra subindo
+	float fita = r(vec2(floor(FRAGCOORD.x / 9.0), floor(FRAGCOORD.y / 2.0)) + t * 7.0);
+	float morta = 0.020 + 0.10 * fita * fita * fita + 0.16 * step(0.988, r(vec2(floor(uv.y * 90.0), t))) * fita;
+	morta += 0.05 * smoothstep(0.16, 0.0, abs(fract(SCREEN_UV.y + TIME * 0.35) - 0.5));
+	c = mix(c, vec3(0.86, 0.95, 1.0) * morta, smoothstep(0.35, 1.0, falha));
 	c += n * grao;
 	c = mix(c, c * vec3(1.35, 0.35, 0.35), vermelho);
 	c *= 1.0 - smoothstep(0.16, 0.92, length(d * vec2(1.0, 0.92)) * 1.28) * vinheta;

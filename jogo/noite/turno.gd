@@ -8,7 +8,8 @@ signal energia_acabou
 signal alguem_moveu(id: String, de: StringName, para: StringName)
 signal ed_correu
 signal ed_bateu
-signal coruja_piou(lado: String)
+signal coruja_saiu(lado: String)
+signal coruja_arrastou(lugar: StringName)
 signal coruja_arranhou(lado: String)
 signal atacado(id: String)
 signal venceu
@@ -54,7 +55,8 @@ func comecar(n: int) -> void:
 				ia.correu.connect(func(_i: IA) -> void: ed_correu.emit())
 				ia.bateu.connect(_ao_bater)
 			elif ia is IAEspreita:
-				ia.piou.connect(func(_i: IA, lado: String) -> void: coruja_piou.emit(lado))
+				ia.saiu.connect(func(_i: IA, lado: String) -> void: coruja_saiu.emit(lado))
+				ia.arrastou.connect(func(_i: IA, lugar: StringName) -> void: coruja_arrastou.emit(lugar))
 				ia.arranhou.connect(_ao_arranhar)
 	ativo = true
 
@@ -107,6 +109,11 @@ func uso() -> int:
 ## O jogador está vendo este lugar pela câmera?
 func sendo_visto(lugar: StringName) -> bool:
 	return monitor and sala_de(lugar) == sala
+
+
+## A câmera desta sala está sem sinal? Só a imagem some: quem é segurado pela câmera continua segurado.
+func sem_sinal(s: StringName) -> bool:
+	return ias.any(func(i: IA) -> bool: return i is IAEspreita and i.atrapalha(s))
 
 
 ## Junta os estágios de uma mesma sala (duto e duto2, por exemplo).

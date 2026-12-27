@@ -265,8 +265,24 @@ func coruja() -> void:
 		await esperar(0.6)
 		await foto("cam_oficina%d" % i)
 	n._monitor()
+	n._monitor()
+	ia.lado = "E"
+	for i in 3: # a câmera cai enquanto ela se arrasta e volta com ela lá
+		ia.indice = i
+		n._trocar_sala(IAEspreita.CAMINHOS.E[i])
+		for sem: float in [1.0, 0.0]:
+			ia.arrasto = sem
+			n._mostrar()
+			await esperar(0.08 if sem else 1.2)
+			if sem:
+				await foto("cam_%s_caindo" % n.turno.sala)
+				while not n.hud.get_node("Raiz/SemSinal").visible: # o aviso pisca
+					await get_tree().process_frame
+			await foto("cam_%s_%s" % [n.turno.sala, "sem_sinal" if sem else "volta"])
+	n._monitor()
 	for l: String in ["E", "D"]:
 		ia.lado = l
+		ia.indice = IAEspreita.CAMINHOS[l].size() - 1
 		n._mostrar()
 		n._luz(l)
 		n._alvo_giro = -0.9 if l == "E" else 0.9
