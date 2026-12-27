@@ -7,8 +7,8 @@
 [resource]
 script = ExtResource("1")
 id = "cao"
-nome = "Cachorro"
-descricao = "Fica imóvel enquanto você olha para ele na câmera. É só desviar o olho que ele anda."
-dica = "Ele só anda quando ninguém está vendo. Costuma chegar pela direita."
+nome = "Robby"
+descricao = "Mora na sala de jogos. Fica imóvel enquanto você olha para ele na câmera. É só desviar o olho que ele anda."
+dica = "Ele só anda quando ninguém está vendo. Costuma chegar pela esquerda."
 cena = ExtResource("2")
 som_susto = ExtResource("3")

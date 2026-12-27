@@ -3,13 +3,13 @@
 importer="scene"
 importer_version=1
 type="PackedScene"
-uid="uid://2rnqfp8jhecm"
-path="res://.godot/imported/deposito.glb-b906fcf47d5abb705d5bc8033a95a4b7.scn"
+uid="uid://rwcv57o01j5"
+path="res://.godot/imported/playground.glb-852fe216fc892e8f0301865eca0f828a.scn"
 
 [deps]
 
-source_file="res://salas/modelos/deposito.glb"
-dest_files=["res://.godot/imported/deposito.glb-b906fcf47d5abb705d5bc8033a95a4b7.scn"]
+source_file="res://salas/modelos/playground.glb"
+dest_files=["res://.godot/imported/playground.glb-852fe216fc892e8f0301865eca0f828a.scn"]
 
 [params]
 

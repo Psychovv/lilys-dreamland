@@ -8,7 +8,7 @@
 script = ExtResource("1")
 id = "kiki"
 nome = "Kiki"
-descricao = "Vem pelo corredor direito e entorta o pescoço para espiar dentro da sala."
+descricao = "Sai do playground, vem pelo corredor direito e entorta o pescoço para espiar dentro da sala."
 dica = "Ela vem pela direita. Confira a câmera 4 e a luz."
 cena = ExtResource("2")
 som_susto = ExtResource("3")

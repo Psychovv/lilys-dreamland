@@ -186,54 +186,62 @@ func noite() -> void:
 	n._porta("V")
 	_por(n, "kiki", 1)
 	_por(n, "cao", 3)
-	await esperar(0.5)
-	await foto("porta_d2")
+	n._porta("E")
+	n._luz("E")
+	n._alvo_giro = -0.9
 	_por(n, "lola", 0)
+	await esperar(0.5)
+	await foto("porta_e2")
+	await cameras(n)
+
+
+## As dez câmeras, com cada um em casa e depois no meio do caminho.
+func cameras(n: Noite = null) -> void:
+	if n == null:
+		n = await _noite()
+	for id: String in ["lola", "kiki", "lily", "cao"]:
+		_por(n, id, 0)
+	if not n.turno.monitor:
+		n._monitor()
+	var ed: IACorredor = n.turno.get_node("Ed")
+	var coruja_ia: IAEspreita = n.turno.get_node("Coruja")
+	for etapa in 3:
+		for id: String in ["lola", "kiki", "lily", "cao"]:
+			_por(n, id, etapa)
+		if etapa == 2:
+			_por(n, "lily", 3)
+		for s: StringName in [[&"palco", &"salao", &"playground", &"sala_jogos", &"estoque", &"oficina", &"cozinha"], [&"salao", &"playground", &"estoque", &"oficina"], [&"corredor_e", &"corredor_d", &"duto"]][etapa]:
+			n._trocar_sala(s)
+			if etapa == 1: # a câmera acalma os dois
+				ed.raiva = 99.0
+				coruja_ia.curiosidade = 90.0
+			n._mostrar()
+			await esperar(1.2)
+			await foto("cam%d_%s" % [etapa, s])
+	n.turno.get_node("Lola").desviado = true
+	n._trocar_sala(&"cozinha")
+	n._mostrar()
+	await esperar(1.2)
+	await foto("cam3_cozinha")
 	_por(n, "kiki", 0)
-	_por(n, "lily", 0)
-	_por(n, "cao", 0)
-	n._monitor()
-	await esperar(1.2)
-	await foto("cam1")
-	for i: String in ["lola", "kiki", "lily", "cao"]:
-		_por(n, i, 1)
-	n._trocar_sala(&"salao")
-	await esperar(1.2)
-	await foto("cam2")
-	_por(n, "lola", 2)
-	_por(n, "kiki", 2)
-	_por(n, "cao", 2)
-	_por(n, "lily", 3)
-	for s: StringName in [&"corredor_e", &"corredor_d", &"oficina", &"duto"]:
-		n._trocar_sala(s)
-		await esperar(1.2)
-		await foto("cam_" + s)
-	for ia in n.turno.ias:
-		if ia is IACorredor:
-			ia.raiva = 70.0
-	n._trocar_sala(&"oficina")
-	await esperar(1.2)
-	await foto("cam_oficina2")
-	for ia in n.turno.ias:
-		if ia is IACorredor:
-			ia.corrida = 4.0
-	n._trocar_sala(&"corredor_e")
+	ed.corrida = 4.0
+	n._trocar_sala(&"corredor_d")
 	await esperar(1.5)
-	await foto("cam_ed_corre")
+	await foto("cam3_ed_corre")
 
 
-## Só a coruja: ficha, câmera nova, portas, menu e susto.
+## Só a coruja: ficha, câmera, portas, menu e susto.
 func coruja() -> void:
 	var n := await _noite()
 	var ia: IAEspreita = n.turno.get_node("Coruja")
 	n._monitor()
-	n._trocar_sala(&"deposito")
+	n._trocar_sala(&"oficina")
 	await esperar(1.2)
-	await foto("cam_deposito")
+	await foto("cam_oficina")
 	ia.curiosidade = 70.0
 	n._mostrar()
 	await esperar(0.6)
-	await foto("cam_deposito2")
+	await foto("cam_oficina2")
 	n._monitor()
 	for l: String in ["E", "D"]:
 		ia.lado = l

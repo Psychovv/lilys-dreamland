@@ -11,4 +11,4 @@ ed = 4.0
 cao = 3.0
 coruja = 3.5
 folga = 3.0
-recados = PackedStringArray("Repare no cachorro. Ele nunca se mexe quando você olha.", "Isso não quer dizer que ele esteja parado.")
+recados = PackedStringArray("Repare no Robby. Ele nunca se mexe quando você olha.", "Isso não quer dizer que ele esteja parado.")

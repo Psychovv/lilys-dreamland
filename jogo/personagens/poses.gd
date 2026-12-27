@@ -94,10 +94,16 @@ const POSES := {
 }
 
 
+## Pose de um lugar: a própria, a emprestada em Lugares ("como") ou em pé com os braços soltos.
+static func de(id: String, lugar: StringName) -> Dictionary:
+	var p: Dictionary = POSES[id]
+	return p.get(lugar, p.get(Lugares.como(id, lugar), {"pose": SOLTO}))
+
+
 ## Coloca o boneco no lugar, na pose certa. `camera` é usada por quem encara o jogador.
 static func colocar(b: Animatronico, id: String, lugar: StringName, no_sala: Node3D, camera: Vector3) -> void:
 	Lugares.por(b, id, lugar, no_sala, camera)
-	var d: Dictionary = (POSES[id] as Dictionary).get(lugar, {"pose": SOLTO})
+	var d := de(id, lugar)
 	# pernas dobradas: desce o corpo para o pé encostar no chão, sem levar a sombra junto
 	var baixa := float(d.get("baixa", 0.0))
 	b.global_position.y -= baixa

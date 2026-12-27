@@ -5,7 +5,8 @@ extends Node3D
 const CENAS_SALAS := {
 	&"escritorio": "res://salas/escritorio.tscn", &"palco": "res://salas/palco.tscn", &"salao": "res://salas/salao.tscn",
 	&"corredor_e": "res://salas/corredor_e.tscn", &"corredor_d": "res://salas/corredor_d.tscn",
-	&"oficina": "res://salas/oficina.tscn", &"duto": "res://salas/duto.tscn", &"deposito": "res://salas/deposito.tscn"}
+	&"oficina": "res://salas/oficina.tscn", &"duto": "res://salas/duto.tscn", &"estoque": "res://salas/estoque.tscn",
+	&"sala_jogos": "res://salas/sala_jogos.tscn", &"playground": "res://salas/playground.tscn", &"cozinha": "res://salas/cozinha.tscn"}
 const LADO := {&"porta_e": -1.0, &"corredor_e": -1.0, &"porta_d": 1.0, &"corredor_d": 1.0}
 const CAMADA_PORTA := 2 ## camada de luz só dos corredores do escritório
 
@@ -52,7 +53,7 @@ func _ready() -> void:
 	turno.hora_mudou.connect(_ao_mudar_hora)
 	turno.energia_acabou.connect(_ao_acabar_energia)
 	turno.alguem_moveu.connect(_ao_mover)
-	turno.ed_correu.connect(func() -> void: Som.tocar("corrida", -1, 2))
+	turno.ed_correu.connect(func() -> void: Som.tocar("corrida", _lado_do_ed(), 2))
 	turno.ed_bateu.connect(_ao_bater)
 	turno.coruja_piou.connect(_ao_piar)
 	turno.coruja_arranhou.connect(_ao_arranhar)
@@ -137,7 +138,7 @@ func _por_boneco(id: String) -> void:
 	var na_porta := lugar in [&"porta_e", &"porta_d"]
 	for m: MeshInstance3D in b.find_children("*", "MeshInstance3D", true, false):
 		m.layers = CAMADA_PORTA if na_porta else 1
-	b.tiques = 0.0 if id == "cao" else (0.6 if na_porta else 1.0) # o cachorro nunca se mexe à vista
+	b.tiques = 0.0 if id == "cao" else (0.6 if na_porta else 1.0) # o Robby nunca se mexe à vista
 
 
 func _ajustar_lente() -> void:
@@ -288,7 +289,7 @@ func _ao_mover(id: String, de: StringName, para: StringName) -> void:
 		Som.tocar("passos_perto" if perto else "passos_longe", LADO.get(para, 0.0), -4 if perto else -10)
 	elif de in [&"porta_e", &"porta_d"]:
 		Som.tocar("passos_perto", LADO[de], -7)
-	if para == &"corredor_e" and id == "ed":
+	if id == "ed" and para in [&"corredor_e", &"corredor_d"]:
 		_corre = 0.0
 	if de in [&"porta_e", &"porta_d"] and turno.luz != "" and not Estado.menos_flashes:
 		# a luz falha no momento em que ele some
@@ -300,15 +301,16 @@ func _ao_mover(id: String, de: StringName, para: StringName) -> void:
 
 ## O Ed atravessa o corredor correndo de verdade.
 func _animar_ed(delta: float) -> void:
-	if turno.onde_esta("ed") != &"corredor_e":
+	var lugar := turno.onde_esta("ed")
+	if lugar not in [&"corredor_e", &"corredor_d"]:
 		return
 	_corre += delta
 	var b: Animatronico = bonecos["ed"]
 	if not b.visible:
 		return
-	var s: Sala = salas[&"corredor_e"]
+	var s: Sala = salas[lugar]
 	b.global_position = s.to_global(Vector3(sin(_corre * 9.0) * 0.06, absf(sin(_corre * 13.0)) * 0.05, lerpf(-4.6, 2.6, minf(_corre / 2.9, 1.0))))
-	var p: Dictionary = (Poses.POSES["ed"][&"corredor_e"].pose as Dictionary).duplicate()
+	var p: Dictionary = (Poses.de("ed", lugar).pose as Dictionary).duplicate()
 	var f := sin(_corre * 13.0)
 	p["coxaE"] = Vector3(-30 * f - 12, 0, 0)
 	p["canelaE"] = Vector3(maxf(0.0, f) * 55 + 8, 0, 0)
@@ -330,8 +332,12 @@ func _animar_presenca(delta: float) -> void:
 			Som.tocar("presenca", LADO[l], -9, randf_range(0.9, 1.1))
 
 
+func _lado_do_ed() -> float:
+	return -1.0 if (turno.get_node("Ed") as IACorredor).lado == "E" else 1.0
+
+
 func _ao_bater() -> void:
-	Som.tocar("batida", -1, 3)
+	Som.tocar("batida", _lado_do_ed(), 3)
 	_treme = 1.0
 	hud.legenda("O Ed bateu na porta e levou 4% da energia.", 3.0)
 	hud.atualizar()

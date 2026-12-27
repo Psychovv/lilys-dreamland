@@ -72,9 +72,11 @@ func _percorrer() -> void:
 	await _tocar(h.barra)
 	_conferir(n.turno.monitor and n.turno.luz == "", "abre as câmeras e apaga a luz")
 	for id: StringName in Mapa.SALAS:
-		var r: Rect2 = Mapa.SALAS[id][2]
-		await _ponto(h.mapa.get_global_rect().position + r.get_center() * h.mapa.size)
+		await _ponto(h.mapa.get_global_rect().position + h.mapa._ret_botao(id).get_center())
 		_conferir(n.turno.sala == id and n.salas[id].visible, "câmera " + id)
+	for id: StringName in Mapa.SALAS: # tocar no nome da sala também serve
+		await _ponto(h.mapa.get_global_rect().position + Mapa.NOMES[id] * h.mapa.size)
+		_conferir(n.turno.sala == id, "nome " + id)
 	await _tocar(h.barra)
 	_conferir(not n.turno.monitor, "fecha as câmeras")
 	await _tocar(h.get_node("Raiz/Pausar"))

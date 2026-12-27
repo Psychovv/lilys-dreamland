@@ -78,7 +78,7 @@ func _arrumar() -> void:
 		_por(botoes.lD, Vector2(m + (b.x + 12) * 2, y), b)
 		_por(botoes.pD, Vector2(m + (b.x + 12) * 3, y), b)
 		_por(grade, Vector2(t.x / 2 - 90, y - 12 - 116), Vector2(180, 116))
-		_por(mapa, Vector2(m + 10, t.y - m - 92 - 30 - (t.x - 2 * m) * 0.66), Vector2(t.x - 2 * m - 20, (t.x - 2 * m) * 0.66))
+		_por(mapa, Vector2(m + 10, t.y - m - 92 - 30 - (t.x - 2 * m) * Mapa.PROPORCAO), Vector2(t.x - 2 * m - 20, (t.x - 2 * m) * Mapa.PROPORCAO))
 		_por(recado, Vector2(m, topo + 130), Vector2(t.x - 2 * m, 120))
 		_por($Raiz/Pausar, Vector2(t.x / 2 - 32, topo + 38), Vector2(64, 56))
 	else:
@@ -89,8 +89,8 @@ func _arrumar() -> void:
 		_por(botoes.pD, Vector2(t.x - esq - b.x, y), b)
 		_por(botoes.lD, Vector2(t.x - esq - b.x, y + b.y + 12), b)
 		_por(grade, Vector2(t.x / 2 - 260 - 16 - 128, t.y - m - 96), Vector2(128, 96))
-		var l := minf(430.0, t.x * 0.40)
-		_por(mapa, Vector2(t.x - esq - l, t.y - m - l * 0.70), Vector2(l, l * 0.70))
+		var l := minf(440.0, t.x * 0.40)
+		_por(mapa, Vector2(t.x - esq - l, t.y - m - l * Mapa.PROPORCAO), Vector2(l, l * Mapa.PROPORCAO))
 		if mapa.visible:
 			# com o monitor aberto, a barra e os recados saem de baixo do mapa
 			_por(barra, Vector2(esq, t.y - m - 66), Vector2(t.x - 2 * esq - l - 24, 66))
@@ -123,7 +123,7 @@ func atualizar() -> void:
 		_arrumar()
 	mapa.atual = turno.sala
 	nome_sala.visible = no_monitor
-	nome_sala.text = "CAM %d  %s" % [Mapa.SALAS[turno.sala][0], {&"corredor_e": "Corredor esquerdo", &"corredor_d": "Corredor direito"}.get(turno.sala, Mapa.SALAS[turno.sala][1])]
+	nome_sala.text = "CAM %d  %s" % [Mapa.SALAS[turno.sala][0], Mapa.SALAS[turno.sala][1]]
 	barra.aberto = no_monitor
 	hora.text = "%dh" % turno.hora
 	uso.queue_redraw()

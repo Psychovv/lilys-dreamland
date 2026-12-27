@@ -102,7 +102,7 @@ cor = Color(1, 0.93, 0.72, 1)
 [node name="Grade" type="TextureButton" parent="Raiz"]
 layout_mode = 0
 script = ExtResource("3")
-texto = "Duto"
+texto = "Grade"
 tecla = "W"
 cor = Color(0.95, 0.18, 0.16, 1)
 

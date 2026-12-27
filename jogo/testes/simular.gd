@@ -2,7 +2,7 @@ extends Node
 ## Joga noites inteiras só com as regras (sem imagem) para medir a dificuldade.
 ##   godot --headless --scene res://testes/simular.tscn -- [partidas]
 ## "atento" usa só o que um jogador percebe; "ignora_coruja" faz tudo menos
-## abrir a câmera 7. "parado" não faz nada.
+## abrir a câmera 5. "parado" não faz nada.
 
 const PASSO := 0.05
 
@@ -32,7 +32,7 @@ func _ready() -> void:
 
 
 ## Sozinha na noite, sem ninguém olhar: ela sai, pia de um lado e vai para aquela porta.
-## Com a porta fechada volta para o depósito; com a porta aberta, ataca.
+## Com a porta fechada volta para a oficina; com a porta aberta, ataca.
 func _conferir_coruja() -> bool:
 	var certo := true
 	for fechada: bool in [true, false]:
@@ -48,7 +48,7 @@ func _conferir_coruja() -> bool:
 				t.portas[l] = true)
 		t.alguem_moveu.connect(func(_id: String, de: StringName, para: StringName) -> void:
 			visto.porta = visto.porta or para == IAEspreita.PORTAS.get(visto.lado)
-			visto.voltou = visto.voltou or (de in IAEspreita.PORTAS.values() and para == &"deposito"))
+			visto.voltou = visto.voltou or (de in IAEspreita.PORTAS.values() and para == &"oficina"))
 		t.atacado.connect(func(_id: String) -> void: visto.atacou = true)
 		t.comecar(3)
 		while t.ativo and not visto.voltou:
@@ -89,17 +89,17 @@ func _jogar(n: int, modo: String) -> Dictionary:
 	return r
 
 
-func _agir(t: Turno, fase: int, olha_deposito: bool) -> void:
+func _agir(t: Turno, fase: int, olha_oficina: bool) -> void:
 	var ed: IACorredor = t.get_node("Ed")
 	if ed.corrida > 0.0: # dá para ouvir a corrida
 		t.abrir_monitor(false)
-		t.portas["E"] = true
+		t.portas[ed.lado] = true
 		return
 	var coruja: IAEspreita = t.get_node("Coruja")
 	if coruja.lado != "": # dá para ouvir o pio e de que lado veio
 		t.portas[coruja.lado] = true
-	if t.monitor and fase == 1 and olha_deposito:
-		t.sala = &"deposito"
+	if t.monitor and fase == 1 and olha_oficina:
+		t.sala = &"oficina"
 	if t.monitor and fase >= 3:
 		t.abrir_monitor(false)
 	if t.monitor:
@@ -107,7 +107,7 @@ func _agir(t: Turno, fase: int, olha_deposito: bool) -> void:
 	t.portas["V"] = t.quem_esta(&"grade") != "" # aparece na frente do jogador
 	match fase:
 		0:
-			t.sala = &"oficina"
+			t.sala = &"estoque"
 			t.abrir_monitor(true)
 		4, 7:
 			t.luz = "E"

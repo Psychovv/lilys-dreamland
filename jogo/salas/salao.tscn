@@ -11,28 +11,56 @@ luz_base = ExtResource("3")
 [node name="Modelo" parent="." instance=ExtResource("2")]
 
 [node name="Camera" type="Camera3D" parent="."]
-transform = Transform3D(0.78261, 0.18622, -0.59401, -0.033716, 0.96549, 0.25826, 0.6216, -0.18209, 0.76188, -3.9, 2.75, 4.3)
-fov = 45.9
+transform = Transform3D(0.74219, 0.18168, -0.6451, -0.033926, 0.9715, 0.23458, 0.66933, -0.15222, 0.7272, -4.2, 2.8, 4.5)
+fov = 47.4
 near = 0.03
 far = 60.0
 
 [node name="Luzes" type="Node3D" parent="."]
 
 [node name="Luz0" type="OmniLight3D" parent="Luzes"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 3.1, 1.6, -5.8)
+light_color = Color(0.882, 0.353, 0.922, 1)
+light_energy = 1.3
+light_specular = 0.6
+omni_range = 9.0
+
+[node name="Luz1" type="OmniLight3D" parent="Luzes"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 7.8, 2, -3.5)
+light_color = Color(1.000, 0.784, 0.549, 1)
+light_energy = 0.35
+light_specular = 0.6
+omni_range = 9.0
+
+[node name="Luz2" type="OmniLight3D" parent="Luzes"]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -1.4, 2.26, -1)
 light_color = Color(1.000, 0.808, 0.549, 1)
 light_energy = 4.25
 light_specular = 0.6
 omni_range = 9.0
 
-[node name="Luz1" type="OmniLight3D" parent="Luzes"]
+[node name="Luz3" type="OmniLight3D" parent="Luzes"]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 2.4, 2.26, -3.2)
 light_color = Color(1.000, 0.706, 0.471, 1)
 light_energy = 2.25
 light_specular = 0.6
 omni_range = 9.0
 
-[node name="Luz2" type="OmniLight3D" parent="Luzes"]
+[node name="Luz4" type="OmniLight3D" parent="Luzes"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 5.1, 2.26, 0.6)
+light_color = Color(1.000, 0.769, 0.510, 1)
+light_energy = 3.5
+light_specular = 0.6
+omni_range = 9.0
+
+[node name="Luz5" type="OmniLight3D" parent="Luzes"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 3.4, 2.9, -3.9)
+light_color = Color(1.000, 0.745, 0.549, 1)
+light_energy = 1
+light_specular = 0.6
+omni_range = 9.0
+
+[node name="Luz6" type="OmniLight3D" parent="Luzes"]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -4, 3, 4.6)
 light_color = Color(0.471, 0.510, 0.902, 1)
 light_energy = 1.38

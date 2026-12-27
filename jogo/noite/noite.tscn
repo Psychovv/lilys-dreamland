@@ -25,11 +25,12 @@ script = ExtResource("3")
 id = "lola"
 caminho = Array[StringName]([&"palco", &"salao", &"corredor_e", &"porta_e"])
 passo = 4.6
+desvio = &"cozinha"
 
 [node name="Kiki" type="Node" parent="Turno"]
 script = ExtResource("3")
 id = "kiki"
-caminho = Array[StringName]([&"palco", &"salao", &"corredor_d", &"porta_d"])
+caminho = Array[StringName]([&"playground", &"playground2", &"corredor_d", &"porta_d"])
 passo = 4.9
 
 [node name="Lily" type="Node" parent="Turno"]
@@ -38,10 +39,10 @@ id = "lily"
 caminho = Array[StringName]([&"palco", &"salao", &"duto", &"duto2", &"grade"])
 passo = 5.2
 
-[node name="Cachorro" type="Node" parent="Turno"]
+[node name="Robby" type="Node" parent="Turno"]
 script = ExtResource("3")
 id = "cao"
-caminho = Array[StringName]([&"palco", &"salao", &"corredor_d", &"porta_d"])
+caminho = Array[StringName]([&"sala_jogos", &"salao", &"corredor_e", &"porta_e"])
 passo = 3.6
 timido = true
 pressa = 1.6

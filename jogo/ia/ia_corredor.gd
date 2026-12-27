@@ -1,11 +1,15 @@
 class_name IACorredor
 extends IA
-## O Ed: fica na oficina acumulando raiva enquanto ninguém olha. Quando enche, corre
-## pelo corredor esquerdo e bate na porta (ou entra).
+## O Ed: fica no estoque acumulando raiva enquanto ninguém olha. Quando enche, corre
+## pelo corredor e bate na porta (ou entra).
 
 signal correu(ia: IA)
 signal bateu(ia: IA)
 
+## Sala onde ele espera. Com raiva, passa para o segundo estágio dela (o nome com 2 no fim).
+@export var casa: StringName = &"estoque"
+## Lado por onde ele corre: "E" ou "D".
+@export_enum("E", "D") var lado := "D"
 ## Segundos entre começar a correr e chegar na porta.
 @export var tempo_corrida := 4.2
 ## Energia perdida quando ele bate na porta fechada.
@@ -19,10 +23,14 @@ var corrida := 0.0
 
 func local() -> StringName:
 	if corrida > 1.1:
-		return &"corredor_e"
+		return StringName("corredor_" + lado.to_lower())
 	if corrida > 0.0:
-		return &"porta_e"
-	return &"oficina2" if raiva > 50.0 else &"oficina"
+		return porta()
+	return StringName(casa + "2") if raiva > 50.0 else casa
+
+
+func porta() -> StringName:
+	return StringName("porta_" + lado.to_lower())
 
 
 func nivel() -> float:
@@ -35,14 +43,14 @@ func tique(delta: float) -> void:
 		corrida -= delta
 		if corrida <= 0.0:
 			corrida = 0.0
-			if turno.fechado("E"):
+			if turno.fechado(lado):
 				raiva = 0.0
 				bateu.emit(self)
 			else:
 				atacou.emit(self)
 				return
 	else:
-		var visto := turno.sendo_visto(&"oficina")
+		var visto := turno.sendo_visto(casa)
 		raiva = clampf(raiva + (-calma if visto else nivel() * 0.55) * delta, 0.0, 100.0)
 		if raiva >= 100.0:
 			corrida = tempo_corrida

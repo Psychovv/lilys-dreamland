@@ -2,16 +2,16 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://dydcfram4lwm3"
-path="res://.godot/imported/deposito_luz.png-8c1f918a08c501447cdbcf6a8b822e7e.ctex"
+uid="uid://toesy5ag3hjm"
+path="res://.godot/imported/letreiro_jogos.png-a3805452c1f5c5a823f0929a8b5b7e98.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://salas/modelos/deposito_luz.png"
-dest_files=["res://.godot/imported/deposito_luz.png-8c1f918a08c501447cdbcf6a8b822e7e.ctex"]
+source_file="res://salas/texturas/letreiro_jogos.png"
+dest_files=["res://.godot/imported/letreiro_jogos.png-a3805452c1f5c5a823f0929a8b5b7e98.ctex"]
 
 [params]
 
@@ -23,7 +23,7 @@ compress/rdo_quality_loss=0.0
 compress/hdr_compression=1
 compress/normal_map=0
 compress/channel_pack=0
-mipmaps/generate=false
+mipmaps/generate=true
 mipmaps/limit=-1
 roughness/mode=0
 roughness/src_normal=""

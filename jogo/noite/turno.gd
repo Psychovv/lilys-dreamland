@@ -114,7 +114,8 @@ static func sala_de(lugar: StringName) -> StringName:
 	match lugar:
 		&"duto2": return &"duto"
 		&"oficina2": return &"oficina"
-		&"deposito2": return &"deposito"
+		&"estoque2": return &"estoque"
+		&"playground2": return &"playground"
 	return lugar
 
 
@@ -122,7 +123,7 @@ func ocupado(lugar: StringName) -> bool:
 	for ia in ias:
 		if ia.local() == lugar:
 			return true
-	return lugar == &"porta_e" and ias.any(func(i: IA) -> bool: return i is IACorredor and i.corrida > 0.0)
+	return ias.any(func(i: IA) -> bool: return i is IACorredor and i.corrida > 0.0 and i.porta() == lugar)
 
 
 func quem_esta(lugar: StringName) -> String:

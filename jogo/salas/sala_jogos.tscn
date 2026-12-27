@@ -1,0 +1,49 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://salas/sala.gd" id="1"]
+[ext_resource type="PackedScene" path="res://salas/modelos/sala_jogos.glb" id="2"]
+[ext_resource type="Texture2D" path="res://salas/modelos/sala_jogos_luz.png" id="3"]
+
+[node name="SalaJogos" type="Node3D"]
+script = ExtResource("1")
+luz_base = ExtResource("3")
+
+[node name="Modelo" parent="." instance=ExtResource("2")]
+
+[node name="Camera" type="Camera3D" parent="."]
+transform = Transform3D(0.24029, 0.2377, -0.94115, 0.016903, 0.96838, 0.2489, 0.97055, -0.075716, 0.22868, -4.45, 2.65, 1.35)
+fov = 44.5
+near = 0.03
+far = 60.0
+
+[node name="Luzes" type="Node3D" parent="."]
+
+[node name="Luz0" type="OmniLight3D" parent="Luzes"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 2.8, -1.5)
+light_color = Color(0.941, 0.314, 0.804, 1)
+light_energy = 0.55
+light_specular = 0.6
+omni_range = 9.0
+
+[node name="Luz1" type="OmniLight3D" parent="Luzes"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 2.8, 1.5)
+light_color = Color(0.314, 0.706, 1.000, 1)
+light_energy = 0.55
+light_specular = 0.6
+omni_range = 9.0
+
+[node name="Luz2" type="SpotLight3D" parent="Luzes"]
+transform = Transform3D(0.64018, 0.54286, -0.54357, 0, 0.70757, 0.70664, 0.76822, -0.45238, 0.45298, 0.2, 2.95, 0.9)
+light_color = Color(1.000, 0.839, 0.667, 1)
+light_energy = 5.23
+light_specular = 0.6
+shadow_enabled = true
+spot_range = 9.0
+spot_angle = 35.0
+
+[node name="Luz3" type="OmniLight3D" parent="Luzes"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -4, 2.4, 0.9)
+light_color = Color(0.510, 0.549, 0.941, 1)
+light_energy = 0.6
+light_specular = 0.6
+omni_range = 9.0

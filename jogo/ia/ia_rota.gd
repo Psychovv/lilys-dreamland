@@ -1,32 +1,40 @@
 class_name IARota
 extends IA
 ## Segue um caminho fixo até a porta (ou grade). No fim, ataca se estiver aberta
-## e volta para o salão se estiver fechada.
+## e volta para o segundo lugar do caminho se estiver fechada.
 
 ## Lugares por onde passa. O último precisa ser porta_e, porta_d ou grade.
 @export var caminho: Array[StringName] = []
 ## Segundos entre uma tentativa de andar e outra.
 @export var passo := 4.6
-## Só anda quando ninguém está vendo (o cachorro).
+## Só anda quando ninguém está vendo (o Robby).
 @export var timido := false
 ## Quanto a agressividade cresce por hora.
 @export var pressa := 1.0
+## Sala onde às vezes entra antes de seguir para a porta. Vazio: nunca desvia.
+@export var desvio: StringName
+## Chance de desviar cada vez que passa.
+@export_range(0.0, 1.0) var chance_desvio := 0.35
 
 const PORTAS := {&"porta_e": "E", &"porta_d": "D", &"grade": "V"}
-const VOLTA := 1 ## posição do salão no caminho
+const VOLTA := 1 ## lugar do caminho para onde volta, e de onde sai o desvio
 
 var indice := 0
 var tempo := 0.0
+var desviado := false
+var _pode_desviar := true
 
 
 func preparar(t: Turno, valor: float, folga: float) -> void:
 	super(t, valor, folga)
 	indice = 0
+	desviado = false
+	_pode_desviar = true
 	tempo = randf_range(4.0, 8.0) + folga
 
 
 func local() -> StringName:
-	return caminho[indice]
+	return desvio if desviado else caminho[indice]
 
 
 func nivel() -> float:
@@ -49,6 +57,14 @@ func tique(delta: float) -> void:
 		return
 	if randf() * 20.0 >= nivel():
 		return
+	if desviado:
+		_desviar(false)
+		return
+	if indice == VOLTA and desvio != &"" and _pode_desviar:
+		_pode_desviar = false # só sorteia uma vez a cada passagem
+		if randf() < chance_desvio:
+			_desviar(true)
+			return
 	var proximo := caminho[indice + 1]
 	if PORTAS.has(proximo) and turno.ocupado(proximo):
 		return
@@ -65,9 +81,17 @@ func _decidir_na_porta() -> void:
 		tempo = 2.2
 
 
+func _desviar(valor: bool) -> void:
+	var de := local()
+	desviado = valor
+	moveu.emit(self, de, local())
+
+
 func _ir(novo: int) -> void:
 	var de := local()
 	indice = novo
+	if novo == VOLTA:
+		_pode_desviar = true
 	# tempo que o jogador tem para reagir quando ele chega na porta
 	tempo = 6.0 - turno.numero * 0.4 if na_porta() else passo
 	moveu.emit(self, de, local())

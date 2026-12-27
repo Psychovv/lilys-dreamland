@@ -1,6 +1,6 @@
 class_name IAEspreita
 extends IA
-## A coruja: fica no depósito e vai saindo da passagem enquanto ninguém olha.
+## A coruja: fica na oficina e vai saindo da passagem enquanto ninguém olha.
 ## Quando sai, pia do lado por onde vem e aparece direto naquela porta.
 ## Voa sem barulho: o pio é o único aviso.
 
@@ -34,7 +34,7 @@ func preparar(t: Turno, valor: float, folga: float) -> void:
 
 func local() -> StringName:
 	if lado == "":
-		return &"deposito2" if curiosidade > 55.0 else &"deposito"
+		return &"oficina2" if curiosidade > 55.0 else &"oficina"
 	return &"fora" if voo > 0.0 else PORTAS[lado]
 
 
@@ -64,7 +64,7 @@ func tique(delta: float) -> void:
 
 
 func _espreitar(delta: float) -> void:
-	var visto := turno.sendo_visto(&"deposito")
+	var visto := turno.sendo_visto(&"oficina")
 	curiosidade = clampf(curiosidade + (-recuo if visto else nivel() * ritmo) * delta, 0.0, 100.0)
 	if curiosidade < 100.0:
 		return
