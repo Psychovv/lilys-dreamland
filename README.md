@@ -8,7 +8,8 @@ Feito em **Godot 4.7.2** com GDScript. Roda no Windows e no Android.
 | --- | --- |
 | ![Menu](docs/menu.jpg) | ![Escritório com a Lola na porta](docs/escritorio.jpg) |
 | ![Câmera do salão](docs/cameras.jpg) | ![Susto da Lily](docs/susto.jpg) |
-| ![Coruja escondida no depósito](docs/coruja.jpg) | |
+| ![Coruja escondida na oficina](docs/coruja.jpg) | ![Robby na sala de jogos](docs/sala_jogos.jpg) |
+| ![Kiki no playground, com a ventilação no teto](docs/playground.jpg) | ![Lola na cozinha](docs/cozinha.jpg) |
 
 ## Abrir e jogar
 
@@ -21,9 +22,9 @@ Feito em **Godot 4.7.2** com GDScript. Roda no Windows e no Android.
 | Mouse | Vira a cabeça |
 | Q / E | Porta esquerda / direita |
 | A / D | Luz esquerda / direita |
-| W | Grade do duto |
+| W | Grade da ventilação |
 | Espaço | Abre e fecha as câmeras |
-| 1 a 7 | Troca de câmera |
+| 1 a 9 e 0 | Troca de câmera (0 é a câmera 10) |
 | Esc | Pausa |
 
 No celular, use os botões e arraste para virar a cabeça. Funciona deitado ou em pé.
@@ -32,12 +33,27 @@ No celular, use os botões e arraste para virar a cabeça. Funciona deitado ou e
 
 | Nome | Animal | Como ataca |
 | --- | --- | --- |
-| Lily | Gata | Rasteja pelo duto. Vem também quando a energia acaba. |
-| Lola | Coelha | Corredor e porta da esquerda. |
-| Kiki | Girafa | Corredor e porta da direita. |
-| Ed | Alce | Fica na oficina e corre se ninguém olhar a câmera 5. |
-| (sem nome) | Cachorro | Só anda quando ninguém está olhando. |
-| (sem nome) | Coruja | Fica no depósito, câmera 7. Se ninguém olhar, ela pia de um lado e ataca por aquela porta. Fechada, arranha e gasta energia. |
+| Lily | Gata | Sai do palco e rasteja pela ventilação. Vem também quando a energia acaba. |
+| Lola | Coelha | Sai do palco, às vezes passa na cozinha e vem pelo corredor e porta da esquerda. |
+| Kiki | Girafa | Sai do playground e vem pelo corredor e porta da direita. |
+| Ed | Alce | Fica no estoque e corre pelo corredor direito se ninguém olhar a câmera 7. |
+| Robby | Cachorro | Começa na sala de jogos e vem pela esquerda. Só anda quando ninguém está olhando. |
+| (sem nome) | Coruja | Fica na oficina, câmera 5. Se ninguém olhar, ela pia de um lado e ataca por aquela porta. Fechada, arranha e gasta energia. |
+
+## Mapa
+
+| Câmera | Sala | Quem começa lá |
+| --- | --- | --- |
+| 1 | Palco | Lily e Lola |
+| 2 | Salão | |
+| 3 | Corredor esquerdo | |
+| 4 | Corredor direito | |
+| 5 | Oficina | Coruja |
+| 6 | Ventilação | |
+| 7 | Estoque | Ed |
+| 8 | Sala de jogos | Robby |
+| 9 | Playground | Kiki |
+| 10 | Cozinha | |
 
 ## Onde mexer
 
@@ -48,7 +64,8 @@ No celular, use os botões e arraste para virar a cabeça. Funciona deitado ou e
 | Posição de cada personagem no mapa | `jogo/dados/lugares.gd` |
 | Poses, a cara em cada lugar e o bote do susto | `jogo/personagens/poses.gd` |
 | Expressões do rosto | `jogo/personagens/expressoes.gd` |
-| Caminho e velocidade de cada um | `jogo/noite/noite.tscn`, nós dentro de `Turno` |
+| Desenho do mapa e botões das câmeras | `jogo/ui/hud/mapa.gd` |
+| Caminho, desvio e velocidade de cada um | `jogo/noite/noite.tscn`, nós dentro de `Turno` |
 | Duração da hora e gasto de energia | `jogo/noite/noite.tscn`, nó `Turno` |
 | Cores e fontes da interface | `jogo/ui/tema.tres` |
 | Claridade das salas | `jogo/salas/*.tscn`, propriedade `exposicao` |
@@ -64,7 +81,7 @@ jogo/             projeto do Godot
   personagens/    modelos 3D, boneco articulado e poses
   ia/             comportamento: ia.gd (base), ia_rota.gd, ia_corredor.gd, ia_espreita.gd
   noite/          turno.gd (regras), noite.gd (imagem e som), susto.gd
-  salas/          as 8 salas em 3D, com luz pré-calculada
+  salas/          as 11 salas em 3D, com luz pré-calculada
   ui/             menu, HUD, personagens, opções e telas de fim
   efeitos/        shaders
   testes/         simulador de partidas e fotos automáticas
@@ -83,7 +100,7 @@ godot --headless --path jogo --scene res://testes/simular.tscn -- 30
 # percorre menu, noite, derrota e vitória com cliques de verdade
 godot --headless --path jogo --fixed-fps 60 --scene res://testes/fluxo.tscn
 
-# salva fotos das telas em /tmp (noite, menu, extras, susto ou apagao)
+# salva fotos das telas em /tmp (noite, cameras, menu, extras, susto ou apagao)
 godot --path jogo --fixed-fps 60 --scene res://testes/foto.tscn -- noite /tmp
 
 # corpo, costas, rosto e perfil dos bonecos, com luz de estúdio
@@ -111,7 +128,7 @@ python modelar.py                 # forma dos personagens (ou: python modelar.py
 python modelar_coruja.py          # as três versões da coruja (com "a" no fim, só a do jogo)
 python previa.py lily foto.png    # foto rápida da forma, sem exportar (rosto, perfil, corpo ou costas)
 python exportar_personagens.py    # texturas e .glb (ou: python exportar_personagens.py lily,ed)
-python salas.py 64 1024           # salas e iluminação (cerca de 12 min)
+python salas.py 64 1024           # salas e iluminação (uma só: python salas.py 64 1024 cozinha)
 python gerar_cenas_salas.py       # cenas das salas; apaga ajustes feitos no editor
 python sons.py                    # sons (precisa do ffmpeg)
 ```
