@@ -10,6 +10,7 @@ Feito em **Godot 4.7.2** com GDScript. Roda no Windows e no Android.
 | ![Câmera do salão](docs/cameras.jpg) | ![Susto da Lily](docs/susto.jpg) |
 | ![Coruja saindo da passagem da oficina](docs/coruja.jpg) | ![Robby na sala de jogos](docs/sala_jogos.jpg) |
 | ![Kiki na câmera do playground](docs/playground.jpg) | ![Lola na câmera da cozinha](docs/cozinha.jpg) |
+| ![Manual de sobrevivência](docs/manual.jpg) | ![Ligação com legenda](docs/ligacao.jpg) |
 
 ## Abrir e jogar
 
@@ -26,9 +27,16 @@ Feito em **Godot 4.7.2** com GDScript. Roda no Windows e no Android.
 | Espaço | Abre e fecha as câmeras |
 | 1 a 9 e 0 | Troca de câmera (0 é a câmera 10) |
 | Arrastar, A / D ou setas | Vira a câmera de lado |
+| F | Desliga o telefone |
 | Esc | Pausa |
 
 No celular, use os botões e arraste para virar a cabeça. Funciona deitado ou em pé.
+
+## História e ligações
+
+O **Manual**, no menu, é o Manual de Sobrevivência do vigia, com 17 páginas para folhear. Toque em uma página para aproximar.
+
+No começo de cada noite uma funcionária da Starlight Attractions telefona e deixa uma gravação, com legenda. São cinco, com o texto do manual. Dá para desligar no botão ou na tecla F. Os recados da noite aparecem depois da ligação.
 
 ## Personagens
 
@@ -37,7 +45,7 @@ No celular, use os botões e arraste para virar a cabeça. Funciona deitado ou e
 | Lily | Gata | Sai do palco e rasteja pela ventilação. Vem também quando a energia acaba. |
 | Lola | Coelha | Sai do palco, às vezes passa na cozinha e vem pelo corredor e porta da esquerda. |
 | Kiki | Girafa | Sai do playground e vem pelo corredor e porta da direita. |
-| Ed | Alce | Fica no estoque e corre pelo corredor direito se ninguém olhar a câmera 7. |
+| Ed | Alce | Fica no depósito e corre pelo corredor direito se ninguém olhar a câmera 7. |
 | Robby | Cachorro | Começa na sala de jogos e vem pela esquerda. Só anda quando ninguém está olhando. |
 | (sem nome) Fica na oficina, câmera 5, e vai saindo do escuro em quatro estágios. Se ninguém olhar, ela pia na oficina, câmera 5. Se ninguém olhar, ela pia de um lado e ataca por aquela porta. Fechada, arranha e gasta energia. |
 
@@ -51,7 +59,7 @@ No celular, use os botões e arraste para virar a cabeça. Funciona deitado ou e
 | 4 | Corredor direito | |
 | 5 | Oficina | Coruja |
 | 6 | Ventilação | |
-| 7 | Estoque | Ed |
+| 7 | Depósito | Ed |
 | 8 | Sala de jogos | Robby |
 | 9 | Playground | Kiki |
 | 10 | Cozinha | |
@@ -61,6 +69,8 @@ No celular, use os botões e arraste para virar a cabeça. Funciona deitado ou e
 | Quero mudar... | Arquivo |
 | --- | --- |
 | Dificuldade e recados de uma noite | `jogo/dados/noites/noite_N.tres` |
+| Falas das ligações, voz, ritmo e chiado | `ferramentas/ligacoes.py` (veja abaixo) |
+| Páginas do manual | `jogo/ui/manual/paginas/*.webp` |
 | Nome, descrição e dica de um personagem | `jogo/dados/personagens/*.tres` |
 | Posição de cada personagem no mapa | `jogo/dados/lugares.gd` |
 | Pose, luz e cara de cada um em cada lugar, e o bote do susto | `jogo/personagens/poses.gd` |
@@ -87,7 +97,7 @@ jogo/             projeto do Godot
   ia/             comportamento: ia.gd (base), ia_rota.gd, ia_corredor.gd, ia_espreita.gd
   noite/          turno.gd (regras), noite.gd (imagem e som), susto.gd
   salas/          as 11 salas em 3D, com luz pré-calculada
-  ui/             menu, HUD, personagens, opções e telas de fim
+  ui/             menu, HUD, manual, opções e telas de fim
   efeitos/        shaders
   testes/         simulador de partidas e fotos automáticas
 ferramentas/      scripts Python que geram modelos, salas, luzes e sons
@@ -105,7 +115,7 @@ godot --headless --path jogo --scene res://testes/simular.tscn -- 30
 # percorre menu, noite, derrota e vitória com cliques de verdade
 godot --headless --path jogo --fixed-fps 60 --scene res://testes/fluxo.tscn
 
-# salva fotos das telas em /tmp (noite, cameras, menu, extras, susto ou apagao)
+# salva fotos das telas em /tmp (noite, cameras, menu, manual, ligacao, susto ou apagao)
 godot --path jogo --fixed-fps 60 --scene res://testes/foto.tscn -- noite /tmp
 
 # cada câmera virada até o fim dos dois lados (aceita nomes de salas)
@@ -144,6 +154,15 @@ python gerar_cenas_salas.py       # cenas das salas; apaga ajustes feitos no edi
 python sons.py                    # sons (precisa do ffmpeg)
 ```
 
+As ligações usam uma voz sintética que roda no próprio computador. Baixe `kokoro-v1.0.onnx` e `voices-v1.0.bin` [desta página](https://github.com/thewh1teagle/kokoro-onnx/releases/tag/model-files-v1.0) para `ferramentas/saida/voz` e rode:
+
+```bash
+pip install kokoro-onnx scipy
+python ligacoes.py                # as cinco ligações e as legendas (uma só: python ligacoes.py 4)
+```
+
+Para usar uma atriz de verdade, troque os `jogo/sons/ligacao_N.ogg` e acerte os tempos das legendas em `jogo/dados/ligacoes/ligacao_N.tres`.
+
 | Quero mudar... | Arquivo em `ferramentas/` |
 | --- | --- |
 | Forma e cores de um personagem | `modelar.py` (tabela `C` no começo) |
@@ -162,4 +181,5 @@ O criador da série pede que fangames sejam gratuitos, sem anúncios nem vendas,
 
 - Personagens e arte original: primo do Psychovv.
 - Sons: gerados por código em `ferramentas/sons.py`.
+- Voz das ligações: sintética, modelo [Kokoro-82M](https://huggingface.co/hexgrad/Kokoro-82M) (licença Apache 2.0), voz `pf_dora`.
 - Fontes: Pixelify Sans, Rubik Dirt, Special Elite e Share Tech Mono, com as licenças em `jogo/ui/fontes`.

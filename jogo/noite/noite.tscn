@@ -7,6 +7,7 @@
 [ext_resource type="Script" path="res://noite/susto.gd" id="5"]
 [ext_resource type="Script" path="res://ia/ia_espreita.gd" id="10"]
 [ext_resource type="PackedScene" path="res://ui/hud/hud.tscn" id="6"]
+[ext_resource type="Script" path="res://noite/telefone.gd" id="11"]
 [ext_resource type="Shader" path="res://efeitos/pos.gdshader" id="7"]
 [ext_resource type="Environment" path="res://efeitos/ambiente.tres" id="8"]
 [ext_resource type="Theme" path="res://ui/tema.tres" id="9"]
@@ -72,6 +73,9 @@ omni_range = 2.6
 
 [node name="Susto" type="Node3D" parent="."]
 script = ExtResource("5")
+
+[node name="Telefone" type="AudioStreamPlayer" parent="."]
+script = ExtResource("11")
 
 [node name="Acabamento" type="CanvasLayer" parent="."]
 layer = 1

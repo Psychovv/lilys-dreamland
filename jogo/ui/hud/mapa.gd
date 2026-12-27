@@ -23,9 +23,9 @@ const SALAS := {
 	&"duto": [6, "Ventilação", Rect2(0.586, 0.378, 0.260, 0.046), Vector2(0.856, 0.403)],
 	&"corredor_d": [4, "Corredor direito", Rect2(0.586, 0.570, 0.413, 0.126), Vector2(0.978, 0.635)],
 	&"cozinha": [10, "Cozinha", Rect2(0.123, 0.570, 0.268, 0.220), Vector2(0.175, 0.756)],
-	&"estoque": [7, "Estoque", Rect2(0.394, 0.570, 0.188, 0.220), Vector2(0.551, 0.604)],
+	&"estoque": [7, "Depósito", Rect2(0.394, 0.570, 0.188, 0.220), Vector2(0.551, 0.604)],
 }
-## a oficina faz um L em volta do estoque
+## a oficina faz um L em volta do depósito
 const PAREDE_OFICINA := [Vector2(0.586, 0.700), Vector2(0.998, 0.700), Vector2(0.998, 0.998), Vector2(0.392, 0.998), Vector2(0.392, 0.794), Vector2(0.586, 0.794), Vector2(0.586, 0.700)]
 const VOCE := Rect2(0.874, 0.261, 0.125, 0.304)
 const PROPORCAO := 0.81 ## altura do mapa para cada 1 de largura

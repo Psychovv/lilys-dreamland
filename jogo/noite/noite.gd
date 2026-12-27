@@ -32,6 +32,7 @@ var _presenca := 0.0
 @onready var camera: Camera3D = $Camera
 @onready var hud: Hud = $Hud
 @onready var susto: Susto = $Susto
+@onready var telefone: Telefone = $Telefone
 @onready var pos: ShaderMaterial = $Acabamento/Pano.material
 @onready var abertura: Control = $Abertura/Pano
 
@@ -68,6 +69,9 @@ func _ready() -> void:
 	hud.luz.connect(_luz)
 	hud.monitor.connect(_monitor)
 	hud.sala.connect(_trocar_sala)
+	hud.desligar.connect(telefone.desligar)
+	telefone.falou.connect(hud.fala)
+	telefone.desligou.connect(_ao_desligar)
 	hud.sair.connect(func() -> void: Tela.ir("res://ui/menu/menu.tscn"))
 	Tela.formato_mudou.connect(_ao_girar_tela)
 	turno.comecar(Estado.noite_escolhida)
@@ -95,6 +99,13 @@ func _abertura() -> void:
 	turno.remove_meta("pausado")
 	Som.laco("ambiente", -7, 2.5)
 	Som.laco("ventilador", -17, 1.5)
+	hud.chamada(true)
+	telefone.ligar(Elenco.ligacao(turno.numero))
+
+
+## Os recados esperam a ligação acabar.
+func _ao_desligar() -> void:
+	hud.chamada(false)
 	hud.recados(turno.config.recados)
 
 
@@ -252,6 +263,7 @@ func _input(ev: InputEvent) -> void:
 	elif ev.is_action("luz_d"): _luz("D")
 	elif ev.is_action("duto"): _porta("V")
 	elif ev.is_action("cameras"): _monitor()
+	elif ev.is_action("desligar"): telefone.desligar()
 	elif ev.is_action("pausar"): hud.pausar()
 
 
@@ -424,6 +436,7 @@ func _ao_mudar_hora(h: int) -> void:
 
 
 func _ao_acabar_energia() -> void:
+	telefone.desligar(false)
 	Som.parar_tudo(0.05)
 	Som.tocar("apagao", 0, 2)
 	(salas[&"escritorio"] as Escritorio).apagao()
@@ -467,6 +480,7 @@ func _ao_ser_atacado(id: String) -> void:
 	if _fim:
 		return
 	turno.ativo = false
+	telefone.desligar(false)
 	var estava_na_camera := turno.monitor
 	turno.monitor = false
 	Som.silencio()
@@ -498,6 +512,7 @@ func _ao_terminar_susto() -> void:
 
 func _ao_vencer() -> void:
 	_fim = true
+	telefone.desligar(false)
 	Som.silencio()
 	hud.visible = false
 	Estado.venceu_noite(turno.numero)

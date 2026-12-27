@@ -37,18 +37,28 @@ func _percorrer() -> void:
 	await _ponto(v.position + v.size * Vector2(0.8, 0.5))
 	await _tocar(m.get_node("Ui/Opcoes/Centro/Painel/Lista/Voltar"))
 	_conferir(not m.get_node("Ui/Opcoes").visible, "fecha opções")
-	await _tocar(m.lista.get_node("Personagens"))
+	await _tocar(m.lista.get_node("Manual"))
 	await _esperar(1.6)
 	var x := get_tree().current_scene
-	_conferir(x.name == "Extras", "abre personagens")
-	await _tocar(x.get_node("Ui/Raiz/Painel/Lista/Troca/Depois"))
-	_conferir(x.boneco.id == "lola", "troca de personagem")
-	await _tocar(x.get_node("Ui/Raiz/Painel/Lista/Susto"))
-	await _esperar(0.8)
-	_conferir(x.susto.visible, "susto na tela de personagens")
-	await _esperar(1.6)
-	_conferir(x.get_node("Ui").visible, "volta do susto")
-	await _tocar(x.get_node("Ui/Raiz/Painel/Lista/Voltar"))
+	_conferir(x.name == "Manual" and x.paginas() == [1], "abre o manual na capa")
+	await _tocar(x.get_node("Barra/Depois"))
+	_conferir(x.paginas() == ([2] if Tela.em_pe else [2, 3]), "vira a página")
+	await _esperar(0.4)
+	var larga: float = x.folhas[0].size.x
+	await _tocar(x.folhas[0])
+	_conferir(x.perto and x.folhas[0].size.x > larga * 1.3, "tocar aproxima a página")
+	var alto: float = x.folhas[0].position.y
+	if toque:
+		await _arrastar(Vector2(0.5, 0.6), Vector2(0.5, 0.3))
+		_conferir(x.perto and x.folhas[0].position.y < alto - 50.0, "arrastar move a página")
+	await _ponto(Tela.area() * Vector2(0.5, 0.4))
+	_conferir(not x.perto, "tocar de novo afasta")
+	for i in 20:
+		x.virar(1)
+	_conferir(x.paginas()[-1] == x.TOTAL and x.get_node("Barra/Depois").disabled, "chega na última página")
+	for c: Control in x.get_node("Barra").get_children():
+		_conferir(Rect2(Vector2.ZERO, Tela.area()).encloses(c.get_global_rect()), "%s do manual dentro da tela" % c.name)
+	await _tocar(x.get_node("Barra/Voltar"))
 	await _esperar(1.6)
 	m = get_tree().current_scene
 	await _tocar(m.lista.get_node("Novo"))
@@ -57,6 +67,24 @@ func _percorrer() -> void:
 	_conferir(n is Noite, "começa a noite")
 	await _esperar(3.0)
 	var h := n.hud
+	_conferir(n.telefone.chamando and h.get_node("Raiz/Desligar").visible, "o telefone toca")
+	n.telefone._ao_acabar() # atende sem esperar a campainha
+	# o áudio anda em tempo real, mesmo com o teste acelerado: o turno espera parado
+	n.turno.set_meta("pausado", true)
+	var limite := Time.get_ticks_msec() + 5000
+	while h.recado.text == "" and Time.get_ticks_msec() < limite:
+		await _quadros(1)
+	n.turno.remove_meta("pausado")
+	_conferir(n.telefone.stream == n.telefone.ligacao.voz and h.recado.text.begins_with("Alô?"), "ela fala com legenda")
+	h.legenda("aviso", 0.5)
+	await _quadros(2)
+	_conferir(h.recado.text == "aviso", "aviso do jogo passa na frente da legenda")
+	await _esperar(1.0)
+	_conferir(h.recado.text != "aviso" and h.recado.text != "", "a legenda da ligação volta")
+	await _tocar(h.get_node("Raiz/Desligar"))
+	_conferir(not n.telefone.chamando and not h.get_node("Raiz/Desligar").visible, "desliga o telefone")
+	await _esperar(1.5)
+	_conferir(h.recado.text == n.turno.config.recados[0], "recados depois da ligação")
 	if toque:
 		await _arrastar(Vector2(0.5, 0.35), Vector2(0.15, 0.35))
 		_conferir(n._alvo_giro > 0.3, "arrastar vira a cabeça")
@@ -92,12 +120,13 @@ func _percorrer() -> void:
 		n._porta(lado)
 	# botões não podem se sobrepor nem sair da tela
 	var vistos: Array[Control] = []
-	for c: Control in [h.botoes.pE, h.botoes.lE, h.botoes.pD, h.botoes.lD, h.grade, h.barra]:
+	for c: Control in [h.botoes.pE, h.botoes.lE, h.botoes.pD, h.botoes.lD, h.grade, h.barra, h.get_node("Raiz/Pausar"), h.get_node("Raiz/Desligar")]:
 		_conferir(Rect2(Vector2.ZERO, Tela.area()).encloses(c.get_global_rect()), "%s dentro da tela" % c.name)
 		for o in vistos:
 			_conferir(not c.get_global_rect().intersects(o.get_global_rect()), "%s não cobre %s" % [c.name, o.name])
 		vistos.append(c)
 	n.turno.atacado.emit("kiki")
+	_conferir(not n.telefone.playing or not n.telefone.chamando, "o ataque corta a ligação")
 	await _esperar(4.0)
 	var f := get_tree().current_scene
 	_conferir(f is Resultado and not Resultado.venceu, "tela de derrota")
@@ -114,7 +143,10 @@ func _percorrer() -> void:
 	await _esperar(5.0)
 	n = get_tree().current_scene
 	_conferir(n is Noite and n.turno.numero == 2, "vai para a noite 2")
+	_conferir(n.telefone.chamando and n.telefone.ligacao == Elenco.ligacao(2), "a noite 2 tem a ligação dela")
 	n.turno.energia = 0.01
+	await _esperar(0.5)
+	_conferir(not n.telefone.chamando, "sem energia a ligação cai")
 	await _esperar(26.0)
 	_conferir(get_tree().current_scene is Resultado and Resultado.no_escuro, "apagão termina em derrota")
 	Estado.noite_atual = 1
