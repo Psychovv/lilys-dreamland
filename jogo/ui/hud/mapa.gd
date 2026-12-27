@@ -4,7 +4,13 @@ extends Control
 
 signal escolheu(sala: StringName)
 
-const FONTE := preload("res://ui/fontes/ShareTechMono.ttf")
+## Letras de 5 pixels de altura, desenhadas à mão para o número não se confundir.
+const LETRAS := {
+	"C": ["#####", "#", "#", "#", "#####"], "A": ["#####", "#   #", "#####", "#   #", "#   #"], "M": ["#   #", "## ##", "# # #", "#   #", "#   #"],
+	"V": ["#   #", "#   #", "#   #", " # # ", "  #  "], "O": ["#####", "#   #", "#   #", "#   #", "#####"], "Ê": ["####", "#", "###", "#", "####"],
+	"0": ["####", "#  #", "#  #", "#  #", "####"], "1": [" ##", "# #", "  #", "  #", "  #"], "2": ["####", "   #", "####", "#", "####"],
+	"3": ["####", "   #", " ###", "   #", "####"], "4": ["#  #", "#  #", "####", "   #", "   #"], "5": ["####", "#", "####", "   #", "####"],
+	"6": ["####", "#", "####", "#  #", "####"], "7": ["####", "   #", "  # ", " #  ", " #  "], "8": ["####", "#  #", "####", "#  #", "####"], "9": ["####", "#  #", "####", "   #", "####"]}
 ## sala: [número, nome, retângulo da sala, lugar da câmera], tudo em proporção do mapa.
 ## A ordem é a do desenho: a ventilação passa por cima do playground.
 const SALAS := {
@@ -19,8 +25,6 @@ const SALAS := {
 	&"cozinha": [10, "Cozinha", Rect2(0.123, 0.570, 0.268, 0.220), Vector2(0.175, 0.756)],
 	&"estoque": [7, "Estoque", Rect2(0.394, 0.570, 0.188, 0.220), Vector2(0.551, 0.604)],
 }
-## onde escrever o nome de cada sala, longe dos botões
-const NOMES := {&"palco": Vector2(0.061, 0.462), &"salao": Vector2(0.357, 0.330), &"sala_jogos": Vector2(0.357, 0.078), &"corredor_e": Vector2(0.736, 0.206), &"playground": Vector2(0.725, 0.320), &"duto": Vector2(0.699, 0.400), &"corredor_d": Vector2(0.736, 0.634), &"cozinha": Vector2(0.257, 0.650), &"estoque": Vector2(0.487, 0.712), &"oficina": Vector2(0.669, 0.867)}
 ## a oficina faz um L em volta do estoque
 const PAREDE_OFICINA := [Vector2(0.586, 0.700), Vector2(0.998, 0.700), Vector2(0.998, 0.998), Vector2(0.392, 0.998), Vector2(0.392, 0.794), Vector2(0.586, 0.794), Vector2(0.586, 0.700)]
 const VOCE := Rect2(0.874, 0.261, 0.125, 0.304)
@@ -44,19 +48,15 @@ func _gui_input(ev: InputEvent) -> void:
 			accept_event()
 
 
-## O botão de câmera mais perto do toque; longe de todos, vale a sala tocada.
+## O botão tocado; fora deles, vale a sala tocada.
 func _sala_em(p: Vector2) -> StringName:
 	var achou: StringName = &""
-	var perto := _botao().x * 0.62
 	for id: StringName in SALAS:
-		var d := (_ret_botao(id).get_center()).distance_to(p)
-		if d < perto:
-			perto = d
+		if _ret(SALAS[id][2]).has_point(p):
 			achou = id
-	if achou == &"":
-		for id: StringName in SALAS:
-			if _ret(SALAS[id][2]).has_point(p):
-				achou = id
+	for id: StringName in SALAS:
+		if _ret_botao(id).grow(4).has_point(p):
+			achou = id
 	return achou
 
 
@@ -75,7 +75,7 @@ func _ret(r: Rect2) -> Rect2:
 
 
 func _botao() -> Vector2:
-	return Vector2(size.x * 0.098, size.x * 0.064)
+	return Vector2(size.x * 0.118, size.x * 0.080)
 
 
 ## Botão da câmera, no lugar dela mas sem passar da parede da sala. O da ventilação fica em cima da parede, como na planta.
@@ -89,9 +89,9 @@ func _ret_botao(id: StringName) -> Rect2:
 	return Rect2(p, b)
 
 
+## Só linhas finas e caixinhas cinza, como um monitor velho. O nome da sala fica no HUD, em cima do mapa.
 func _draw() -> void:
-	var tinta := Color(0.92, 0.9, 0.86, 0.85)
-	var letra := int(clampf(size.x * 0.030, 11, 22))
+	var tinta := Color(0.95, 0.95, 0.95, 0.9)
 	for id: StringName in SALAS:
 		var r := _ret(SALAS[id][2])
 		var pontos := PackedVector2Array([r.position, r.position + Vector2(r.size.x, 0), r.end, r.position + Vector2(0, r.size.y), r.position])
@@ -99,24 +99,35 @@ func _draw() -> void:
 			pontos.clear()
 			for p: Vector2 in PAREDE_OFICINA:
 				pontos.append(p * size)
-		var duto := id == &"duto"
-		draw_colored_polygon(pontos.slice(0, -1), Color(0.02, 0.05, 0.03, 0.85) if duto else Color(0.02, 0.02, 0.03, 0.72))
-		if id == atual:
-			draw_colored_polygon(pontos.slice(0, -1), Color(0.35, 0.75, 0.32, 0.30 + 0.12 * sin(_t * 6.0)))
-		draw_polyline(pontos, Color(0.35, 0.68, 0.38, 0.95) if duto else tinta, 2.0)
+		draw_colored_polygon(pontos.slice(0, -1), Color(0, 0, 0, 0.28))
+		draw_polyline(pontos, tinta, 2.0)
 	var v := _ret(VOCE)
-	draw_rect(v, Color(0.45, 0.06, 0.09, 0.75))
+	draw_rect(v, Color(0, 0, 0, 0.28))
 	draw_rect(v, tinta, false, 2.0)
-	_escrever("Você", v.position + v.size * Vector2(0.5, 0.78), v.size.x, letra + 2, Color.WHITE)
-	for id: StringName in SALAS:
-		_escrever(SALAS[id][1], NOMES[id] * size, size.x, letra, Color(tinta, 0.9))
+	var px := maxf(2.0, floorf(size.x * 0.0052))
+	var meio := (v.position + v.size * Vector2(0.5, 0.76)).round()
+	_letras("VOCÊ", meio - Vector2(11.5, 2.5) * px, px)
+	draw_rect(Rect2(meio + Vector2(7.5, -4.5) * px, Vector2(2, 1) * px), Color.WHITE) # chapéu do Ê
+	draw_rect(Rect2(meio + Vector2(-2, 5) * px, Vector2(4, 4) * px), Color.WHITE)
 	for id: StringName in SALAS:
 		var b := _ret_botao(id)
-		var sel := id == atual
-		draw_rect(b, Color(0.30, 0.72, 0.28) if sel else Color(0.13, 0.08, 0.04, 0.95))
-		draw_rect(b, Color(0.8, 1.0, 0.75) if sel else Color(0.95, 0.52, 0.16), false, 2.0)
-		_escrever(str(SALAS[id][0]), b.get_center(), b.size.x, int(b.size.y * 0.78), Color.WHITE)
+		var cinza := Color(0.27, 0.27, 0.28)
+		if id == atual: # pisca devagar entre dois verdes
+			cinza = Color(0.52, 0.72, 0.06) if fmod(_t, 1.0) < 0.6 else Color(0.36, 0.50, 0.05)
+		draw_rect(b, cinza)
+		draw_rect(b, tinta, false, 2.0)
+		var canto := (b.get_center() - Vector2(9.5, 6.5) * px).round()
+		_letras("CAM", canto, px)
+		_letras(str(SALAS[id][0]), canto + Vector2(0, 8) * px, px)
 
 
-func _escrever(texto: String, centro: Vector2, largura: float, tamanho: int, cor: Color) -> void:
-	draw_string(FONTE, centro + Vector2(-largura / 2.0, tamanho * 0.34), texto, HORIZONTAL_ALIGNMENT_CENTER, largura, tamanho, cor)
+func _letras(texto: String, p: Vector2, px: float) -> void:
+	for l in texto:
+		var largura := 0
+		for y in 5:
+			var linha: String = LETRAS[l][y]
+			largura = maxi(largura, linha.length())
+			for x in linha.length():
+				if linha[x] == "#":
+					draw_rect(Rect2(p + Vector2(x, y) * px, Vector2.ONE * px), Color.WHITE)
+		p.x += (largura + 1) * px

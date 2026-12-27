@@ -1,5 +1,6 @@
 [gd_scene format=3]
 
+[ext_resource type="FontFile" path="res://ui/fontes/PixelifySans.woff2" id="pixel"]
 [ext_resource type="Script" path="res://ui/hud/hud.gd" id="1"]
 [ext_resource type="Theme" path="res://ui/tema.tres" id="2"]
 [ext_resource type="Script" path="res://ui/hud/botao_painel.gd" id="3"]
@@ -41,8 +42,8 @@ horizontal_alignment = 2
 [node name="NomeSala" type="Label" parent="Raiz"]
 layout_mode = 0
 mouse_filter = 2
-theme_type_variation = &"Mono"
-horizontal_alignment = 2
+theme_override_fonts/font = ExtResource("pixel")
+theme_override_font_sizes/font_size = 40
 
 [node name="Rec" type="Label" parent="Raiz"]
 layout_mode = 0

@@ -74,9 +74,10 @@ func _percorrer() -> void:
 	for id: StringName in Mapa.SALAS:
 		await _ponto(h.mapa.get_global_rect().position + h.mapa._ret_botao(id).get_center())
 		_conferir(n.turno.sala == id and n.salas[id].visible, "câmera " + id)
-	for id: StringName in Mapa.SALAS: # tocar no nome da sala também serve
-		await _ponto(h.mapa.get_global_rect().position + Mapa.NOMES[id] * h.mapa.size)
-		_conferir(n.turno.sala == id, "nome " + id)
+	for id: StringName in Mapa.SALAS: # tocar na sala, fora do botão, também serve
+		var r: Rect2 = Mapa.SALAS[id][2]
+		await _ponto(h.mapa.get_global_rect().position + (r.position + r.size * Vector2(0.35, 0.2)) * h.mapa.size)
+		_conferir(n.turno.sala == id, "sala " + id)
 	await _tocar(h.barra)
 	_conferir(not n.turno.monitor, "fecha as câmeras")
 	await _tocar(h.get_node("Raiz/Pausar"))

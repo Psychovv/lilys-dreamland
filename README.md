@@ -151,4 +151,4 @@ O criador da série pede que fangames sejam gratuitos, sem anúncios nem vendas,
 
 - Personagens e arte original: primo do Psychovv.
 - Sons: gerados por código em `ferramentas/sons.py`.
-- Fontes: Rubik Dirt, Special Elite e Share Tech Mono, com as licenças em `jogo/ui/fontes`.
+- Fontes: Pixelify Sans, Rubik Dirt, Special Elite e Share Tech Mono, com as licenças em `jogo/ui/fontes`.

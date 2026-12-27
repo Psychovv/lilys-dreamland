@@ -67,7 +67,6 @@ func _arrumar() -> void:
 	uso.size = Vector2(230, 30)
 	_por(hora, Vector2(t.x - esq - 220, topo - 8), Vector2(220, 54))
 	_por(noite, Vector2(t.x - esq - 220, topo + 42), Vector2(220, 34))
-	_por(nome_sala, Vector2(t.x - esq - 420, topo + 78), Vector2(420, 34))
 	_por(rec, Vector2(t.x / 2 - 60, topo), Vector2(120, 34))
 	if Tela.em_pe:
 		var b := Vector2((t.x - 2 * m - 3 * 12) / 4.0, 138)
@@ -99,6 +98,7 @@ func _arrumar() -> void:
 			_por(barra, Vector2(t.x / 2 - 260, t.y - m - 66), Vector2(520, 66))
 			_por(recado, Vector2(t.x / 2 - 330, t.y - m - 66 - 112), Vector2(660, 96))
 		_por($Raiz/Pausar, Vector2(esq, topo + 78), Vector2(56, 48))
+	_por(nome_sala, mapa.position - Vector2(0, 54), Vector2(mapa.size.x, 48))
 
 
 func _por(c: Control, p: Vector2, s: Vector2) -> void:
@@ -123,7 +123,7 @@ func atualizar() -> void:
 		_arrumar()
 	mapa.atual = turno.sala
 	nome_sala.visible = no_monitor
-	nome_sala.text = "CAM %d  %s" % [Mapa.SALAS[turno.sala][0], Mapa.SALAS[turno.sala][1]]
+	nome_sala.text = Mapa.SALAS[turno.sala][1]
 	barra.aberto = no_monitor
 	hora.text = "%dh" % turno.hora
 	uso.queue_redraw()
