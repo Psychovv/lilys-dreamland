@@ -14,6 +14,7 @@ var _fila: PackedStringArray = []
 var _tempo_legenda := 0.0
 var _letras := 0.0
 var _apagado := false
+var _vira := 0.0 ## -1 a 1: para onde a câmera está virada
 
 @onready var energia: Label = $Raiz/Energia
 @onready var uso: Control = $Raiz/Uso
@@ -21,6 +22,7 @@ var _apagado := false
 @onready var noite: Label = $Raiz/Noite
 @onready var nome_sala: Label = $Raiz/NomeSala
 @onready var rec: Label = $Raiz/Rec
+@onready var vira: Control = $Raiz/Vira
 @onready var recado: Label = $Raiz/Recado
 @onready var mapa: Mapa = $Raiz/Mapa
 @onready var barra: BarraMonitor = $Raiz/Barra
@@ -38,6 +40,7 @@ func _ready() -> void:
 	barra.pressed.connect(monitor.emit)
 	mapa.escolheu.connect(sala.emit)
 	uso.draw.connect(_desenhar_uso)
+	vira.draw.connect(_desenhar_vira)
 	$Raiz/Pausar.pressed.connect(pausar)
 	$Pausa/Centro/Painel/Lista/Continuar.pressed.connect(pausar)
 	$Pausa/Centro/Painel/Lista/Sair.pressed.connect(sair.emit)
@@ -68,6 +71,7 @@ func _arrumar() -> void:
 	_por(hora, Vector2(t.x - esq - 220, topo - 8), Vector2(220, 54))
 	_por(noite, Vector2(t.x - esq - 220, topo + 42), Vector2(220, 34))
 	_por(rec, Vector2(t.x / 2 - 60, topo), Vector2(120, 34))
+	_por(vira, Vector2(t.x / 2 - 90, topo + (102 if Tela.em_pe else 40)), Vector2(180, 20))
 	if Tela.em_pe:
 		var b := Vector2((t.x - 2 * m - 3 * 12) / 4.0, 138)
 		var y := t.y - m - 92 - 14 - b.y
@@ -123,6 +127,7 @@ func atualizar() -> void:
 		_arrumar()
 	mapa.atual = turno.sala
 	nome_sala.visible = no_monitor
+	vira.visible = no_monitor
 	nome_sala.text = Mapa.SALAS[turno.sala][1]
 	barra.aberto = no_monitor
 	hora.text = "%dh" % turno.hora
@@ -179,6 +184,27 @@ func _desenhar_uso() -> void:
 	for i in 5:
 		var c := Color(0.35, 0.8, 0.35) if i < 2 else (Color(0.95, 0.75, 0.2) if i < 3 else Color(0.93, 0.22, 0.2))
 		uso.draw_rect(Rect2(58 + i * 19, 3, 14, 23), c if i < turno.uso() else Color(1, 1, 1, 0.13))
+
+
+func mostrar_vira(v: float) -> void:
+	if absf(v - _vira) > 0.002:
+		_vira = v
+		vira.queue_redraw()
+
+
+## Régua com a posição da câmera. A seta apaga quando não dá para virar mais.
+func _desenhar_vira() -> void:
+	var c := Color(0.93, 0.87, 0.8)
+	var m := vira.size / 2.0
+	for l: float in [-1.0, 1.0]:
+		var p := Vector2(m.x + l * m.x, m.y)
+		vira.draw_colored_polygon([p, p + Vector2(-l * 11, -7), p + Vector2(-l * 11, 7)], Color(c, 0.18 if _vira * l > 0.97 else 0.75))
+	var a := m.x - 22.0
+	vira.draw_line(m - Vector2(a, 0), m + Vector2(a, 0), Color(c, 0.35), 2.0)
+	for i in 5:
+		var x := m.x + a * (i / 2.0 - 1.0)
+		vira.draw_line(Vector2(x, m.y - 4), Vector2(x, m.y + 4), Color(c, 0.35), 2.0)
+	vira.draw_rect(Rect2(m.x + a * _vira - 3, m.y - 8, 6, 16), c)
 
 
 func pausar() -> void:

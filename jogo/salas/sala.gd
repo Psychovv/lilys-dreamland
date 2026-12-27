@@ -11,6 +11,8 @@ const SUJEIRA := preload("res://efeitos/sujeira.png")
 @export var luz_d: Texture2D
 ## Intensidade geral da sala (deixa mais clara ou mais escura).
 @export_range(0.0, 8.0) var exposicao := 2.7
+## Quantos graus o jogador consegue virar a câmera para a esquerda e para a direita.
+@export var vira := Vector2(15, 15)
 ## Quanto das luzes da sala chega nos bonecos. O resto vem da luz de cada um (Poses, "luz").
 @export_range(0.0, 1.0) var luz_boneco := 0.22
 ## Menor que 1 abre as sombras do cenário; maior, fecha.

@@ -66,6 +66,12 @@ layout_mode = 3
 anchors_preset = 0
 mouse_filter = 2
 
+[node name="Vira" type="Control" parent="Raiz"]
+layout_mode = 3
+anchors_preset = 0
+mouse_filter = 2
+visible = false
+
 [node name="Mapa" type="Control" parent="Raiz"]
 visible = false
 layout_mode = 3

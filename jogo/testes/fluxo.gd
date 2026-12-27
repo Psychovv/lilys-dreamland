@@ -71,6 +71,10 @@ func _percorrer() -> void:
 	_conferir(n.turno.uso() == 5, "uso de energia sobe")
 	await _tocar(h.barra)
 	_conferir(n.turno.monitor and n.turno.luz == "", "abre as câmeras e apaga a luz")
+	if toque:
+		await _arrastar(Vector2(0.7, 0.25), Vector2(0.3, 0.25))
+		await _esperar(0.6)
+		_conferir(n._vira[n.turno.sala] > 5.0, "arrastar vira a câmera")
 	for id: StringName in Mapa.SALAS:
 		await _ponto(h.mapa.get_global_rect().position + h.mapa._ret_botao(id).get_center())
 		_conferir(n.turno.sala == id and n.salas[id].visible, "câmera " + id)

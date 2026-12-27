@@ -7,6 +7,7 @@
 [node name="CorredorE" type="Node3D"]
 script = ExtResource("1")
 luz_base = ExtResource("3")
+vira = Vector2(5, 14)
 
 [node name="Modelo" parent="." instance=ExtResource("2")]
 

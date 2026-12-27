@@ -8,7 +8,7 @@ class_name Lugares
 const LUGARES := {
 	"lily": {
 		&"palco": {"pos": Vector3(-1.25, 0.44, -1.2), "giro": 6.0},
-		&"salao": {"pos": Vector3(0.25, 0, -1.1), "mira": 0.0},
+		&"salao": {"pos": Vector3(5.5, 0, 1.9), "giro": -20.0},
 		&"duto": {"pos": Vector3(0.02, -0.32, -3.7), "giro": 0.0, "escala": 0.92},
 		&"duto2": {"perto": Vector3(-0.10, 0.0, 0.78), "giro": 0.0, "escala": 0.92},
 		&"grade": {"pos": Vector3(-0.02, 1.6, -3.24), "giro": 0.0, "escala": 0.95},
@@ -16,15 +16,15 @@ const LUGARES := {
 	},
 	"lola": {
 		&"palco": {"pos": Vector3(0.3, 0.44, -1.4), "giro": -8.0},
-		&"salao": {"pos": Vector3(-1.5, 0, -3.7), "mira": 0.0},
+		&"salao": {"pos": Vector3(-1.5, 0, -3.7), "mira": 115.0},
 		&"cozinha": {"perto": Vector3(-0.46, -0.02, 0.84), "mira": 0.0},
-		&"corredor_e": {"pos": Vector3(0.75, 0, -2.7), "mira": 0.0},
+		&"corredor_e": {"pos": Vector3(0.62, 0, -2.4), "giro": 90.0},
 		&"porta_e": {"pos": Vector3(-3.19, 0, -1.41), "mira": 8.0},
 	},
 	"kiki": {
-		&"playground": {"pos": Vector3(-0.55, 0, -2.45), "mira": 0.0},
-		&"playground2": {"perto": Vector3(-0.30, -0.03, 0.85), "mira": 0.0},
-		&"corredor_d": {"pos": Vector3(-0.35, 0, -0.9), "mira": 0.0},
+		&"playground": {"pos": Vector3(-0.75, 0, -1.9), "giro": -75.0},
+		&"playground2": {"perto": Vector3(-0.30, -0.03, 0.95), "mira": 0.0},
+		&"corredor_d": {"pos": Vector3(-0.35, 0, -0.9), "giro": -70.0},
 		&"porta_d": {"pos": Vector3(3.19, 0, -1.41), "mira": -8.0},
 	},
 	"cao": {
@@ -40,10 +40,12 @@ const LUGARES := {
 		&"porta_d": {"pos": Vector3(2.98, 0, -1.962), "mira": -6.0},
 	},
 	"coruja": {
-		&"oficina": {"pos": Vector3(-0.62, 0, -2.45), "mira": -3.0},
-		&"oficina2": {"perto": Vector3(-0.45, -0.04, 1.55), "mira": 0.0},
-		&"porta_e": {"pos": Vector3(-3.5, 0, -2.42), "mira": 2.0, "escala": 0.95},
-		&"porta_d": {"pos": Vector3(3.5, 0, -2.42), "mira": -2.0, "escala": 0.95},
+		&"oficina": {"pos": Vector3(3.2, 0, -4.4), "giro": 0.0},
+		&"oficina2": {"pos": Vector3(-1.78, 0, -4.3), "mira": 0.0},
+		&"oficina3": {"pos": Vector3(-0.40, 0, -2.45), "mira": 0.0},
+		&"oficina4": {"pos": Vector3(-0.72, 0, -2.05), "mira": 0.0},
+		&"porta_e": {"pos": Vector3(-3.78, 0, -1.80), "mira": 4.0, "escala": 0.95},
+		&"porta_d": {"pos": Vector3(3.78, 0, -1.80), "mira": -4.0, "escala": 0.95},
 	},
 }
 
@@ -82,7 +84,6 @@ static func colado(id: String, lugar: StringName) -> bool:
 static func aproximar(b: Animatronico, id: String, lugar: StringName, no_sala: Node3D) -> void:
 	if colado(id, lugar):
 		var p: Vector3 = LUGARES[id][lugar].perto
-		if Tela.em_pe: # a tela estreita cortaria quem está na beirada, e o mapa cobre a parte de baixo
+		if Tela.em_pe: # a tela estreita cortaria quem está na beirada
 			p.x *= 0.3
-			p.y += 0.36 * p.z
 		b.global_position += (no_sala as Sala).camera.global_transform * Vector3(p.x, p.y, -p.z) - b.rosto()

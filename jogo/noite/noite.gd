@@ -16,6 +16,9 @@ var salas := {}
 var bonecos := {}
 var _alvo_giro := 0.0   ## -1 a 1
 var _giro := 0.0
+var _vira := {}          ## sala: graus que a câmera dela está virada. Fica onde o jogador deixou
+var _vira_alvo := 0.0
+var _vista: StringName    ## sala que estava na tela
 var _chiado := 0.0
 var sozinho := [] ## [quem, onde]: só para as fotos de teste
 var _fim := false
@@ -129,6 +132,8 @@ func _mostrar() -> void:
 	var c: Camera3D = salas[atual].camera
 	camera.global_transform = c.global_transform
 	_ajustar_lente()
+	_vira_alvo = _vira.get(atual, 0.0) if atual != _vista else _vira_alvo
+	_vista = atual
 
 
 func _por_boneco(id: String) -> void:
@@ -146,7 +151,7 @@ func _por_boneco(id: String) -> void:
 		b.remove_meta("porta")
 	var dele := 4 << Elenco.ORDEM.find(id) # camada da luz que é só dele
 	for m: MeshInstance3D in b.find_children("*", "MeshInstance3D", true, false):
-		m.layers = dele | (CAMADA_PORTA if na_porta else (0 if Lugares.colado(id, lugar) else 1))
+		m.layers = dele | (CAMADA_PORTA if na_porta else (0 if Lugares.colado(id, lugar) or Poses.de(id, lugar).get("escuro", false) else 1))
 	b.luz = 0.0 if na_porta else 1.0
 	Poses.iluminar(b, id, lugar, salas[sala].camera.global_position, dele)
 	# na câmera o boneco é quase uma foto: imóvel e aos trancos
@@ -184,9 +189,11 @@ func _mover_camera(delta: float) -> void:
 	var c: Camera3D = salas[_sala_atual()].camera
 	var base := c.global_transform
 	if turno.monitor:
-		# varredura lenta, como câmera de segurança
-		_giro = sin(Time.get_ticks_msec() * 0.00032) * (0.16 if Tela.em_pe else 0.07)
-		camera.global_transform = Transform3D(Basis(Vector3.UP, _giro) * base.basis, base.origin)
+		_virar(turno.sala, delta)
+		# balança um pouco sozinha, como câmera de segurança
+		var g: float = _vira.get(turno.sala, 0.0) + sin(Time.get_ticks_msec() * 0.00032) * 1.2
+		var baixo := 17.0 if Tela.em_pe else 0.0 # em pé o mapa cobre a metade de baixo: a sala sobe na tela
+		camera.global_transform = Transform3D(Basis(Vector3.UP, deg_to_rad(-g)) * base.basis * Basis(Vector3.RIGHT, deg_to_rad(-baixo)), base.origin)
 		return
 	_giro = lerpf(_giro if absf(_giro) <= 1.0 else 0.0, _alvo_giro, 1.0 - exp(-7.0 * delta))
 	var ang := deg_to_rad(-_giro * _giro_limite())
@@ -194,8 +201,37 @@ func _mover_camera(delta: float) -> void:
 	camera.global_transform = Transform3D(Basis(Vector3.UP, ang) * base.basis, base.origin + tr)
 
 
+## Até onde a câmera da sala vira para cada lado, em graus.
+func _limite_vira(sala: StringName) -> Vector2:
+	var s: Sala = salas[sala]
+	var t := Tela.area()
+	# a tela em pé mostra menos dos lados e vira mais, a comprida mostra mais e vira menos: o canto alcançado é o mesmo
+	var deitada := rad_to_deg(atan(tan(deg_to_rad(s.camera.fov / 2.0)) * 16.0 / 9.0))
+	var agora := rad_to_deg(atan(tan(deg_to_rad(camera.fov / 2.0)) * t.x / t.y))
+	return (s.vira + Vector2.ONE * (deitada - agora)).max(Vector2(3, 3))
+
+
+## O motor da câmera: segue o dedo, o mouse ou as teclas, com um pouco de atraso.
+func _virar(sala: StringName, delta: float) -> void:
+	var lim := _limite_vira(sala)
+	if not turno.has_meta("pausado"):
+		_vira_alvo += (Input.get_axis("luz_e", "luz_d") + Input.get_axis("ui_left", "ui_right")) * 32.0 * delta
+	_vira_alvo = clampf(_vira_alvo, -lim.x, lim.y)
+	_vira[sala] = lerpf(_vira.get(sala, 0.0), _vira_alvo, 1.0 - exp(-6.0 * delta))
+	hud.mostrar_vira(remap(_vira[sala], -lim.x, lim.y, -1.0, 1.0))
+
+
+## Arrastar puxa a imagem: o dedo para a esquerda mostra o que está à direita.
+func _arrastar_camera(dx: float) -> void:
+	_vira_alvo -= dx / Tela.area().x * 70.0 * Estado.sensibilidade
+
+
 func _unhandled_input(ev: InputEvent) -> void:
-	if _fim or turno.monitor:
+	if _fim:
+		return
+	if turno.monitor:
+		if ev is InputEventScreenDrag:
+			_arrastar_camera(ev.relative.x)
 		return
 	if ev is InputEventScreenDrag:
 		_alvo_giro = clampf(_alvo_giro - ev.relative.x / Tela.area().x * 2.6 * Estado.sensibilidade, -1, 1)
@@ -204,6 +240,8 @@ func _unhandled_input(ev: InputEvent) -> void:
 
 
 func _input(ev: InputEvent) -> void:
+	if turno.monitor and ev is InputEventMouseMotion and ev.device != InputEvent.DEVICE_ID_EMULATION and ev.button_mask & MOUSE_BUTTON_MASK_LEFT:
+		_arrastar_camera(ev.relative.x)
 	if ev is InputEventMouseMotion and ev.device != InputEvent.DEVICE_ID_EMULATION and not turno.monitor and not _fim:
 		_alvo_giro = clampf((ev.position.x / Tela.area().x - 0.5) * 2.5 * Estado.sensibilidade, -1, 1)
 	if ev.is_echo() or not ev.is_pressed():

@@ -29,6 +29,8 @@ var alvo_olhar: Node3D
 var quadros := 0.0
 ## Imóvel, sem balançar: só os espasmos, a piscada e o olhar.
 var imovel := false
+## Quanto o olho segue `alvo_olhar`, de 0 (fixo para a frente) a 1.
+var persegue := 1.0
 var _mira := Quaternion.IDENTITY ## giro que aponta a cabeça para quem ela encara
 var _chave: SpotLight3D
 var _chave_forca := 0.0
@@ -312,7 +314,9 @@ func _aplicar(extra: Vector3) -> void:
 				var d := n.global_transform.basis.orthonormalized().inverse() * (alvo_olhar.global_position - n.global_position)
 				e = Vector3(clampf(rad_to_deg(-atan2(d.y, d.z)), -20, 20), 0, clampf(rad_to_deg(atan2(d.x, d.z)), -26, 26))
 				if _vivo:
-					e = solto.lerp(e + _salto, _cara.segue)
+					e = solto.lerp(e + _salto, float(_cara.segue) * persegue)
+				else:
+					e = solto.lerp(e, persegue)
 		elif j == "tronco":
 			e.x += extra.x * 0.6
 		if _vivo:

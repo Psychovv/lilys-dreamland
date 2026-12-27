@@ -18,6 +18,8 @@ signal arranhou(ia: IA, lado: String)
 ## Quanto cai por segundo quando a câmera está nela.
 @export var recuo := 6.0
 
+## Curiosidade a partir da qual ela passa para cada estágio na oficina: longe da vista, um olho no escuro, metade da cara, meio corpo.
+const ESTAGIOS := [[74.0, &"oficina4"], [48.0, &"oficina3"], [22.0, &"oficina2"], [-1.0, &"oficina"]]
 const PORTAS := {"E": &"porta_e", "D": &"porta_d"}
 
 var curiosidade := 0.0 ## 0 a 100
@@ -34,7 +36,9 @@ func preparar(t: Turno, valor: float, folga: float) -> void:
 
 func local() -> StringName:
 	if lado == "":
-		return &"oficina2" if curiosidade > 55.0 else &"oficina"
+		for e: Array in ESTAGIOS:
+			if curiosidade > e[0]:
+				return e[1]
 	return &"fora" if voo > 0.0 else PORTAS[lado]
 
 

@@ -8,8 +8,8 @@ Feito em **Godot 4.7.2** com GDScript. Roda no Windows e no Android.
 | --- | --- |
 | ![Menu](docs/menu.jpg) | ![Escritório com a Lola na porta](docs/escritorio.jpg) |
 | ![Câmera do salão](docs/cameras.jpg) | ![Susto da Lily](docs/susto.jpg) |
-| ![Coruja na câmera da oficina](docs/coruja.jpg) | ![Robby na sala de jogos](docs/sala_jogos.jpg) |
-| ![Kiki colada na câmera do playground](docs/playground.jpg) | ![Lola na câmera da cozinha](docs/cozinha.jpg) |
+| ![Coruja saindo da passagem da oficina](docs/coruja.jpg) | ![Robby na sala de jogos](docs/sala_jogos.jpg) |
+| ![Kiki na câmera do playground](docs/playground.jpg) | ![Lola na câmera da cozinha](docs/cozinha.jpg) |
 
 ## Abrir e jogar
 
@@ -25,6 +25,7 @@ Feito em **Godot 4.7.2** com GDScript. Roda no Windows e no Android.
 | W | Grade da ventilação |
 | Espaço | Abre e fecha as câmeras |
 | 1 a 9 e 0 | Troca de câmera (0 é a câmera 10) |
+| Arrastar, A / D ou setas | Vira a câmera de lado |
 | Esc | Pausa |
 
 No celular, use os botões e arraste para virar a cabeça. Funciona deitado ou em pé.
@@ -38,7 +39,7 @@ No celular, use os botões e arraste para virar a cabeça. Funciona deitado ou e
 | Kiki | Girafa | Sai do playground e vem pelo corredor e porta da direita. |
 | Ed | Alce | Fica no estoque e corre pelo corredor direito se ninguém olhar a câmera 7. |
 | Robby | Cachorro | Começa na sala de jogos e vem pela esquerda. Só anda quando ninguém está olhando. |
-| (sem nome) | Coruja | Fica na oficina, câmera 5. Se ninguém olhar, ela pia de um lado e ataca por aquela porta. Fechada, arranha e gasta energia. |
+| (sem nome) Fica na oficina, câmera 5, e vai saindo do escuro em quatro estágios. Se ninguém olhar, ela pia na oficina, câmera 5. Se ninguém olhar, ela pia de um lado e ataca por aquela porta. Fechada, arranha e gasta energia. |
 
 ## Mapa
 
@@ -70,6 +71,8 @@ No celular, use os botões e arraste para virar a cabeça. Funciona deitado ou e
 | Cores e fontes da interface | `jogo/ui/tema.tres` |
 | Claridade das salas | `jogo/salas/*.tscn`, propriedades `exposicao` e `contraste` |
 | Filtro da imagem (cor, grão, sombras, curvatura) | `jogo/efeitos/pos.gdshader` |
+| Quanto cada câmera vira | `jogo/salas/*.tscn`, propriedade `vira` (graus para a esquerda e para a direita) |
+| Estágios da coruja | `ESTAGIOS` em `jogo/ia/ia_espreita.gd` |
 | Nitidez do 3D | `LINHAS_3D` em `jogo/nucleo/tela.gd` |
 
 Os `.tres` e `.tscn` abrem no inspetor do Godot, sem precisar programar.
@@ -104,6 +107,9 @@ godot --headless --path jogo --fixed-fps 60 --scene res://testes/fluxo.tscn
 
 # salva fotos das telas em /tmp (noite, cameras, menu, extras, susto ou apagao)
 godot --path jogo --fixed-fps 60 --scene res://testes/foto.tscn -- noite /tmp
+
+# cada câmera virada até o fim dos dois lados (aceita nomes de salas)
+godot --path jogo --fixed-fps 60 --scene res://testes/foto.tscn -- virar /tmp
 
 # cada personagem em cada lugar do mapa, sozinho e sem a interface (aceita nomes e lugares)
 godot --path jogo --fixed-fps 60 --scene res://testes/foto.tscn -- lugares /tmp lola,ed

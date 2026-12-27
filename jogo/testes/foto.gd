@@ -238,10 +238,11 @@ func coruja() -> void:
 	n._trocar_sala(&"oficina")
 	await esperar(1.2)
 	await foto("cam_oficina")
-	ia.curiosidade = 70.0
-	n._mostrar()
-	await esperar(0.6)
-	await foto("cam_oficina2")
+	for i in [2, 3, 4]:
+		ia.curiosidade = [0, 0, 40.0, 66.0, 92.0][i]
+		n._mostrar()
+		await esperar(0.6)
+		await foto("cam_oficina%d" % i)
 	n._monitor()
 	for l: String in ["E", "D"]:
 		ia.lado = l
@@ -295,6 +296,23 @@ func rota() -> void:
 			await foto("%s_%s_1" % [id, ia.caminho[i]])
 			await esperar(7.0)
 			await foto("%s_%s_2" % [id, ia.caminho[i]])
+
+
+## Cada câmera virada até o fim para a esquerda e para a direita. Aceita nomes de salas.
+func virar() -> void:
+	var a := OS.get_cmdline_user_args()
+	var n := await _noite()
+	n.hud.visible = false
+	n._monitor()
+	for s: StringName in Mapa.SALAS:
+		if a.size() > 2 and String(s) not in a[2].split(","):
+			continue
+		n._trocar_sala(s)
+		for l: float in [-90.0, 90.0]:
+			n._vira_alvo = l
+			await esperar(1.5)
+			n._chiado = 0.0
+			await foto("%s_%s" % [s, "E" if l < 0 else "D"])
 
 
 ## Uma foto de cada um em cada lugar do mapa, sozinho e sem a interface. Aceita nomes e lugares: -- lugares /tmp lola,ed porta_e

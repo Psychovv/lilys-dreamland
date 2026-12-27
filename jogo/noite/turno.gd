@@ -111,12 +111,7 @@ func sendo_visto(lugar: StringName) -> bool:
 
 ## Junta os estágios de uma mesma sala (duto e duto2, por exemplo).
 static func sala_de(lugar: StringName) -> StringName:
-	match lugar:
-		&"duto2": return &"duto"
-		&"oficina2": return &"oficina"
-		&"estoque2": return &"estoque"
-		&"playground2": return &"playground"
-	return lugar
+	return StringName(String(lugar).rstrip("0123456789"))
 
 
 func ocupado(lugar: StringName) -> bool:
