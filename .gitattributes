@@ -1,6 +1,6 @@
 * text=auto eol=lf
 *.png binary
-*.glb binary
+*.glb filter=lfs diff=lfs merge=lfs -text
 *.ogg binary
 *.ttf binary
 *.jpg binary
