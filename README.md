@@ -102,6 +102,9 @@ arte/             desenho original, recortes e versões guardadas
 # joga 30 partidas de cada noite, sem imagem, e mostra a dificuldade
 godot --headless --path jogo --scene res://testes/simular.tscn -- 30
 
+# confere se alguém atravessa porta ou grade fechada e se dois ocupam o mesmo corredor ou porta
+godot --headless --path jogo --scene res://testes/sobrepor.tscn
+
 # percorre menu, noite, derrota e vitória com cliques de verdade
 godot --headless --path jogo --fixed-fps 60 --scene res://testes/fluxo.tscn
 

@@ -63,6 +63,18 @@ func luz_do_lado(lado: String) -> float:
 	return _luz[lado]
 
 
+## Quanto quem está na porta já recuou, de 0 a 1. Termina antes de a chapa chegar na altura da cabeça.
+func recuo(lado: String) -> float:
+	return minf(1.0, _pos[lado] * 6.0)
+
+
+## Direção que sai do escritório pela porta ou pela grade, de frente para ela.
+func para_fora(lado: String) -> Vector3:
+	if lado == "V":
+		return global_basis * Vector3.FORWARD
+	return global_basis * Vector3(-0.8087 if lado == "E" else 0.8087, 0, -0.5882)
+
+
 ## Sem energia: tudo apaga e as portas abrem.
 func apagao() -> void:
 	energia = false
