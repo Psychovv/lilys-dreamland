@@ -45,8 +45,12 @@ const LUGARES := {
 		&"oficina2": {"pos": Vector3(-1.78, 0, -4.3), "mira": 0.0},
 		&"oficina3": {"pos": Vector3(-0.40, 0, -2.45), "mira": 0.0},
 		&"oficina4": {"pos": Vector3(-0.72, 0, -2.05), "mira": 0.0},
-		&"porta_e": {"pos": Vector3(-3.78, 0, -1.80), "mira": 4.0, "escala": 0.95, "recua": 0.62},
-		&"porta_d": {"pos": Vector3(3.78, 0, -1.80), "mira": -4.0, "escala": 0.95, "recua": 0.64},
+		&"cozinha": {"pos": Vector3(0.25, -0.45, -1.15), "giro": -62.0},
+		&"salao": {"pos": Vector3(-2.95, -0.45, -2.3), "giro": 2.0},
+		&"corredor_e": {"pos": Vector3(-0.1, -0.45, -1.6), "mira": 6.0},
+		&"corredor_d": {"pos": Vector3(0.1, -0.45, -1.6), "mira": -6.0},
+		&"porta_e": {"pos": Vector3(-4.35, -0.43, -0.75), "giro": 118.0, "escala": 0.95, "recua": 1.1},
+		&"porta_d": {"pos": Vector3(4.10, 0, -1.43), "mira": -4.0, "escala": 0.95, "recua": 0.64},
 	},
 }
 

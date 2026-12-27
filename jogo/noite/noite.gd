@@ -20,6 +20,7 @@ var _vira := {}          ## sala: graus que a câmera dela está virada. Fica on
 var _vira_alvo := 0.0
 var _vista: StringName    ## sala que estava na tela
 var _chiado := 0.0
+var _falha := 0.0 ## 0 com imagem, 1 sem sinal
 var sozinho := [] ## [quem, onde]: só para as fotos de teste
 var _fim := false
 var _apagao := -1.0
@@ -60,7 +61,8 @@ func _ready() -> void:
 	turno.alguem_moveu.connect(_ao_mover)
 	turno.ed_correu.connect(func() -> void: Som.tocar("corrida", _lado_do_ed(), 2))
 	turno.ed_bateu.connect(_ao_bater)
-	turno.coruja_piou.connect(_ao_piar)
+	turno.coruja_saiu.connect(_ao_sair)
+	turno.coruja_arrastou.connect(_ao_arrastar)
 	turno.coruja_arranhou.connect(_ao_arranhar)
 	turno.atacado.connect(_ao_ser_atacado)
 	turno.venceu.connect(_ao_vencer)
@@ -118,6 +120,7 @@ func _process(delta: float) -> void:
 		_mover_camera(delta)
 		_animar_ed(delta)
 		_animar_presenca(delta)
+		_animar_sinal(delta)
 		for b: Animatronico in bonecos.values():
 			if b.visible and b.has_meta("porta"):
 				b.luz = (salas[&"escritorio"] as Escritorio).luz_do_lado(b.get_meta("porta"))
@@ -356,6 +359,7 @@ func _trocar_sala(id: StringName) -> void:
 	turno.sala = id
 	Som.tocar("troca_camera", 0, -5)
 	_chiado = 0.8
+	_falha = 1.0 if turno.sem_sinal(id) else 0.0
 	_mostrar()
 	hud.atualizar()
 
@@ -366,9 +370,9 @@ func _ao_mover(id: String, de: StringName, para: StringName) -> void:
 	if turno.sendo_visto(de) or turno.sendo_visto(para):
 		_chiado = 1.0
 		Som.tocar("estatica", 0, -9)
-	if id == "coruja": # voa sem fazer barulho, só o ar se mexe
-		if para in LADO or de in LADO:
-			Som.tocar("asas", LADO.get(para, LADO.get(de, 0.0)), -8 if para in LADO else -13)
+	if id == "coruja": # o barulho dela é o arrasto, em _ao_arrastar
+		if de in LADO:
+			Som.tocar("arrasto_2", LADO[de], -8, 1.35)
 	elif para in [&"duto", &"duto2", &"grade"]:
 		Som.tocar("duto", 0, {&"duto": -15.0, &"duto2": -8.0, &"grade": -3.0}[para])
 	elif id != "ed" and para != &"salao":
@@ -414,11 +418,15 @@ func _animar_presenca(delta: float) -> void:
 	if turno.monitor or not turno.ativo:
 		return
 	_presenca -= delta
+	var coruja: IAEspreita = turno.get_node("Coruja")
 	for l: StringName in [&"porta_e", &"porta_d"]:
 		var q := turno.quem_esta(l)
-		if q != "" and q != "ed" and _presenca <= 0.0:
+		if q != "" and q != "ed" and _presenca <= 0.0 and not (q == "coruja" and coruja.arrasto > 0.0):
 			_presenca = randf_range(5.0, 9.0)
-			Som.tocar("presenca", LADO[l], -9, randf_range(0.9, 1.1))
+			if q == "coruja":
+				Som.tocar("coruja_voz", LADO[l], -12, randf_range(0.8, 0.92))
+			else:
+				Som.tocar("presenca", LADO[l], -9, randf_range(0.9, 1.1))
 
 
 func _lado_do_ed() -> float:
@@ -433,9 +441,37 @@ func _ao_bater() -> void:
 
 
 ## A legenda ajuda quem joga sem fone, porque o lado do som é a pista.
-func _ao_piar(lado: String) -> void:
-	Som.tocar("pio", -1 if lado == "E" else 1, 2)
-	hud.legenda("Um pio, vindo da %s." % ("esquerda" if lado == "E" else "direita"), 3.5)
+func _ao_sair(lado: String) -> void:
+	Som.tocar("coruja_voz", 0, -7)
+	hud.legenda("Alguma coisa se arrasta, indo para a %s." % ("esquerda" if lado == "E" else "direita"), 3.5)
+
+
+## Cada trecho que ela se arrasta. Quanto mais perto, mais alto, e pela câmera dá para ouvir como se fosse ali.
+func _ao_arrastar(lugar: StringName) -> void:
+	var lado := -1.0 if (turno.get_node("Coruja") as IAEspreita).lado == "E" else 1.0
+	var db: float = {&"cozinha": -11.0, &"salao": -7.0, &"corredor_e": -2.0, &"corredor_d": -2.0}.get(lugar, 3.0)
+	if turno.monitor and turno.sem_sinal(turno.sala):
+		db = maxf(db, 1.0)
+	Som.tocar("arrasto_%d" % randi_range(1, 3), lado, db, randf_range(0.94, 1.04))
+	if lugar in [&"porta_e", &"porta_d"]:
+		hud.legenda("Está se arrastando até a porta %s." % ("esquerda" if lado < 0.0 else "direita"), 3.0)
+
+
+## A imagem da câmera cai enquanto ela se arrasta por ali e volta com ela já parada.
+func _animar_sinal(delta: float) -> void:
+	var caiu := turno.monitor and turno.sem_sinal(turno.sala)
+	var antes := _falha
+	_falha = move_toward(_falha, 1.0 if caiu else 0.0, delta * (6.0 if caiu else 3.0)) if turno.monitor else 0.0
+	if caiu:
+		Som.laco("sem_sinal", -9, 0.05)
+	elif antes > 0.0:
+		Som.parar("sem_sinal", 0.1)
+	if antes >= 1.0 and _falha < 1.0 and turno.monitor:
+		Som.tocar("estatica", 0, -9)
+		if Turno.sala_de(turno.onde_esta("coruja")) == turno.sala:
+			Som.tocar("coruja_voz", 0, -5, randf_range(0.9, 1.05))
+	hud.sem_sinal(_falha >= 1.0)
+	pos.set_shader_parameter("falha", _falha)
 
 
 func _ao_arranhar(lado: String) -> void:
@@ -499,6 +535,8 @@ func _ao_ser_atacado(id: String) -> void:
 	telefone.desligar(false)
 	var estava_na_camera := turno.monitor
 	turno.monitor = false
+	pos.set_shader_parameter("falha", 0.0)
+	hud.sem_sinal(false)
 	Som.silencio()
 	hud.visible = false
 	if estava_na_camera:

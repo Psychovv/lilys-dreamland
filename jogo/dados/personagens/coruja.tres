@@ -8,7 +8,7 @@
 script = ExtResource("1")
 id = "coruja"
 nome = "Coruja"
-descricao = "Contava histórias para dormir. Foi trancada na oficina e ninguém lembra por quê. É a maior de todas e voa sem fazer barulho."
-dica = "Olhe a câmera 5 de vez em quando. Ouviu um pio? Feche a porta do lado de onde ele veio."
+descricao = "Contava histórias para dormir. Foi trancada na oficina e ninguém lembra por quê. É a maior de todas. As pernas não funcionam mais, então ela se arrasta."
+dica = "Olhe a câmera 5 de vez em quando. Ouviu ela se arrastando até a porta? Feche a daquele lado."
 cena = ExtResource("2")
 som_susto = ExtResource("3")

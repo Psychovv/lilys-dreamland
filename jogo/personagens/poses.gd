@@ -24,6 +24,12 @@ const AGACHADA := { ## a coruja, com os joelhos dobrados
 	"coxaD": Vector3(-10, 5, 0), "canelaD": Vector3(34, 0, 0), "peD": Vector3(-24, 0, 0),
 }
 
+const RASTEJANDO := { ## a coruja de bruços: um braço puxa, o outro e as pernas vêm largados
+	"quadril": Vector3(84, 0, 0), "tronco": Vector3(-6, 0, 0), "pescoco": Vector3(-10, 0, 0),
+	"bracoE": Vector3(-172, 8, 0), "antebracoE": Vector3(-14, 0, 0), "maoE": Vector3(-20, 0, 0), "bracoD": Vector3(-40, -40, 0), "antebracoD": Vector3(-70, 0, 0),
+	"coxaE": Vector3(4, 14, 0), "canelaE": Vector3(4, 0, 0), "peE": Vector3(50, 0, 0), "coxaD": Vector3(-6, -34, 0), "canelaD": Vector3(6, 40, 0), "peD": Vector3(50, 0, 0),
+}
+
 const SOLTO := {"bracoE": Vector3(-6, 8, 0), "bracoD": Vector3(-6, -8, 0)} ## para lugar que ainda não tem pose
 
 const LUZ := Vector3(62, 34, 5.0)
@@ -122,13 +128,18 @@ const POSES := {
 		&"oficina4": {"escuro": true, "brilho": 0.3, "luz": Vector3(-66, 24, 4.0), "baixa": 0.055, "agacha": true, "pose": {
 			"tronco": Vector3(26, -12, 0), "cabeca": Vector3(6, -78, 0), "boca": Vector3(8, 0, 0),
 			"bracoE": Vector3(-34, 14, 0), "antebracoE": Vector3(-50, 0, 8), "bracoD": Vector3(-70, 0, 0), "antebracoD": Vector3(-36, 0, 0)}},
+		# largada no chão onde a imagem voltou, com a cabeça deitada demais
+		&"cozinha": {"rasteja": true, "brilho": 0.25, "luz": Vector3(-40, 68, 3.6), "pose": {"cabeca": Vector3(0, 84, 0), "boca": Vector3(10, 0, 0)}},
+		&"salao": {"rasteja": true, "brilho": 0.25, "luz": Vector3(-40, 50, 5.4), "pose": {"cabeca": Vector3(-8, 104, 0)}},
+		&"corredor_e": {"rasteja": true, "brilho": 0.25, "luz": Vector3(-60, 60, 4.0), "pose": {"cabeca": Vector3(0, 70, 0), "boca": Vector3(14, 0, 0)}},
+		&"corredor_d": {"rasteja": true, "brilho": 0.25, "luz": Vector3(60, 60, 4.0), "pose": {"cabeca": Vector3(0, -110, 0), "boca": Vector3(14, 0, 0)}},
 		# nas portas só aparece um pedaço
-		&"porta_e": {"baixa": 0.052, "agacha": true, "luz": Vector3(84, 36, 2.6), "pose": {
-			"tronco": Vector3(22, 8, 0), "cabeca": Vector3(3, 30, 0), "boca": Vector3(4, 0, 0),
-			"bracoE": Vector3(4, 0, 0), "antebracoE": Vector3(-14, 0, 0), "bracoD": Vector3(-60, -6, 0), "antebracoD": Vector3(-40, 0, 0)}},
-		&"porta_d": {"baixa": 0.052, "agacha": true, "luz": Vector3(-84, 36, 2.6), "pose": {
-			"tronco": Vector3(22, -8, 0), "cabeca": Vector3(3, -30, 0), "boca": Vector3(4, 0, 0),
-			"bracoE": Vector3(-60, 6, 0), "antebracoE": Vector3(-40, 0, 0), "bracoD": Vector3(4, 0, 0), "antebracoD": Vector3(-14, 0, 0)}},
+		# esquerda: ainda no chão, metade da cara encostada no piso e a garra já do lado de dentro
+		&"porta_e": {"rasteja": true, "brilho": 0.2, "luz": Vector3(70, 40, 3.0), "pose": {"cabeca": Vector3(0, 80, 0), "boca": Vector3(12, 0, 0)}},
+		# direita: subiu no batente, a cabeça desce de ponta-cabeça
+		&"porta_d": {"baixa": 0.052, "agacha": true, "brilho": 0.2, "luz": Vector3(-70, 20, 3.0), "pose": {
+			"tronco": Vector3(16, -30, 0), "pescoco": Vector3(0, -24, 0), "cabeca": Vector3(3, -158, 0), "boca": Vector3(12, 0, 0),
+			"bracoE": Vector3(-46, 16, 0), "antebracoE": Vector3(-44, 0, 0), "bracoD": Vector3(4, 0, 0), "antebracoD": Vector3(-14, 0, 0)}},
 	},
 }
 
@@ -154,8 +165,10 @@ static func colocar(b: Animatronico, id: String, lugar: StringName, no_sala: Nod
 		p.merge(AGACHADA)
 	if d.get("engatinha", false):
 		p.merge(ENGATINHANDO)
+	if d.get("rasteja", false):
+		p.merge(RASTEJANDO)
 	p.merge(d.pose, true)
-	b.sombra.visible = not d.get("engatinha", false) and lugar != &"grade" and not Lugares.colado(id, lugar)
+	b.sombra.visible = not d.get("engatinha", false) and not d.get("rasteja", false) and lugar != &"grade" and not Lugares.colado(id, lugar)
 	b.encarar(camera, 0.0)
 	b.posar(p, true)
 	b.expressao(d.get("rosto", &"neutro"), true)

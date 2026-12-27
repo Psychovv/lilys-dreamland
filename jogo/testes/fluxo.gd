@@ -110,6 +110,18 @@ func _percorrer() -> void:
 		var r: Rect2 = Mapa.SALAS[id][2]
 		await _ponto(h.mapa.get_global_rect().position + (r.position + r.size * Vector2(0.35, 0.2)) * h.mapa.size)
 		_conferir(n.turno.sala == id, "sala " + id)
+	var coruja: IAEspreita = n.turno.get_node("Coruja")
+	coruja.lado = "E"
+	coruja.indice = 0
+	coruja.arrasto = 1.0
+	n._trocar_sala(&"cozinha")
+	await _quadros(2)
+	_conferir(n._falha >= 1.0, "a câmera cai enquanto a coruja se arrasta")
+	coruja.arrasto = 0.0
+	n._mostrar()
+	await _esperar(0.6)
+	_conferir(n._falha == 0.0 and n.bonecos["coruja"].visible, "a imagem volta com a coruja lá")
+	coruja._voltar()
 	await _tocar(h.barra)
 	_conferir(not n.turno.monitor, "fecha as câmeras")
 	await _tocar(h.get_node("Raiz/Pausar"))
