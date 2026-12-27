@@ -7,11 +7,14 @@ signal porta(lado: String)
 signal luz(lado: String)
 signal monitor
 signal sala(id: StringName)
+signal desligar
 signal sair
 
 var turno: Turno
 var _fila: PackedStringArray = []
 var _tempo_legenda := 0.0
+var _fala := "" ## legenda da ligação
+var _em_chamada := false
 var _letras := 0.0
 var _apagado := false
 var _vira := 0.0 ## -1 a 1: para onde a câmera está virada
@@ -42,6 +45,7 @@ func _ready() -> void:
 	uso.draw.connect(_desenhar_uso)
 	vira.draw.connect(_desenhar_vira)
 	$Raiz/Pausar.pressed.connect(pausar)
+	$Raiz/Desligar.pressed.connect(desligar.emit)
 	$Pausa/Centro/Painel/Lista/Continuar.pressed.connect(pausar)
 	$Pausa/Centro/Painel/Lista/Sair.pressed.connect(sair.emit)
 	Tela.formato_mudou.connect(_arrumar)
@@ -84,6 +88,7 @@ func _arrumar() -> void:
 		_por(mapa, Vector2(m + 10, t.y - m - 92 - 30 - (t.x - 2 * m) * Mapa.PROPORCAO), Vector2(t.x - 2 * m - 20, (t.x - 2 * m) * Mapa.PROPORCAO))
 		_por(recado, Vector2(m, topo + 130), Vector2(t.x - 2 * m, 120))
 		_por($Raiz/Pausar, Vector2(t.x / 2 - 32, topo + 38), Vector2(64, 56))
+		_por($Raiz/Desligar, Vector2(esq, topo + 78), Vector2(210, 48))
 	else:
 		var b := Vector2(112, 118)
 		var y := t.y * 0.40
@@ -102,6 +107,7 @@ func _arrumar() -> void:
 			_por(barra, Vector2(t.x / 2 - 260, t.y - m - 66), Vector2(520, 66))
 			_por(recado, Vector2(t.x / 2 - 330, t.y - m - 66 - 112), Vector2(660, 96))
 		_por($Raiz/Pausar, Vector2(esq, topo + 78), Vector2(56, 48))
+		_por($Raiz/Desligar, Vector2(esq + 68, topo + 78), Vector2(210, 48))
 	_por(nome_sala, mapa.position - Vector2(0, 54), Vector2(mapa.size.x, 48))
 
 
@@ -147,6 +153,25 @@ func recados(lista: PackedStringArray) -> void:
 	_tempo_legenda = 0.8
 
 
+## Começo e fim da ligação: mostra o botão de desligar e segura os recados.
+func chamada(ativa: bool) -> void:
+	_em_chamada = ativa
+	$Raiz/Desligar.visible = ativa
+
+
+## O que ela está dizendo agora. Avisos do jogo passam na frente e depois a legenda volta.
+func fala(texto: String) -> void:
+	_fala = texto
+	if _tempo_legenda <= 0.0:
+		_mostrar_fala()
+
+
+func _mostrar_fala() -> void:
+	recado.text = _fala
+	recado.visible_characters = -1
+	_letras = -1.0
+
+
 func legenda(texto: String, tempo: float) -> void:
 	recado.text = texto
 	recado.visible_characters = -1
@@ -166,7 +191,10 @@ func _process(delta: float) -> void:
 		recado.visible_characters = int(_letras)
 	_tempo_legenda -= delta
 	if _tempo_legenda <= 0.0:
-		if _fila.is_empty():
+		if _em_chamada:
+			if recado.text != _fala:
+				_mostrar_fala()
+		elif _fila.is_empty():
 			recado.text = ""
 		else:
 			recado.text = _fila[0]

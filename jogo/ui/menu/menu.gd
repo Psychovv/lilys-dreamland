@@ -44,7 +44,7 @@ func _ready() -> void:
 	_dispor("lily")
 	$Ui/Raiz/Lista/Novo.pressed.connect(_novo)
 	$Ui/Raiz/Lista/Continuar.pressed.connect(_continuar)
-	$Ui/Raiz/Lista/Personagens.pressed.connect(func() -> void: _ir("res://ui/extras/extras.tscn"))
+	$Ui/Raiz/Lista/Manual.pressed.connect(func() -> void: _ir("res://ui/manual/manual.tscn"))
 	$Ui/Raiz/Lista/Opcoes.pressed.connect(_opcoes)
 	$Ui/Raiz/Lista/Sair.pressed.connect(func() -> void: get_tree().quit())
 	$Ui/Raiz/Lista/Sair.visible = not OS.has_feature("mobile")
