@@ -1,6 +1,6 @@
 class_name Expressoes
 ## As caras de cada personagem. No jogo todos usam a neutra e encaram o jogador, e no bote usam "susto".
-## As outras da Lily são rascunho, para ajustar quando cada um tiver seu lugar e sua câmera no mapa.
+## As outras da Lily são rascunho e não aparecem. O olho pesado de cada lugar vem de "palp", na pose.
 ## Tudo é somado à pose do corpo. "sobr" vale para os dois lados; "sobrE" e "sobrD" somam só de um.
 ##   sobr: x sobe, y inclina (positivo = brava, negativo = triste), z aproxima do meio
 ##   palp: x fecha a de cima, y inclina (positivo = brava)      palp2: x negativo sobe a de baixo

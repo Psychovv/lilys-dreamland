@@ -297,6 +297,29 @@ func rota() -> void:
 			await foto("%s_%s_2" % [id, ia.caminho[i]])
 
 
+## Uma foto de cada um em cada lugar do mapa, sozinho e sem a interface. Aceita nomes e lugares: -- lugares /tmp lola,ed porta_e
+func lugares() -> void:
+	var a := OS.get_cmdline_user_args()
+	var n := await _noite()
+	n.hud.visible = false
+	n.turno.set_meta("pausado", true)
+	for id: String in (a[2].split(",") if a.size() > 2 else PackedStringArray(Elenco.ORDEM)):
+		for l: StringName in Lugares.LUGARES[id]:
+			if a.size() > 3 and String(l) not in a[3].split(","):
+				continue
+			var s := Lugares.sala(l)
+			n.turno.monitor = s != &"escritorio"
+			n.turno.sala = s
+			n.turno.luz = {&"porta_e": "E", &"porta_d": "D"}.get(l, "")
+			n._alvo_giro = {&"porta_e": -0.9, &"porta_d": 0.9}.get(l, 0.0)
+			n._atualizar_luz()
+			n.sozinho = [id, l]
+			n._mostrar()
+			await esperar(0.9)
+			n._chiado = 0.0
+			await foto("%s-%s" % [id, l])
+
+
 func susto() -> void:
 	var a := OS.get_cmdline_user_args()
 	for id: String in (a[2].split(",") if a.size() > 2 else PackedStringArray(Elenco.ORDEM)):

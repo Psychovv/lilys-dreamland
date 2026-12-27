@@ -8,8 +8,8 @@ Feito em **Godot 4.7.2** com GDScript. Roda no Windows e no Android.
 | --- | --- |
 | ![Menu](docs/menu.jpg) | ![Escritório com a Lola na porta](docs/escritorio.jpg) |
 | ![Câmera do salão](docs/cameras.jpg) | ![Susto da Lily](docs/susto.jpg) |
-| ![Coruja escondida na oficina](docs/coruja.jpg) | ![Robby na sala de jogos](docs/sala_jogos.jpg) |
-| ![Kiki no playground, com a ventilação no teto](docs/playground.jpg) | ![Lola na cozinha](docs/cozinha.jpg) |
+| ![Coruja na câmera da oficina](docs/coruja.jpg) | ![Robby na sala de jogos](docs/sala_jogos.jpg) |
+| ![Kiki colada na câmera do playground](docs/playground.jpg) | ![Lola na câmera da cozinha](docs/cozinha.jpg) |
 
 ## Abrir e jogar
 
@@ -62,13 +62,15 @@ No celular, use os botões e arraste para virar a cabeça. Funciona deitado ou e
 | Dificuldade e recados de uma noite | `jogo/dados/noites/noite_N.tres` |
 | Nome, descrição e dica de um personagem | `jogo/dados/personagens/*.tres` |
 | Posição de cada personagem no mapa | `jogo/dados/lugares.gd` |
-| Poses, a cara em cada lugar e o bote do susto | `jogo/personagens/poses.gd` |
+| Pose, luz e cara de cada um em cada lugar, e o bote do susto | `jogo/personagens/poses.gd` |
 | Expressões do rosto | `jogo/personagens/expressoes.gd` |
 | Desenho do mapa e botões das câmeras | `jogo/ui/hud/mapa.gd` |
 | Caminho, desvio e velocidade de cada um | `jogo/noite/noite.tscn`, nós dentro de `Turno` |
 | Duração da hora e gasto de energia | `jogo/noite/noite.tscn`, nó `Turno` |
 | Cores e fontes da interface | `jogo/ui/tema.tres` |
-| Claridade das salas | `jogo/salas/*.tscn`, propriedade `exposicao` |
+| Claridade das salas | `jogo/salas/*.tscn`, propriedades `exposicao` e `contraste` |
+| Filtro da imagem (cor, grão, sombras, curvatura) | `jogo/efeitos/pos.gdshader` |
+| Nitidez do 3D | `LINHAS_3D` em `jogo/nucleo/tela.gd` |
 
 Os `.tres` e `.tscn` abrem no inspetor do Godot, sem precisar programar.
 
@@ -102,6 +104,9 @@ godot --headless --path jogo --fixed-fps 60 --scene res://testes/fluxo.tscn
 
 # salva fotos das telas em /tmp (noite, cameras, menu, extras, susto ou apagao)
 godot --path jogo --fixed-fps 60 --scene res://testes/foto.tscn -- noite /tmp
+
+# cada personagem em cada lugar do mapa, sozinho e sem a interface (aceita nomes e lugares)
+godot --path jogo --fixed-fps 60 --scene res://testes/foto.tscn -- lugares /tmp lola,ed
 
 # corpo, costas, rosto e perfil dos bonecos, com luz de estúdio
 godot --path jogo --fixed-fps 60 --scene res://testes/foto.tscn -- modelos /tmp lily,ed

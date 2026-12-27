@@ -3,6 +3,9 @@ extends CanvasLayer
 
 signal formato_mudou
 
+## Linhas da imagem 3D, seja qual for a tela. Pouca resolução deixa com jeito de imagem renderizada antes, e pesa menos no celular.
+const LINHAS_3D := 600.0
+
 var em_pe := false
 var trocando := false
 var _pano: ColorRect
@@ -28,6 +31,7 @@ func _ajustar() -> void:
 	var t := get_tree().root.size
 	em_pe = t.y > t.x
 	get_tree().root.content_scale_size = Vector2i(720, 1280) if em_pe else Vector2i(1280, 720)
+	get_tree().root.scaling_3d_scale = clampf(LINHAS_3D / maxf(1.0, minf(t.x, t.y)), 0.35, 1.0)
 	formato_mudou.emit()
 
 

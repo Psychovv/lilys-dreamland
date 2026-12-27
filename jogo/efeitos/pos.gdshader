@@ -1,41 +1,75 @@
 shader_type canvas_item;
-// Acabamento da imagem: granulação, vinheta, desvio de cor e, nas câmeras, linhas e chiado.
-uniform sampler2D tela : hint_screen_texture, repeat_disable, filter_linear;
+// Acabamento da imagem. Tira a cara de 3D em tempo real e deixa com jeito de imagem renderizada antes,
+// guardada com pouca qualidade e vista num monitor velho. Na ordem:
+//   panorama   as bordas esticam na vertical, como a sala do FNaF
+//   relevo     contraste entre cada ponto e a vizinhança, e contorno reforçado
+//   halo       a luz forte vaza em volta
+//   cor        borrada como em imagem comprimida, quase sem saturação, sombras frias
+//   tons       poucos degraus de claro e escuro, com o grão disfarçando
+//   monitor    linhas, faixa rolando, chiado (só com `camera`)
+uniform sampler2D tela : hint_screen_texture, repeat_disable, filter_linear_mipmap;
 uniform float camera = 0.0;    // 1 quando está no monitor
 uniform float chiado = 0.0;    // 0 a 1
 uniform float escuro = 0.0;    // 0 a 1
 uniform float vermelho = 0.0;
-uniform float grao = 0.055;
-uniform float vinheta = 0.7;
-uniform float desvio = 0.0012;
-uniform float claridade = 0.86; // menor que 1 abre as sombras
+uniform float panorama = 0.16; // 0 desliga
+uniform float saturacao = 0.62;
+uniform float grao = 0.05;
+uniform float vinheta = 0.85;
+uniform float desvio = 0.0010;
+uniform float claridade = 0.96; // menor que 1 abre as sombras
+uniform float negro = 0.012;    // tudo abaixo disto vira preto
+uniform float tons = 40.0;      // degraus de luz
 
 float r(vec2 p) { return fract(sin(dot(p, vec2(12.9898, 78.233))) * 43758.5453); }
+float luma(vec3 c) { return dot(c, vec3(0.3, 0.59, 0.11)); }
 
 void fragment() {
-	vec2 uv = SCREEN_UV;
-	vec2 d = uv - 0.5;
-	// curvatura leve de monitor antigo
-	uv += d * dot(d, d) * 0.07 * camera;
+	vec2 d = SCREEN_UV - 0.5;
+	// panorama: quanto mais longe do meio na horizontal, mais a coluna estica na vertical
+	vec2 uv = vec2(SCREEN_UV.x, 0.5 + d.y * (1.0 - panorama * 4.0 * d.x * d.x));
+	uv += (uv - 0.5) * dot(d, d) * 0.05 * camera; // vidro do monitor
 	float t = floor(TIME * 24.0);
-	float pulo = step(0.985, r(vec2(floor(uv.y * 40.0), t))) * (0.25 * chiado + 0.010 * camera);
-	uv.x += pulo * (r(vec2(t, floor(uv.y * 40.0))) - 0.5);
-	float k = desvio * (1.0 + camera * 1.2 + chiado * 9.0 + vermelho * 5.0);
-	vec3 c;
-	c.r = textureLod(tela, uv + d * k * 3.0, 0.0).r;
-	c.g = textureLod(tela, uv, 0.0).g;
-	c.b = textureLod(tela, uv - d * k * 3.0, 0.0).b;
-	c = pow(max(c, vec3(0.0)), vec3(claridade));
-	float n = r(floor(FRAGCOORD.xy / 1.5) + t * 3.0);
-	float cinza = dot(c, vec3(0.3, 0.59, 0.11));
-	c = mix(c, mix(vec3(cinza), c, 0.55) * vec3(0.90, 1.04, 0.98), camera);
-	c *= 1.0 - camera * 0.16 * (0.5 + 0.5 * sin(FRAGCOORD.y * 2.1));
+	float linha = floor(uv.y * 40.0);
+	float pulo = step(0.985, r(vec2(linha, t))) * (0.25 * chiado + 0.008 * camera);
+	uv.x += pulo * (r(vec2(t, linha)) - 0.5);
+
+	float k = desvio * (1.0 + camera * 1.2 + chiado * 9.0 + vermelho * 5.0) * 3.0;
+	vec3 c = textureLod(tela, uv, 0.0).rgb;
+	c.r = textureLod(tela, uv + d * k, 0.0).r;
+	c.b = textureLod(tela, uv - d * k, 0.0).b;
+	vec3 perto = textureLod(tela, uv, 1.6).rgb;
+	vec3 longe = textureLod(tela, uv, 4.5).rgb;
+
+	float l = luma(c);
+	float lp = luma(perto);
+	float ll = luma(longe);
+	float claro = l + (l - lp) * 0.55 + (lp - ll) * 0.28;
+	claro = max(claro, 0.0) + max(ll - 0.30, 0.0) * 0.35;
+	// a cor vem da versão borrada, como em imagem comprimida
+	vec3 cor = mix(c, perto, 0.75);
+	cor = cor / max(luma(cor), 0.004);
+	float s = saturacao * mix(1.0, 0.62, camera) * smoothstep(0.0, 0.10, claro);
+	cor = mix(vec3(1.0), min(cor, vec3(3.2)), s);
+	cor *= mix(vec3(0.84, 0.95, 1.16), mix(vec3(1.03, 1.0, 0.94), vec3(0.96, 1.02, 0.98), camera), smoothstep(0.02, 0.38, claro));
+
+	claro = pow(max(claro - negro, 0.0) / (1.0 - negro), claridade);
+	float n = r(floor(FRAGCOORD.xy / 1.5) + t * 3.0) - 0.5;
+	float raiz = sqrt(claro);
+	raiz = floor(raiz * tons + 0.5 + n * 0.9) / tons;
+	claro = raiz * raiz;
+	c = claro * cor;
+
+	// monitor
+	c *= 1.0 - camera * 0.15 * (0.5 + 0.5 * sin(FRAGCOORD.y * 2.1));
 	float faixa = smoothstep(0.10, 0.0, abs(fract(uv.y - TIME * 0.09) - 0.5));
-	c += faixa * 0.035 * camera;
-	c = mix(c, vec3(r(floor(FRAGCOORD.xy / 2.5) + t * 5.0)) * 0.6, clamp(chiado, 0.0, 1.0));
-	c += (n - 0.5) * (grao + camera * 0.05);
+	c += faixa * 0.022 * camera;
+	float risco = r(vec2(floor(FRAGCOORD.x / 5.0), floor(FRAGCOORD.y / 1.6)) + t * 5.0); // chiado deitado, de fita
+	c += (risco - 0.5) * camera * 0.045 * (0.6 + 0.8 * r(vec2(t, 3.0)));
+	c = mix(c, vec3(r(floor(FRAGCOORD.xy / vec2(3.5, 2.0)) + t * 5.0)) * 0.6, clamp(chiado, 0.0, 1.0));
+	c += n * grao;
 	c = mix(c, c * vec3(1.35, 0.35, 0.35), vermelho);
-	c *= 1.0 - smoothstep(0.18, 0.95, length(d * vec2(1.0, 0.92)) * 1.28) * vinheta;
+	c *= 1.0 - smoothstep(0.16, 0.92, length(d * vec2(1.0, 0.92)) * 1.28) * vinheta;
 	c *= 1.0 - escuro;
-	COLOR = vec4(c, 1.0);
+	COLOR = vec4(max(c, vec3(0.0)), 1.0);
 }

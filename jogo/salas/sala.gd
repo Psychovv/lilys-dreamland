@@ -11,6 +11,10 @@ const SUJEIRA := preload("res://efeitos/sujeira.png")
 @export var luz_d: Texture2D
 ## Intensidade geral da sala (deixa mais clara ou mais escura).
 @export_range(0.0, 8.0) var exposicao := 2.7
+## Quanto das luzes da sala chega nos bonecos. O resto vem da luz de cada um (Poses, "luz").
+@export_range(0.0, 1.0) var luz_boneco := 0.22
+## Menor que 1 abre as sombras do cenário; maior, fecha.
+@export_range(0.3, 2.0) var contraste := 0.85
 ## Chance de a lâmpada falhar a cada segundo.
 @export_range(0.0, 1.0) var mau_contato := 0.25
 
@@ -31,6 +35,8 @@ func _ready() -> void:
 		for i in malha.mesh.get_surface_count():
 			malha.set_surface_override_material(i, _criar_material(malha.mesh.surface_get_material(i).resource_name))
 	for l: Light3D in luzes.get_children():
+		l.light_energy *= luz_boneco
+		l.light_cull_mask = 1 # quem está colado na câmera sai desta camada e fica só com a própria luz
 		_energia_original[l] = l.light_energy
 
 
@@ -47,6 +53,7 @@ func _criar_material(nome: String) -> ShaderMaterial:
 	m.set_shader_parameter("luz_e", luz_e)
 	m.set_shader_parameter("luz_d", luz_d)
 	m.set_shader_parameter("exposicao", exposicao)
+	m.set_shader_parameter("contraste", contraste)
 	if nome.begins_with("tex_"):
 		m.set_shader_parameter("usa_textura", true)
 		m.set_shader_parameter("cor_tex", load("res://salas/texturas/%s.png" % nome.trim_prefix("tex_")))

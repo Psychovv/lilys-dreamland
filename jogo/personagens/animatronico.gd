@@ -25,6 +25,20 @@ var juntas := {}
 var olhos: Array[ShaderMaterial] = []
 var sombra: MeshInstance3D ## mancha escura no chão, embaixo dos pés
 var alvo_olhar: Node3D
+## Atualizações por segundo. 0 é liso; nas câmeras fica baixo, para parecer imagem parada.
+var quadros := 0.0
+## Imóvel, sem balançar: só os espasmos, a piscada e o olhar.
+var imovel := false
+var _mira := Quaternion.IDENTITY ## giro que aponta a cabeça para quem ela encara
+var _chave: SpotLight3D
+var _chave_forca := 0.0
+var luz := 1.0: ## quanto a luz dele está acesa. Na porta acompanha o botão da luz
+	set(v):
+		luz = v
+		if _chave:
+			_chave.visible = _chave_forca * v > 0.01
+			_chave.light_energy = _chave_forca * v
+var _espera := 0.0
 var _repouso := {}
 var _alvo := {}
 var _atual := {}
@@ -113,6 +127,48 @@ func expressao(e: Variant, ja := false) -> void:
 		_aplicar(Vector3.ZERO)
 
 
+## Aponta o rosto para `alvo`, por mais torto que o corpo esteja. O giro de "cabeca" na pose vira um ajuste por cima.
+func encarar(alvo: Vector3, quanto := 1.0) -> void:
+	_mira = Quaternion.IDENTITY
+	if quanto > 0.0:
+		var n: Node3D = juntas["cabeca"]
+		var d := ((n.get_parent() as Node3D).global_transform.basis.orthonormalized().inverse() * (alvo - rosto())).normalized()
+		var q := Quaternion(Vector3.BACK, d) if d.z > -0.98 else Quaternion.IDENTITY
+		var a := q.get_angle()
+		if a > 0.001:
+			_mira = Quaternion(q.get_axis(), minf(a, deg_to_rad(95.0)) * quanto)
+	_aplicar(Vector3.ZERO)
+
+
+## Uma luz dura só dele, com sombra. `de` é: graus para o lado (0 = de onde a câmera está, positivo = direita da tela),
+## graus para cima e força. Força 0 apaga.
+func iluminar(camera: Vector3, de: Vector3, cor: Color, camada: int) -> void:
+	_chave_forca = de.z
+	if de.z <= 0.0:
+		luz = 0.0
+		return
+	if _chave == null:
+		_chave = SpotLight3D.new()
+		_chave.top_level = true
+		_chave.shadow_enabled = true
+		_chave.shadow_blur = 0.5
+		_chave.shadow_bias = 0.04
+		_chave.spot_angle = 34.0
+		_chave.spot_attenuation = 0.6
+		_chave.light_specular = 0.8
+		add_child(_chave)
+	var r := rosto()
+	var v := (camera - r) * Vector3(1, 0, 1)
+	v = Basis(Vector3.UP, deg_to_rad(de.x)) * v.normalized()
+	v = (v * cos(deg_to_rad(de.y)) + Vector3.UP * sin(deg_to_rad(de.y))) * 2.2 * porte
+	_chave.light_cull_mask = camada
+	_chave.light_color = cor
+	luz = luz
+	_chave.spot_range = 6.0 * porte
+	_chave.global_position = r + v
+	_chave.look_at(r + Vector3(0, -0.25 * porte, 0), Vector3.UP if absf(de.y) < 80.0 else Vector3.BACK)
+
+
 func olho_acoes(parametro: String, valor: Variant) -> void:
 	if parametro == "tamanho":
 		_tam_pedido = valor
@@ -130,6 +186,12 @@ func rosto() -> Vector3:
 func _process(delta: float) -> void:
 	if not is_visible_in_tree():
 		return
+	if quadros > 0.0:
+		_espera += delta
+		if _espera < 1.0 / quadros:
+			return
+		delta = _espera
+		_espera = 0.0
 	_t += delta
 	var k := 1.0 - exp(-rapidez * delta)
 	for j: String in _alvo:
@@ -143,7 +205,8 @@ func _process(delta: float) -> void:
 		if _tique < -randf_range(1.5, 7.0):
 			_tique = randf_range(0.08, 0.3)
 			_tique_giro = Vector3(randf_range(-5, 5), randf_range(-12, 12), randf_range(-8, 8)) * tiques
-		extra = Vector3(sin(_t * 1.1) * 0.8, sin(_t * 0.7) * 1.2, 0) * tiques
+		if not imovel:
+			extra = Vector3(sin(_t * 1.1) * 0.8, sin(_t * 0.7) * 1.2, 0) * tiques
 		if _tique > 0.0:
 			extra += _tique_giro * (0.6 + 0.4 * sin(_t * 70.0))
 	if _vivo:
@@ -254,4 +317,4 @@ func _aplicar(extra: Vector3) -> void:
 			e.x += extra.x * 0.6
 		if _vivo:
 			e = _rosto(j, n, e)
-		n.quaternion = giro(e)
+		n.quaternion = _mira * giro(e) if j == "cabeca" else giro(e)

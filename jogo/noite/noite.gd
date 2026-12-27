@@ -17,6 +17,7 @@ var bonecos := {}
 var _alvo_giro := 0.0   ## -1 a 1
 var _giro := 0.0
 var _chiado := 0.0
+var sozinho := [] ## [quem, onde]: só para as fotos de teste
 var _fim := false
 var _apagao := -1.0
 var _apagao_fim := 0.0
@@ -65,7 +66,7 @@ func _ready() -> void:
 	hud.monitor.connect(_monitor)
 	hud.sala.connect(_trocar_sala)
 	hud.sair.connect(func() -> void: Tela.ir("res://ui/menu/menu.tscn"))
-	Tela.formato_mudou.connect(_ajustar_lente)
+	Tela.formato_mudou.connect(_ao_girar_tela)
 	turno.comecar(Estado.noite_escolhida)
 	_mostrar()
 	_ajustar_lente()
@@ -103,6 +104,9 @@ func _process(delta: float) -> void:
 		_mover_camera(delta)
 		_animar_ed(delta)
 		_animar_presenca(delta)
+		for b: Animatronico in bonecos.values():
+			if b.visible and b.has_meta("porta"):
+				b.luz = (salas[&"escritorio"] as Escritorio).luz_do_lado(b.get_meta("porta"))
 	if _apagao >= 0.0 and not _fim:
 		_animar_apagao(delta)
 	pos.set_shader_parameter("camera", 1.0 if turno.monitor else 0.0)
@@ -129,16 +133,33 @@ func _mostrar() -> void:
 
 func _por_boneco(id: String) -> void:
 	var b: Animatronico = bonecos[id]
-	var lugar := turno.onde_esta(id)
+	var lugar: StringName = turno.onde_esta(id) if sozinho.is_empty() else (sozinho[1] if id == sozinho[0] else &"fora")
 	var sala := Lugares.sala(lugar)
 	b.visible = sala == _sala_atual()
 	if not b.visible:
 		return
 	Poses.colocar(b, id, lugar, salas[sala], salas[sala].camera.global_position)
 	var na_porta := lugar in [&"porta_e", &"porta_d"]
+	if na_porta:
+		b.set_meta("porta", "E" if lugar == &"porta_e" else "D")
+	else:
+		b.remove_meta("porta")
+	var dele := 4 << Elenco.ORDEM.find(id) # camada da luz que é só dele
 	for m: MeshInstance3D in b.find_children("*", "MeshInstance3D", true, false):
-		m.layers = CAMADA_PORTA if na_porta else 1
+		m.layers = dele | (CAMADA_PORTA if na_porta else (0 if Lugares.colado(id, lugar) else 1))
+	b.luz = 0.0 if na_porta else 1.0
+	Poses.iluminar(b, id, lugar, salas[sala].camera.global_position, dele)
+	# na câmera o boneco é quase uma foto: imóvel e aos trancos
+	b.imovel = sala != &"escritorio"
+	b.quadros = 10.0 if b.imovel and id != "ed" else 0.0
 	b.tiques = 0.0 if id == "cao" else (0.6 if na_porta else 1.0) # o Robby nunca se mexe à vista
+
+
+func _ao_girar_tela() -> void:
+	if _fim or _apagao >= 0.0:
+		_ajustar_lente()
+	else:
+		_mostrar() # quem está colado na câmera muda de lugar com a tela em pé
 
 
 func _ajustar_lente() -> void:
@@ -318,6 +339,8 @@ func _animar_ed(delta: float) -> void:
 	p["canelaD"] = Vector3(maxf(0.0, -f) * 55 + 8, 0, 0)
 	p["tronco"] = Vector3(16, -8 * f, 0)
 	b.posar(p, true)
+	b.encarar(s.camera.global_position)
+	Poses.iluminar(b, "ed", lugar, s.camera.global_position, 4 << Elenco.ORDEM.find("ed"))
 
 
 ## Respiração quando tem alguém parado na porta com a luz apagada.
@@ -383,6 +406,8 @@ func _animar_apagao(delta: float) -> void:
 		Som.tocar("caixinha", -1, -2)
 		_alvo_giro = -0.8
 		Poses.colocar(b, "lily", &"apagao", salas[&"escritorio"], camera.global_position)
+		b.luz = 0.0
+		b.quadros = 0.0
 		for m: MeshInstance3D in b.find_children("*", "MeshInstance3D", true, false):
 			m.layers = CAMADA_PORTA
 		b.olho_acoes("brilho", 1.6)

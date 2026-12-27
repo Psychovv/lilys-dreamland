@@ -35,6 +35,9 @@ func atacar(b: Animatronico, ficha: Personagem, cam: Camera3D) -> void:
 	b.visible = true
 	b.scale = Vector3.ONE
 	b.tiques = 0.0
+	b.quadros = 0.0
+	b.encarar(Vector3.ZERO, 0.0)
+	b.iluminar(Vector3.ZERO, Vector3.ZERO, Color.BLACK, 0)
 	b.sombra.visible = false
 	b.alvo_olhar = null
 	b.olho_acoes("tamanho", 0.45)

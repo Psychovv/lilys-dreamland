@@ -58,6 +58,11 @@ func luz(lado: String, valor: bool) -> void:
 	_luz_pedida[lado] = valor
 
 
+## Quanto a luz do corredor está acesa agora, de 0 a 1, já com as falhas.
+func luz_do_lado(lado: String) -> float:
+	return _luz[lado]
+
+
 ## Sem energia: tudo apaga e as portas abrem.
 func apagao() -> void:
 	energia = false
@@ -88,6 +93,6 @@ func _process(delta: float) -> void:
 		parametro("forca_" + l.to_lower(), a if a > 0.004 else 0.0)
 		var o: OmniLight3D = get_node("LuzCorredor" + l)
 		o.visible = _luz[l] > 0.01
-		o.light_energy = 2.2 * _luz[l]
+		o.light_energy = 0.7 * _luz[l]
 	_giro = move_toward(_giro, 1.0 if energia else 0.0, delta * 0.4)
 	helice.rotate_z(delta * 16.0 * _giro)
