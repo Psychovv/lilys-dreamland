@@ -10,16 +10,11 @@ const POSES := {
 	"cao": {"bracoE": Vector3(-52, 14, 0), "antebracoE": Vector3(-85, 0, 0), "bracoD": Vector3(-10, -12, 0), "antebracoD": Vector3(-35, 0, 0)},
 }
 
-## Na ficha o rosto passeia por estas caras, uma a cada poucos segundos.
-const DESFILE: Array[StringName] = [&"neutro", &"curioso", &"sorriso", &"vazio", &"bravo"]
-const TEMPO_CARA := 2.6
-
 var indice := 0
 var boneco: Animatronico
 var _giro := 0.0
 var _vel := 0.35
 var _assustando := false
-var _t_cara := 0.0
 
 @onready var camera: Camera3D = $Camera
 @onready var susto: Susto = $Susto
@@ -96,10 +91,9 @@ func _por_no_lugar() -> void:
 	boneco.scale = Vector3.ONE
 	boneco.visible = true
 	boneco.sombra.visible = true
-	boneco.posar(POSES[boneco.id], true)
 	boneco.alvo_olhar = camera
-	_t_cara = 0.0
-	boneco.expressao(DESFILE[0], true)
+	boneco.posar(POSES[boneco.id], true)
+	boneco.expressao(&"neutro", true)
 
 
 func _process(delta: float) -> void:
@@ -107,8 +101,6 @@ func _process(delta: float) -> void:
 		return
 	_vel = lerpf(_vel, 0.35, 1.0 - exp(-1.5 * delta))
 	_giro += _vel * delta
-	_t_cara += delta
-	boneco.expressao(DESFILE[int(_t_cara / TEMPO_CARA) % DESFILE.size()])
 	boneco.rotation = Vector3(0, _giro - 0.4, 0)
 
 

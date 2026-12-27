@@ -88,31 +88,35 @@ func modelos() -> void:
 			await foto("%s_%s" % [id, v[0]])
 
 
-## Todas as expressões de quem já tem o rosto articulado, de frente e de lado, e a piscada.
+## O rosto de cada um: parado, olhando para os lados, piscando e com as peças nos extremos, de frente e de lado.
+## Com nomes no fim, sai também cada expressão deles: -- caras /tmp lily
 func caras() -> void:
 	var a := OS.get_cmdline_user_args()
 	var m := await _estudio()
-	for id: String in (a[2].split(",") if a.size() > 2 else PackedStringArray(Expressoes.CARAS.keys())):
+	for id: String in (a[2].split(",") if a.size() > 2 else PackedStringArray(Elenco.ORDEM)):
 		var b := await _modelo(m, id)
 		b.alvo_olhar = m.camera
+		b.set_process(false)
 		m.camera.fov = 26
 		m.camera.position = Vector3(0, b.rosto().y + 0.02, 1.75 * b.porte)
-		for c: StringName in (Expressoes.CARAS[id] as Dictionary).keys():
-			b.olho_acoes("tamanho", 0.45 if c == &"susto" else 1.0)
-			b.posar({"boca": Vector3(26, 0, 0), "cabeca": Vector3(-14, 0, 0), "avanco": Vector3(0, -40, 10)} if c == &"susto" else {}, true)
-			b.expressao(c, true)
+		var provas := {
+			"parado": {}, "piscada": {},
+			"bravo_max": {"sobr": Vector3(-12, 22, 3), "palp": Vector3(10, 16, 0), "palp2": Vector3(-14, 0, 0), "orelha": Vector3(-28, -16, 0)},
+			"triste_max": {"sobr": Vector3(12, -18, 0), "palp": Vector3(22, -10, 0), "orelha": Vector3(8, 10, 0)},
+			"boca_max": {"sorriso": 1.0, "boca": Vector3(-6, 0, 0)},
+		}
+		if a.size() > 2:
+			for c: StringName in (Expressoes.CARAS[id] as Dictionary):
+				provas[String(c)] = Expressoes.CARAS[id][c]
+		for c: String in provas:
+			b._cara = Expressoes.cara(id, &"neutro")
+			b._cara.merge(provas[c], true)
+			b._pisca = -0.08 if c == "piscada" else 1.0
+			b._mostrar_cara()
 			for g: float in [0.0, 38.0]:
 				b.rotation_degrees.y = g
+				b._aplicar(Vector3.ZERO)
 				await foto("%s_%s_%d" % [id, c, g])
-		b.olho_acoes("tamanho", 1.0)
-		b.posar({}, true)
-		b.expressao(&"neutro", true)
-		b.set_process(false)
-		b._pisca = -0.08
-		b._aplicar(Vector3.ZERO)
-		for g: float in [0.0, 38.0]:
-			b.rotation_degrees.y = g
-			await foto("%s_piscada_%d" % [id, g])
 
 
 func _estudio() -> Node:

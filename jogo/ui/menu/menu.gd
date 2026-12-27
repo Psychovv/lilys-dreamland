@@ -14,8 +14,6 @@ const ESPASMOS: Array[Dictionary] = [
 	{"cabeca": Vector3(-20, 0, 0), "tronco": Vector3(16, 0, 0), "boca": Vector3(40, 0, 0), "avanco": Vector3(0, -34, 6), "bracoE": Vector3(-88, 26, 0), "bracoD": Vector3(-80, -28, 0), "antebracoE": Vector3(-45, 0, 0), "antebracoD": Vector3(-50, 0, 0)},
 	{"cabeca": Vector3(26, 0, 60)},
 ]
-const CARAS: Array[StringName] = [&"neutro", &"curioso", &"sorriso", &"sorriso", &"vazio"]
-const CARAS_ESPASMO: Array[StringName] = [&"bravo", &"vazio", &"susto"]
 const AVISO := "Fangame gratuito e não oficial, inspirado em Five Nights at Freddy's.\nContém sustos e sons altos."
 const FILA := {0: Vector3(-1.75, 0.44, -1.2), 1: Vector3(-0.62, 0.44, -1.55), 2: Vector3(0.62, 0.44, -1.5), 3: Vector3(1.75, 0.44, -1.1), 4: Vector3(0.05, 0.44, -1.75)}
 const LADO_CORUJA := Vector3(-2.75, 0, 0.1)
@@ -122,7 +120,6 @@ func _dispor(id: String) -> void:
 			b.rapidez = 9.0
 			b.olho_acoes("brilho", 0.05)
 			b.posar(POSES[randi() % POSES.size()], true)
-			b.expressao(CARAS.pick_random(), true)
 		elif o == "coruja":
 			b.position = palco.position + LADO_CORUJA
 			b.rotation_degrees.y = 34.0
@@ -135,7 +132,6 @@ func _dispor(id: String) -> void:
 			b.tiques = 0.35
 			b.olho_acoes("brilho", 0.5)
 			b.posar({"cabeca": Vector3(10, [8, -10, 12, -6, 5][n], 0), "bracoE": Vector3(-6, 7, 0), "bracoD": Vector3(-6, -7, 0)}, true)
-			b.expressao(&"vazio", true)
 			n += 1
 
 
@@ -178,12 +174,10 @@ func _evento() -> void:
 	Som.tocar("glitch", 0, -14, randf_range(0.7, 1.2))
 	b.olho_acoes("tamanho", 0.5)
 	b.posar(ESPASMOS.pick_random(), true)
-	b.expressao(CARAS_ESPASMO.pick_random(), true)
 	await get_tree().create_timer(_espasmo).timeout
 	if is_inside_tree():
 		b.olho_acoes("tamanho", 1.0)
 		b.posar(POSES.pick_random(), true)
-		b.expressao(CARAS.pick_random(), true)
 
 
 func _input(ev: InputEvent) -> void:

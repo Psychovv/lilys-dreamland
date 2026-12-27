@@ -44,8 +44,7 @@ def chaikin(P,n=2,q=.2):
     return P
 def col(shape,c): o=np.empty(shape+(3,),F);o[:]=np.array(c,F)/255;return o
 def mix(o,m,c): m=np.clip(m,0,1)[...,None];return o*(1-m)+np.array(c,F)/255*m
-PARTS=[];JUNTAS={} # JUNTAS: posição das juntas do rosto, em coordenadas da cabeça
-VIVOS={'lily'} # quem já tem o rosto articulado: sobrancelhas, duas pálpebras, bochechas e orelhas soltas
+PARTS=[];JUNTAS={} # JUNTAS: posição das juntas do rosto (sobrancelha, pálpebra de baixo, bochecha e orelha), em coordenadas da cabeça
 def add(who,joint,mat,f,lo,hi,step,cf):
     """transforma o SDF em malha. A 4ª coluna da cor guarda a curvatura (.5 plano, 1 quina, 0 fresta), usada no desgaste"""
     ax=[np.arange(l-2*step,h+2*step,step,dtype=F) for l,h in zip(lo,hi)]
@@ -320,21 +319,24 @@ def fita(x,y,z,Q,R,k=1.5,sy=1.):
     d=1e3
     for i in range(len(Q)-1):d=smin(d,cap(x,y,z,Q[i],Q[i+1],R[i],R[i+1],sy),k)
     return d
+def casca(c0,r0,th,ang,sg,cor,borda):
+    """meia casca em volta do olho, que gira no centro dele. sg=1 é a pálpebra de cima, -1 a de baixo; ang é a altura da beirada em repouso"""
+    q,o,k=c0;a=np.radians(ang);sn,cs=np.sin(a),np.cos(a)
+    def f(x,y,z):
+        r=np.sqrt((x-q)**2+(y-o)**2+(z-k)**2);b=-((y-o)*sn+(z-k)*cs*sg+1.);return smax(np.abs(r-r0)-th-.6*np.exp(-(b/1.7)**2),b,1.5)
+    def c(x,y,z):return mix(col(x.shape,cor),(1.6-((y-o)*sn+(z-k)*cs*sg+1.))/1.6,borda)
+    return f,c
 def palpebras(w,n,s,q,k,p):
-    """duas meias cascas que giram no centro do olho. Deitadas para trás, somem dentro do crânio; girando, fecham o olho de verdade"""
-    def casca(r0,th,ang,sg):
-        a=np.radians(ang);sn,cs=np.sin(a),np.cos(a)
-        def f(x,y,z):
-            r=np.sqrt((x-q)**2+(y-OY)**2+(z-k)**2);b=-((y-OY)*sn+(z-k)*cs*sg+1.);return smax(np.abs(r-r0)-th-.6*np.exp(-(b/1.7)**2),b,1.5)
-        def c(x,y,z):return mix(col(x.shape,p['palp']),(1.6-((y-OY)*sn+(z-k)*cs*sg+1.))/1.6,PT)
-        return f,c
-    f,c=casca(21.9,.95,35,1);add(w,'palp'+n,'palpebra',f,(q-24,OY-24,k-18),(q+24,OY+24,k+24),.6,c)
-    f,c=casca(20.2,.6,40,-1);add(w,'palp2'+n,'palpebra',f,(q-22,OY-22,k-22),(q+22,OY+22,k+18),.6,c);JUNTAS['palp2'+n]=(q,OY,k)
-    m=dict(lily=4,lola=3,kiki=2,cao=2)[w];L=[] # cílios presos na beirada da pálpebra de cima: descem junto na piscada
+    """duas meias cascas. Deitadas para trás, somem dentro do crânio; girando, fecham o olho de verdade.
+    A beirada em repouso é igual em todos: quem tem o olho caído (o Ed) fecha pela cara neutra, em expressoes.gd"""
+    mt='fosco' if w=='ed' else 'palpebra'
+    f,c=casca((q,OY,k),21.9,.95,35,1,p['palp'],PT);add(w,'palp'+n,mt,f,(q-24,OY-24,k-18),(q+24,OY+24,k+24),.6,c)
+    f,c=casca((q,OY,k),20.2,.6,40,-1,p['palp'],PT);add(w,'palp2'+n,mt,f,(q-22,OY-22,k-22),(q+22,OY+22,k+18),.6,c);JUNTAS['palp2'+n]=(q,OY,k)
+    m=dict(lily=4,lola=3,kiki=2,cao=2).get(w,0);L=[] # cílios presos na beirada da pálpebra de cima: descem junto na piscada
     for i in range(m):
         dx=9.5+i*3.3;h=np.sqrt(22.6**2-dx**2);y,z=OY-h*np.cos(np.radians(33)),k+h*np.sin(np.radians(33));l=1-.1*i
         L.append(curva([(q+s*dx,y+1,z+.5),(q+s*(dx+4.5*l),y-6.5,z+1.5-i*.4),(q+s*(dx+11.5*l),y-9.5+i*.8,z+7.5*l-i*1.2)],8))
-    A=np.concatenate(L);add(w,'palp'+n,'preto',lambda x,y,z:np.min(np.broadcast_arrays(*[fita(x,y,z,Q,np.linspace(1.6,.35,8),.4) for Q in L]),0),A.min(0)-3,A.max(0)+3,.45,(20,14,20))
+    if L:A=np.concatenate(L);add(w,'palp'+n,'preto',lambda x,y,z:np.min(np.broadcast_arrays(*[fita(x,y,z,Q,np.linspace(1.6,.35,8),.4) for Q in L]),0),A.min(0)-3,A.max(0)+3,.45,(20,14,20))
 def cabeca(w):
     p=C[w];rx=p['rx'];G=w=='kiki';ED=w=='ed';ex=25;mw=31 if G else 36;lower=-60 if G else -53;H='cabeca';PL='feltro' if ED else 'plastico';OC=[(-ex,0),(ex,0)];jx=1 if G else 0
     # ---------------- crânio: testa, máscara dos olhos, bochechas
@@ -432,25 +434,13 @@ def cabeca(w):
             add(w,H,'metal',lambda x,y,z:np.minimum(np.sqrt((np.sqrt((x-q)**2+(z-k)**2)-8)**2+(y+38.6)**2)-1.1,sup(x,y,z,(q,-40.,k),(2.6,1.6,2.6),2)),(q-11,-44,k-11),(q+11,-34,k+11),.5,(44,37,36))
         else:
             PARTS.append((w,'olho'+n,'olho',np.array([q,OY,k],F),19.2,np.array(p['olho'],F)/255))
-            if w in VIVOS:palpebras(w,n,s,q,k,p)
-            cut=13. if not ED else 1.
-            def pl(x,y,z): # pálpebra grossa, com a beirada arredondada
-                r=np.sqrt((x-q)**2+(y-OY)**2+(z-k)**2);b=k+cut-(x-q)*s*(.10 if not ED else -.06)-z+(y-OY+15)*-.12;return smax(np.abs(r-20.9)-1.3-.55*np.exp(-(b/1.6)**2),b,1.5)
-            if w not in VIVOS:add(w,'palp'+n,'fosco' if ED else 'palpebra',pl,(q-24,OY-24,k-10),(q+24,OY+24,k+24),.6,lambda x,y,z:mix(col(x.shape,p['palp']),(k+cut-(x-q)*s*.1-z+(y-OY+15)*-.12+2.6)/1.4,PT))
-        if not ED and w not in VIVOS: # cílios curvos, saindo do canto de fora
-            m=dict(lily=4,lola=3,kiki=2,cao=2)[w];L=[]
-            for i in range(m):
-                a=(q+s*(12.5+i*2.),0,k+13.5-i*3.4);ya=sy(a[0],a[2],crania)-.8;l=1-.12*i;L.append(curva([(a[0],ya+1,a[2]),(a[0]+s*5.5*l,ya-1.6,a[2]+1.5-i*.5),(a[0]+s*11*l,ya-.5,a[2]+6.5-i*1.7)],7))
-            A=np.concatenate(L);add(w,H,'preto',lambda x,y,z:np.min(np.broadcast_arrays(*[fita(x,y,z,Q,np.linspace(1.6,.35,7),.4) for Q in L]),0),A.min(0)-3,A.max(0)+3,.45,(20,14,20))
+            palpebras(w,n,s,q,k,p)
         Q=curva([(q-s*13,28.5),(q-s*3,33),(q+s*8,32),(q+s*18.5,25)] if not ED else [(q-s*12,25),(q-s*3,29),(q+s*7,30),(q+s*17,26)],15);Q=np.array([(a,sy(a,b,crania)-.6,b) for a,b in Q],F)
-        if w in VIVOS: # peça grossa, com o fundo enterrado na testa: pode subir e inclinar sem abrir vão
-            JUNTAS['sobr'+n]=tuple(Q[7]);Rs=np.interp(np.linspace(0,1,15),[0,.12,.45,1],[3.1,4.3,4.1,1.8]);Q2=Q+np.array((0,7,0),F)
-            add(w,'sobr'+n,'sobr',lambda x,y,z:np.minimum(fita(x,y,z,Q,Rs,1.2),fita(x,y,z,Q2,Rs*.9,1.2,2.))+.16*np.sin((x*s*.8+z)*2.1),Q.min(0)-7,Q2.max(0)+9,.55,p['sobr'])
-        else:
-            add(w,H,'sobr',lambda x,y,z:fita(x,y,z,Q,np.interp(np.linspace(0,1,15),[0,.12,.45,1],[2.7,3.7,3.5,1.5]),1.2)+.16*np.sin((x*s*.8+z)*2.1),Q.min(0)-6,Q.max(0)+6,.55,p['sobr'])
+        # peça grossa, com o fundo enterrado na testa: pode subir e inclinar sem abrir vão
+        JUNTAS['sobr'+n]=tuple(Q[7]);Rs=np.interp(np.linspace(0,1,15),[0,.12,.45,1],[3.1,4.3,4.1,1.8]);Q2=Q+np.array((0,7,0),F)
+        add(w,'sobr'+n,'sobr',lambda x,y,z:np.minimum(fita(x,y,z,Q,Rs,1.2),fita(x,y,z,Q2,Rs*.9,1.2,2.))+.16*np.sin((x*s*.8+z)*2.1),Q.min(0)-7,Q2.max(0)+9,.55,p['sobr'])
         cx_=s*(rx-2);cz=-34 if not G else -36
-        B_='boch'+n if w in VIVOS else H
-        if w in VIVOS:JUNTAS[B_]=(cx_,-20,cz)
+        B_='boch'+n;JUNTAS[B_]=(cx_,-20,cz)
         add(w,B_,'brilho' if not ED else PL,lambda x,y,z:sup(x,y,z,(cx_,-25,cz),(14.5,15,16),2),(cx_-16,-42,cz-18),(cx_+16,-8,cz+18),.8,p['bochecha'])
         if not ED:
             u,v=.72,.69;add(w,B_,'metal',lambda x,y,z:np.sqrt((np.sqrt(((x-cx_)*v+(y+25)*u*s)**2+(z-cz)**2)-14.2)**2+((x-cx_)*s*u-(y+25)*v-3.2)**2)-1.1,(cx_-18,-44,cz-18),(cx_+18,-6,cz+18),.6,(120,112,116))
@@ -502,7 +492,7 @@ def cabeca(w):
             m=max(r)+12;add(w,J,PL,f,(c[0]-m,-5,c[1]-m),(c[0]+m,24,c[1]+m),1.,g)
         LI=(212,184,176);seg((-49,81),(22,33),.30,RO,'orelhaE',1);seg((-74,143),(24,33),.36,LI,'orelhaE2',1);seg((29,88),(24.5,32),-.04,RO,'orelhaD',1);seg((34,149),(26,32),-.02,LI,'orelhaD2',1)
         def pino(L): return lambda x,y,z:np.min(np.broadcast_arrays(*[cap(x,y,z,a,b,3) for a,b in L]+[sup(x,y,z,tuple((np.array(a)+np.array(b))/2),(4.6,4.6,1.8),3) for a,b in L]),0)
-        add(w,H,'metal',pino([((-32,10,38),(-42,10,64)),((-42,10,34),(-52,10,60)),((24,10,42),(25,10,68)),((34,10,40),(34,10,68))]),(-60,2,30),(42,18,72),.8,ACO)
+        add(w,'orelhaE','metal',pino([((-32,10,38),(-42,10,64)),((-42,10,34),(-52,10,60))]),(-60,2,28),(-24,18,72),.8,ACO);add(w,'orelhaD','metal',pino([((24,10,42),(25,10,68)),((34,10,40),(34,10,68))]),(16,2,34),(42,18,74),.8,ACO);JUNTAS.update(orelhaE=(-39,10,42),orelhaD=(29,10,46))
         add(w,'orelhaE','metal',pino([((-55,10,106),(-61,10,118)),((-65,10,104),(-71,10,116))]),(-78,2,98),(-48,18,124),.8,ACO);add(w,'orelhaD','metal',pino([((26,10,112),(27,10,124)),((37,10,112),(38,10,124))]),(18,2,106),(46,18,130),.8,ACO)
     if w=='lily':
         chapa([(-71,108),(-78,30),(-46,40),(-12,53),(-34,86)],10,8,BR,RO,7,puff=.3,curv=5,n=4,q=.17,jo='orelhaE');chapa([(87,96),(69,16),(48,32),(20,52),(50,84)],10,8,BR,RO,7,puff=.3,curv=5,n=4,q=.17,jo='orelhaD')
@@ -513,7 +503,8 @@ def cabeca(w):
         add(w,H,'fosco',lambda x,y,z:np.min(np.broadcast_arrays(*[fita(x,y,z,Q,np.linspace(.8,.35,8),.2) for Q in L]),0),(-96,-70,-52),(96,-46,-14),.5,(196,180,190))
     if G:
         L1=[(-98,71),(-78,74),(-60,65),(-38,42),(-45,27),(-70,31),(-89,47)];L2=[(38,36),(60,53),(80,59),(101,55),(92,38),(75,23),(46,21)]
-        for L in(L1,L2):chapa(L,16,7,p['face'],(202,118,72),7,puff=.45,curv=4)
+        for L in(L1,L2):chapa(L,16,7,p['face'],(202,118,72),7,puff=.45,curv=4,jo='orelhaE' if L is L1 else 'orelhaD')
+        JUNTAS.update(orelhaE=(-42,16,36),orelhaD=(42,16,28))
         def oss(x,y,z):
             d=1e3
             for a,b,c in(((-26,10,38),(-28,10,74),(-29,10,84)),((27,10,38),(31,10,72),(32,10,81))):d=np.minimum(d,smin(smin(cap(x,y,z,a,b,8.5,6.4),sup(x,y,z,c,(12.8,12.8,12.2),2),4),anel(x,y,z,(a[0],a[1],46),2.2,8.),2))
@@ -524,7 +515,7 @@ def cabeca(w):
         q=lambda L:im([(1145+a/4,85+b/4) for a,b in L]);TA=(164,106,62)
         chapa(q([(35,250),(40,220),(60,165),(95,135),(140,133),(155,170),(165,250),(190,300),(235,305),(250,270),(262,200),(290,178),(325,185),(340,230),(335,310),(355,365),(400,370),(425,340),(435,285),(465,275),(490,300),(500,380),(560,395),(640,430),(690,465),(660,540),(610,545),(560,520),(470,510),(400,540),(310,545),(210,525),(140,480),(80,410),(45,330)]),14,7,TA,puff=.6,curv=7,n=2,ruim=1)
         chapa(q([(905,450),(960,375),(1010,345),(1060,335),(1070,290),(1058,225),(1075,203),(1105,205),(1125,235),(1125,270),(1165,285),(1205,270),(1212,225),(1195,130),(1215,102),(1250,98),(1275,130),(1290,190),(1315,210),(1355,205),(1365,150),(1358,60),(1385,30),(1420,40),(1460,90),(1500,170),(1512,250),(1500,330),(1450,395),(1370,440),(1300,460),(1100,455),(1030,490),(960,500)]),14,7,TA,puff=.6,curv=7,n=2,ruim=1)
-        chapa(q([(388,580),(430,550),(490,535),(560,550),(640,570),(620,630),(540,660),(490,668),(440,645),(410,610)]),10,6,TA,(84,48,36),6,puff=.4,curv=3);chapa(q([(990,540),(1075,495),(1140,472),(1200,475),(1238,495),(1220,550),(1180,585),(1130,595),(1085,585),(1010,590)]),10,6,TA,(84,48,36),6,puff=.4,curv=3)
+        chapa(q([(388,580),(430,550),(490,535),(560,550),(640,570),(620,630),(540,660),(490,668),(440,645),(410,610)]),10,6,TA,(84,48,36),6,puff=.4,curv=3,jo='orelhaE');JUNTAS.update(orelhaE=(-50,8,20),orelhaD=(44,8,30));chapa(q([(990,540),(1075,495),(1140,472),(1200,475),(1238,495),(1220,550),(1180,585),(1130,595),(1085,585),(1010,590)]),10,6,TA,(84,48,36),6,puff=.4,curv=3,jo='orelhaD')
 if __name__=='__main__':
     SAI=os.path.join(os.path.dirname(os.path.abspath(__file__)),'saida');os.makedirs(SAI,exist_ok=True)
     for w in(sys.argv[1].split(',') if len(sys.argv)>1 else list(C)):

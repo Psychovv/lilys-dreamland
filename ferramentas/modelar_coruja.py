@@ -165,6 +165,10 @@ def mandibula(cor=(110,86,52),larg=50):
     P('boca','plastico',f,(-larg-4,-100,-36),(larg+4,20,10),1.3,lambda x,y,z:mix(col(x.shape,cor),noise(x,y,z,30,1)*.9,(48,36,30)))
     P('boca','preto',lambda x,y,z:sup(x,y,z,(0,-34,-12),(larg-8,46,8),2.6),(-larg,-84,-22),(larg,16,0),2,(6,4,4))
     P('boca','metal',lambda x,y,z:np.minimum(cap(x,y,z,(larg-6,6,4),(larg+6,26,30),6),cap(x,y,z,(-larg+6,6,4),(-larg-6,26,30),6)),(-larg-16,-4,-6),(larg+16,36,40),1.6,MET)
+ROSTO={} # juntas do rosto, em coordenadas da cabeça (as versões que têm sobrancelha usam a mesma posição)
+def palpebras_coruja(S,p,r,mt,cor):
+    ROSTO['palp'+S]=ROSTO['palp2'+S]=p;f,c=casca(p,r+3.6,1.3,35,1,cor,(20,15,14));m=r+8
+    P('palp'+S,mt,f,(p[0]-m,p[1]-m,p[2]-m),(p[0]+m,p[1]+m,p[2]+m),.9,c);f,c=casca(p,r+1.4,.8,44,-1,cor,(20,15,14));P('palp2'+S,mt,f,(p[0]-m,p[1]-m,p[2]-m),(p[0]+m,p[1]+m,p[2]+m),.9,c)
 def olho(j,p,r,cor):PARTS.append((WHO,j,'olho',np.array(p,F),r,np.array(cor,F)/255))
 def carcaca(rasgo,am,cor=BRN,disc=CRE,orelhas=(1,1),bico=True,olhos_r=33):
     """cabeça de coruja oca, com discos de penas em volta dos olhos"""
@@ -191,14 +195,15 @@ def carcaca(rasgo,am,cor=BRN,disc=CRE,orelhas=(1,1),bico=True,olhos_r=33):
     # sobrancelhas em V e tufos, parecendo chifres
     for s,on in zip((-1,1),orelhas):
         if not on:continue
+        js='sobr'+('E' if s<0 else 'D');ROSTO[js]=(s*36,-96,46)
         L=[(s*8,-103,30),(s*40,-99,54),(s*78,-74,82)];R_=[6,10,8]
         def tu(x,y,z):
             d=1e3
             for a,b,ra,rb in zip(L[:-1],L[1:],R_[:-1],R_[1:]):d=smin(d,cap(x,y,z,a,b,ra,rb,.7),6)
             return d+noise(x,y,z,14,1)*2
-        A=np.array(L);P('cabeca','pano',tu,A.min(0)-18,A.max(0)+18,1.4,lambda x,y,z:mix(col(x.shape,ESC),noise(x,y,z,16,1)*.6,cor))
+        A=np.array(L);P(js,'pano',tu,A.min(0)-18,A.max(0)+18,1.4,lambda x,y,z:mix(col(x.shape,ESC),noise(x,y,z,16,1)*.6,cor))
         for k_ in range(9):
-            t=k_/8;o=(s*(14+74*t),-101+38*t**2,34+50*t);pena('cabeca',o,(s*(.95-.45*t),.10+.35*t,.42+.85*t),(58+128*t**1.4)*rng.uniform(.88,1.1),10+7*t,tom(cor),2.6,lado=(-.6,-.35,.8))
+            t=k_/8;o=(s*(14+74*t),-101+38*t**2,34+50*t);pena(js,o,(s*(.95-.45*t),.10+.35*t,.42+.85*t),(58+128*t**1.4)*rng.uniform(.88,1.1),10+7*t,tom(cor),2.6,lado=(-.6,-.35,.8))
     if bico:
         B=curva([(0,-88,14),(0,-112,2),(0,-131,-18),(0,-136,-42),(0,-124,-68)],16);R_=np.interp(np.linspace(0,1,16),[0,.3,.6,.85,1],[11,16.5,14.5,7,1.2])
         def bi(x,y,z):
@@ -241,6 +246,7 @@ def salvar(v):
         if w!=v:continue
         if mt=='olho':
             nome='olho'+('ED'[n] if n<2 else str(n-1));n+=1;J[nome]=tuple(h[i]+a[i]*CABECA for i in range(3));P_.append((nome,'olho',None,b*CABECA*ESCALA,c));continue
+        if j in ROSTO:J[j]=tuple(h[i]+ROSTO[j][i]*CABECA for i in range(3));a=(a-np.array(ROSTO[j],F))*CABECA
         P_.append((j,mt,a*ESCALA*(CABECA if j in('cabeca','boca') else 1),b,c))
     os.makedirs('saida',exist_ok=True);pickle.dump(dict(partes=P_,juntas={k:tuple(float(q)*ESCALA for q in p) for k,p in J.items()}),open(f'saida/coruja_{v.lower()}.pkl','wb'))
 if __name__=='__main__':
@@ -250,6 +256,7 @@ if __name__=='__main__':
     pescoco_reto(66);endocranio();carcaca([((78,-84,26),(60,70,58)),((-60,-60,-84),(34,60,30))],1.35,orelhas=(1,1));gorro(dob=-1)
     dentes('cabeca',-36,9,-72,44,17,False);mandibula();dentes('boca',2,8,-88,38,15,True)
     olho('cabeca',(-50,-60,10),32,(196,120,18));olho('cabeca',(46,-52,10),27,(92,84,70))
+    palpebras_coruja('E',(-50,-60,10),32,'palpebra',(74,52,40));palpebras_coruja('D',(46,-52,10),27,'metal',MET)
     for i in range(6):fio((rng.uniform(50,90),-70,rng.uniform(0,60)),(rng.uniform(40,110),-rng.uniform(60,90),-rng.uniform(60,150)),rng.uniform(6,30),rng.uniform(1.8,3.4),'cabeca',CORES[i])
     braco('E',-1,190,200,True,9);braco('D',1,190,200,False,3,.6);perna('E',-1,150,150);perna('D',1,150,150)
     if sys.argv[1:]==['a']:salvar('A');sys.exit() # só a do jogo

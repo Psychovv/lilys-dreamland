@@ -73,13 +73,14 @@ def transferir(P,N,ID,altas,tam):
         cor[q]=(c[k]*p[...,None]).sum(1);m=(nn*p[...,None]).sum(1);nor[q]=m/np.maximum(np.linalg.norm(m,axis=1,keepdims=True),1e-6)
     return cor,nor
 def passo(a,b,x):q=np.clip((x-a)/(b-a),0,1);return q*q*(3-2*q)
-def caretas(o,j,H,pj):
+def caretas(o,j,H,pj,w):
     """formas do focinho e da boca (blend shapes). sorriso: puxa os cantos para cima e para fora. rosnado: levanta o beiço e mostra a gengiva"""
     me=o.data;n=len(me.vertices);v=np.empty(n*3,np.float32);me.vertices.foreach_get('co',v);v=v.reshape(-1,3);g=np.empty(n,np.float32);me.attributes['gengiva'].data.foreach_get('value',g)
-    q=(np.linalg.inv(H)@np.c_[v/PX+pj,np.ones(n)].T).T;x,y,z=q[:,0],q[:,1],q[:,2];a=np.abs(x);s=np.sign(x);nada=np.zeros(n)
+    q=(np.linalg.inv(H)@np.c_[v/PX+pj,np.ones(n)].T).T;x,y,z=q[:,0],q[:,1],q[:,2];a=np.abs(x);s=np.sign(x);nada=np.zeros(n);G=w=='kiki' # o focinho dela é um só e a boca fica mais baixa
+    if G:z=z+7
     if j=='cabeca':
         w=passo(12,40,a)*(1-passo(-46,-12,z))*(1-passo(-12,12,y));sor=(s*3.5*w,2.5*w,11*w)
-        w=passo(5,17,a)*(1-.45*passo(26,46,a))*(1-passo(-44,-14,z))*(1-passo(-44,-22,y))*(1-g);nz=(1-passo(8,20,a))*passo(-60,-70,y)*(1-passo(-6,6,z));ros=(s*1.5*w,2.*w,9.5*w+2.5*nz)
+        w=(1. if G else passo(5,17,a))*(1-.45*passo(26,46,a))*(1-passo(-44,-14,z))*(1-passo(-44,-22,y))*(1-g);nz=(1-passo(8,20,a))*passo(-60,-70,y)*(1-passo(-6,6,z));ros=(s*1.5*w,2.*w,9.5*w+2.5*nz)
     else:
         w=passo(10,36,a)*(1-passo(-14,10,y))*passo(-96,-74,z);sor=(s*2.5*w,1.5*w,9*w)
         w=passo(12,34,a)*(1-passo(-30,0,y))*(1-g);ros=(s*2.*w,nada,-4*w)
@@ -101,12 +102,12 @@ def exportar(w):
     orig=[alisar(B.data) for B in baixos] if COR else []
     sel(baixos,baixos[0]);bpy.ops.object.mode_set(mode='EDIT');bpy.ops.mesh.select_all(action='SELECT');bpy.ops.uv.smart_project(angle_limit=math.radians(74 if COR else 62),island_margin=.0015,area_weight=.4);bpy.ops.object.mode_set(mode='OBJECT')
     for B in baixos: # o rosto enche a tela no susto: ganha mais espaço na textura; o avesso escuro das peças não precisa
-        k=1.55 if B['j'] in('cabeca','boca') or B['j'].startswith(('palp','sobr')) else 1.;u=B.data.uv_layers[0].data;q=np.empty(len(u)*2,np.float32);u.foreach_get('uv',q);u.foreach_set('uv',q*k)
+        k=1.55 if B['j'] in('cabeca','boca') or B['j'].startswith('palp') or not COR and B['j'].startswith('sobr') else 1.;u=B.data.uv_layers[0].data;q=np.empty(len(u)*2,np.float32);u.foreach_get('uv',q);u.foreach_set('uv',q*k)
     bpy.ops.object.mode_set(mode='EDIT');bpy.ops.mesh.select_all(action='SELECT');bpy.ops.uv.select_all(action='SELECT');bpy.ops.uv.pack_islands(rotate=True,scale=True,margin_method='FRACTION',margin=.0012,merge_overlap=False,shape_method='AABB');bpy.ops.object.mode_set(mode='OBJECT')
     for B,(co,nr) in zip(baixos,orig):B.data.vertices.foreach_set('co',co.ravel());B.data.update()
     # posição, direção e número da peça em cada ponto da textura
     def attr(me,n,v):a=me.color_attributes.new(n,'FLOAT_COLOR','POINT');a.data.foreach_set('color',np.c_[v,np.ones(len(v))].astype(np.float32).ravel())
-    solta=lambda B:HC is not None and B['j'].startswith(('palp','sobr')) # peças que saem do lugar não podem deixar sombra gravada
+    solta=lambda B:B['j'].startswith('palp') or not COR and B['j'].startswith('sobr') # peças que saem do lugar não podem deixar sombra gravada
     def copia(extra=False):
         cs=[]
         for i,B in enumerate(baixos):
@@ -158,7 +159,7 @@ def exportar(w):
         sel(G,G[0]);bpy.ops.object.transform_apply(location=False,rotation=False,scale=True)
         if len(G)>1:bpy.ops.object.join()
         o=G[0];o.name='m_'+j;o.data.name='m_'+j;o.parent=E[j];o.location=(0,0,0);o.data.calc_loop_triangles();tris+=len(o.data.loop_triangles);o.data.polygons.foreach_set('use_smooth',np.ones(len(o.data.polygons),bool))
-        if HC is not None and j in('cabeca','boca'):caretas(o,j,np.array(HC),np.array(pos(j)))
+        if HC is not None and j in('cabeca','boca'):caretas(o,j,np.array(HC),np.array(pos(j)),w)
         o.data.attributes.remove(o.data.attributes['gengiva'])
     mo=bpy.data.materials.new('olho')
     for j,r in olhos:

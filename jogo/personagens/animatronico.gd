@@ -77,7 +77,7 @@ func _ready() -> void:
 		else:
 			juntas[String(n.name)] = n
 			_repouso[String(n.name)] = n.position
-	_vivo = juntas.has("sobrE") and Expressoes.tem(id)
+	_vivo = juntas.has("palp2E")
 	if _vivo:
 		_cara = Expressoes.cara(id, &"neutro")
 		_cara_alvo = _cara
@@ -170,14 +170,14 @@ func _viver(delta: float) -> void:
 		return
 	_pisca -= delta
 	if _pisca < -0.5:
-		_pisca = 0.12 if randf() < 0.15 else randf_range(1.8, 6.5) # às vezes pisca duas vezes
+		_pisca = 0.12 if randf() < 0.1 else randf_range(3.0, 11.0) # às vezes pisca duas vezes
 		_pisca_atraso = 0.09 if randf() < 0.3 else 0.0 # e às vezes um olho atrasa
 	_salto_t -= delta
 	if _salto_t < 0.0:
 		_salto_t = randf_range(0.3, 1.8)
 		_salto = Vector3(randf_range(-1.5, 1.5), 0, randf_range(-2.5, 2.5))
 	_orelha -= delta
-	if _orelha < -randf_range(3.0, 60.0):
+	if _orelha < -randf_range(8.0, 200.0):
 		_orelha = 0.28
 		_orelha_lado = "E" if randf() < 0.5 else "D"
 
@@ -208,7 +208,7 @@ func _rosto(j: String, n: Node3D, e: Vector3) -> Vector3:
 	match tipo:
 		"sobr": # escorrega pela testa em vez de subir reto, para não descolar
 			var sobe := Quaternion(Vector3.RIGHT, deg_to_rad(-c.x))
-			var raio := Vector3(0, 37, 48) * PX
+			var raio := Vector3(0, 37, 48) * PX * (2.2 if porte > 1.0 else 1.0)
 			n.position = _repouso[j] + sobe * raio - raio + Vector3(c.z if lado == "E" else -c.z, 0, 0) * PX
 			return Vector3(-c.x, c.y if lado == "E" else -c.y, 0)
 		"palp":

@@ -1,5 +1,6 @@
 class_name Expressoes
-## As caras de cada personagem. Só vale para quem já tem o rosto articulado no modelo.
+## As caras de cada personagem. No jogo todos usam a neutra e encaram o jogador, e no bote usam "susto".
+## As outras da Lily são rascunho, para ajustar quando cada um tiver seu lugar e sua câmera no mapa.
 ## Tudo é somado à pose do corpo. "sobr" vale para os dois lados; "sobrE" e "sobrD" somam só de um.
 ##   sobr: x sobe, y inclina (positivo = brava, negativo = triste), z aproxima do meio
 ##   palp: x fecha a de cima, y inclina (positivo = brava)      palp2: x negativo sobe a de baixo
@@ -29,15 +30,17 @@ const CARAS := {
 		&"susto": {
 			"sobr": Vector3(-5, 26, 4), "palp": Vector3(-8, 14, 0), "palp2": Vector3(8, 0, 0), "orelha": Vector3(-36, -20, 0), "rosnado": 1.0, "sorriso": 0.45},
 	},
+	"lola": {&"neutro": {}},
+	"kiki": {&"neutro": {}},
+	"cao": {&"neutro": {}},
+	"ed": {&"neutro": {"palpE": Vector3(30, -3, 0)}}, ## olho meio caído
+	"coruja": {&"neutro": {"palp": Vector3(-14, 0, 0)}, &"susto": {"palp": Vector3(-26, 0, 0), "sobr": Vector3(0, 8, 0)}},
 }
 
 
-static func tem(id: String) -> bool:
-	return CARAS.has(id)
-
-
-## Cara completa, com o que não foi dito no padrão.
+## Cara completa, com o que não foi dito no padrão. Quem ainda não tem a cara pedida fica na neutra.
 static func cara(id: String, nome: StringName) -> Dictionary:
 	var c := PADRAO.duplicate()
-	c.merge((CARAS.get(id, {}) as Dictionary).get(nome, {}), true)
+	var dele: Dictionary = CARAS.get(id, {})
+	c.merge(dele.get(nome, dele.get(&"neutro", {})), true)
 	return c
