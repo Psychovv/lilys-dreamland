@@ -1,11 +1,11 @@
-"""Monta as 8 salas no Blender, calcula a iluminação (lightmap) e exporta para o Godot.
+"""Monta as 11 salas no Blender, calcula a iluminação (lightmap) e exporta para o Godot.
 Saída: jogo/salas/modelos/<sala>.glb + <sala>_luz*.png + saida/salas.json
 uso: python salas.py [amostras] [tamanho] [sala,sala]"""
 import bpy,bmesh,math,sys,os,random,json,time
 import numpy as np,cv2
 from mathutils import Vector,Matrix
 from limpar_ruido import denoise
-AQUI=os.path.dirname(os.path.abspath(__file__));TEX=os.path.join(AQUI,'texturas','');OUT=os.path.join(AQUI,'..','jogo','salas','modelos','');os.makedirs(OUT,exist_ok=True)
+AQUI=os.path.dirname(os.path.abspath(__file__));TEX=os.path.join(AQUI,'texturas','');OUT=os.path.join(AQUI,'..','jogo','salas','modelos','');os.makedirs(OUT,exist_ok=True);FONTE=os.path.join(AQUI,'..','jogo','ui','fontes','SpecialElite.ttf')
 S=None;M={};IM={};CAM={};LUZ=[];SALA={};DOOR={}
 def reset():
     global S
@@ -48,15 +48,16 @@ def cyl(a,b,r,m,n=20,r2=None):
     for i in range(n): j=(i+1)%n;f.append((2*i,2*j,2*j+1,2*i+1))
     f+= [tuple(range(0,2*n,2))[::-1],tuple(range(1,2*n,2))]
     return mesh(v,f,m)
-def sph(x,y,z,r,m,sz=1):
-    v=[];f=[];n=24;k=14
+def sph(x,y,z,r,m,sz=1,n=24,k=14):
+    v=[];f=[]
     for i in range(k+1):
         for j in range(n): a=math.pi*i/k;b=2*math.pi*j/n;v.append((x+r*math.sin(a)*math.cos(b),y+r*math.sin(a)*math.sin(b),z+r*sz*math.cos(a)))
     for i in range(k):
         for j in range(n): f.append((i*n+j,(i+1)*n+j,(i+1)*n+(j+1)%n,i*n+(j+1)%n))
     return mesh(v,f,m,smooth=True)
-def light(kind,p,e,c=(255,214,160),size=.3,to=None,ang=60,sizey=None):
-    LUZ.append(dict(tipo=kind,p=list(p),e=e,c=[v/255 for v in c],para=list(to) if to else None,ang=ang))
+def light(kind,p,e,c=(255,214,160),size=.3,to=None,ang=60,sizey=None,boneco=True):
+    # boneco=False: só entra na iluminação calculada, não vira luz no jogo
+    if boneco:LUZ.append(dict(tipo=kind,p=list(p),e=e,c=[v/255 for v in c],para=list(to) if to else None,ang=ang))
     l=bpy.data.lights.new('l',kind);l.energy=e;l.color=lin(c)[:3]
     if kind=='AREA':
         l.size=size
@@ -104,6 +105,31 @@ def curtain(x0,x1,y,z0,z1,c=(140,16,28)):
         v+= [(x,yy,z0),(x,y+(yy-y)*.6,z1)]
     for i in range(n): f.append((2*i,2*i+2,2*i+3,2*i+1))
     return mesh(v,f,mat(c,.7,g=.55),smooth=True)
+def parede(a,b,z1,flipu=0,tex='wall.png',vaos=()):
+    """parede de a até b (o lado de dentro fica à direita) com passagens: (início, fim, altura) medidos a partir de a"""
+    A=Vector(a);u=Vector(b)-A;L=u.length;u/=L;n=Vector((-u.y,u.x));p=lambda s,f=0:tuple(A+u*s+n*f);ang=math.atan2(u.y,u.x);s=0;md=mat((74,52,40),.6);bk=mat((26,22,28),.95)
+    for s0,s1,zt in vaos:
+        wallq(p(s),p(s0),0,z1,tex,flipu+s/6);wallq(p(s0),p(s1),zt,z1,tex,flipu+s0/6);s=s1
+        for q in(s0,s1):c=p(q,.05);box(c[0],c[1],zt/2,.12,.2,zt,md,ang)
+        c=p((s0+s1)/2,.05);box(c[0],c[1],zt+.05,s1-s0+.12,.2,.12,md,ang);f=1.6
+        for (g,h) in(((s0,0),(s0,f)),((s0,f),(s1,f)),((s1,f),(s1,0))):P,Q=p(*g),p(*h);quad((*P,0),(*Q,0),(*Q,zt),(*P,zt),bk)
+        P=[p(s0,0),p(s1,0),p(s1,f),p(s0,f)];quad(*[(*v,.002) for v in P],mat((52,44,50),.8));quad(*[(*v,zt) for v in P],bk)
+    wallq(p(s),b,0,z1,tex,flipu+s/6)
+def letreiro(txt,p,w,ang,c):
+    """placa de madeira com letras pintadas; a textura nasce do texto"""
+    import unicodedata;n='letreiro_'+unicodedata.normalize('NFD',txt).encode('ascii','ignore').decode().lower().replace(' ','_')+'.png'
+    if not os.path.exists(TEX+n):
+        from PIL import Image,ImageDraw,ImageFont
+        H=128;f=ImageFont.truetype(FONTE,78);l=int(f.getlength(txt))+90;rg=np.random.default_rng(len(txt));g=cv2.resize(rg.random((16,6)).astype(np.float32),(l,H),interpolation=cv2.INTER_CUBIC)[...,None]
+        im=Image.fromarray((np.array([58,34,40])*(.55+.7*g)).clip(0,255).astype(np.uint8));d=ImageDraw.Draw(im);d.rectangle((5,5,l-6,H-6),outline=c,width=4);d.text((l/2,H/2+8),txt,font=f,fill=c,anchor='mm')
+        k=cv2.resize(rg.random((20,60)).astype(np.float32),(l,H),interpolation=cv2.INTER_CUBIC)[...,None];a=np.asarray(im,np.float32)*(1-.4*np.clip(k*2.2-1.2,0,1));Image.fromarray(a.astype(np.uint8)).save(TEX+n)
+    post(n,p,w,ang)
+def boca_duto(p,ang,w=1.1,h=.62):
+    """abertura da ventilação, com a grade caída de um lado"""
+    n=len(S.objects);st=mat((96,98,104),.4,.7);z=p[2];quad((-w/2,-.01,z-h/2),(w/2,-.01,z-h/2),(w/2,-.01,z+h/2),(-w/2,-.01,z+h/2),mat((8,8,10),.9))
+    for q in(-1,1):box(0,-.03,z+q*h/2,w+.12,.07,.08,st);box(q*w/2,-.03,z,.08,.07,h+.1,st)
+    for i in range(7):o=box(.14,-.08,z-h/2+.07+i*.08,w*.92,.02,.045,st);o.rotation_euler.y=.24
+    gira(n,p[0],p[1],ang)
 # ---- cenários: cada um devolve lista de (nome, função que cria objetos)
 def palco():
     cam((.35,-5.6,2.5),(0,1.5,1.35),62)
@@ -116,21 +142,24 @@ def palco():
     light('AREA',(0,-5,3.2),60,(110,120,230),3,(0,1,1));light('POINT',(-3.9,.6,2.9),22,(255,190,120),.2);light('POINT',(4.1,-.2,2.9),18,(255,170,130),.2)
     return
 def salao():
-    cam((-3.9,-4.3,2.75),(.7,1.6,.75),74,roll=-2)
-    floor(-5,-5,5.5,4.5);wallq((-5,4.5),(5.5,4.5),0,3.2);wallq((5.5,4.5),(5.5,-5),0,3.2,flipu=.3);wallq((-5,-5),(-5,4.5),0,3.2);ceil(-5,-5,5.5,4.5,3.2)
+    cam((-4.2,-4.5,2.8),(1.3,1.7,.8),76,roll=-2)
+    X,Y,Z=7,5,3.2;floor(-5,-5,X,Y);wallq((-5,-5),(-5,Y),0,Z);ceil(-5,-5,X,Y,Z)
+    # saídas: sala de jogos ao norte; corredor esquerdo e boca da ventilação a leste
+    parede((-5,Y),(X,Y),Z,vaos=((7.3,8.9,2.35),));parede((X,Y),(X,-5),Z,.3,vaos=((.7,2.3,2.35),))
+    letreiro('SALA DE JOGOS',(3.1,Y-.07,2.66),1.7,0,(236,120,220));letreiro('CORREDOR',(X-.07,3.5,2.66),1.5,-90,(250,214,140));light('POINT',(3.1,Y+.8,1.6),26,(225,90,235),.3);light('POINT',(X+.8,3.5,2.0),7,(255,200,140),.2)
+    boca_duto((X-.02,.6,2.5),-90)
     cs=[(196,44,48),(46,90,170),(220,170,50),(120,60,160)]
-    for ti,(x,y) in enumerate(((-1.4,-.5),(1.9,-.5),(-1.4,2.5),(1.9,2.5))):
+    for ti,(x,y) in enumerate(((-1.4,-.5),(1.9,-.5),(-1.4,2.5),(1.9,2.5),(5.1,-.5),(5.1,-3.2))):
         box(x,y,.74,2.1,.85,.05,mat((206,196,180),.5,g=.45));box(x,y,.6,2.12,.87,.26,mat((110,52,130),.7,g=.4));cyl((x-.7,y,0),(x-.7,y,.6),.05,mat((90,90,96),.3,.8));cyl((x+.7,y,0),(x+.7,y,.6),.05,mat((90,90,96),.3,.8))
         for i in range(3):
             for q in(-1,1):
                 hx=x-.7+i*.7;cyl((hx,y+q*.24,.765),(hx,y+q*.24,1.03),.085,mat(cs[(i+ti+(q>0))%4],.5,g=.3),20,.004);cyl((hx+.2,y+q*.25,.765),(hx+.2,y+q*.25,.775),.1,mat((214,210,204),.35,g=.3))
                 r=random.uniform(-.25,.25);box(hx,y+q*.78,.42,.38,.36,.04,mat((150,40,40),.45),r);box(hx,y+q*.95,.66,.38,.03,.46,mat((150,40,40),.45),r)
                 for a in(-.15,.15): cyl((hx+a,y+q*.78,0),(hx+a,y+q*.78,.4),.013,mat((120,120,126),.3,.9),8)
-    for i in range(15):
-        x=-4.4+i*.68;box(x,4.44,2.95-.12*math.sin((i%5)/4*math.pi),.3,.01,.26,mat(cs[i%4],.7,g=.3),bev=0)
-    post('p1.png',(-2.9,4.45,1.85),.95,0,roll=3);post('p2.png',(3.9,4.45,1.8),.95,0,roll=-2);post('p3.png',(5.44,1.2,1.8),.95,-90);post('p4.png',(.6,4.45,1.8),.95,0,roll=2);balloons(4.8,3.7,0,5);gift(4.7,2.9,0,.5,(60,70,150),(220,190,90),.3);balloons(-4.5,3.9,0,4)
-    bulb(-1.4,1,3.2,.7,85);bulb(2.4,3.2,3.2,.7,45,(255,180,120));light('AREA',(-4,-4.6,3),55,(120,130,230),2,(1,1,0))
-    return
+    for i in range(10):
+        x=-4.4+i*.68;box(x,Y-.06,2.95-.12*math.sin((i%5)/4*math.pi),.3,.01,.26,mat(cs[i%4],.7,g=.3),bev=0)
+    post('p1.png',(-2.9,Y-.05,1.85),.95,0,roll=3);post('p2.png',(5.2,Y-.05,1.8),.95,0,roll=-2);post('p3.png',(X-.06,-1.6,1.8),.95,-90);post('p4.png',(.6,Y-.05,1.8),.95,0,roll=2);balloons(6.3,4.4,0,5);gift(6.2,1.7,0,.5,(60,70,150),(220,190,90),.3);balloons(-4.5,4.4,0,4)
+    bulb(-1.4,1,Z,.7,85);bulb(2.4,3.2,Z,.7,45,(255,180,120));bulb(5.1,-.6,Z,.7,70,(255,196,130));light('POINT',(3.4,3.9,2.9),20,(255,190,140),.15);light('AREA',(-4,-4.6,3),55,(120,130,230),2,(1,1,0))
 def corredor(side):
     def f():
         q=side;cam((q*.55,-3.9,2.62),(-q*.12,2.2,.95),64,roll=q*3)
@@ -145,27 +174,228 @@ def corredor(side):
         return
         return
     return f
-def oficina():
-    cam((2.2,-2.9,2.5),(-.5,1.2,.95),70,roll=2)
-    t='wall2.png';floor(-3,-3.5,3,2.6,.5,(96,90,84),(80,74,70));wallq((-3,2.6),(3,2.6),0,3,t);wallq((-3,-3.5),(-3,2.6),0,3,t);wallq((3,2.6),(3,-3.5),0,3,t);ceil(-3,-3.5,3,2.6)
-    me=mat((110,110,116),.35,.85);wd=mat((110,72,44),.7)
-    for z in(.5,1.15,1.8,2.4):
-        box(1.6,2.35,z,2.4,.42,.04,me)
-        for i in range(5):
-            x=.62+i*.49;c=random.choice([(150,60,50),(90,100,120),(190,150,70),(120,60,120),(206,196,180)])
-            if z>2: box(x,2.35,z+.16,.38,.32,.28,mat((130,92,56),.8),random.uniform(-.2,.2))
-            elif random.random()<.45: sph(x,2.32,z+.17,.15,mat(c,.45))
-            elif random.random()<.5: cyl((x-.15,2.35,z+.08),(x+.18,2.25,z+.08),.06,mat(c,.45))
-            else: box(x,2.35,z+.13,.3,.3,.22,mat(c,.6),random.uniform(-.3,.3))
-    for x in(.42,2.78): box(x,2.35,1.25,.05,.4,2.5,me)
-    box(-2.45,.1,.86,.95,2.5,.07,wd)
-    for x in(-2.85,-2.05):
-        for y in(-1.05,1.25): box(x,y,.42,.09,.09,.84,wd)
-    sph(-2.4,.75,1.08,.19,mat((196,186,176),.45));sph(-2.24,.66,1.12,.045,mat((20,20,24),.2,g=0));cyl((-2.5,-.1,.95),(-2.15,-.5,.95),.06,me);cyl((-2.6,-.7,.95),(-2.2,-.8,.95),.05,mat((206,160,40),.5));box(-2.6,-.4,1.0,.3,.22,.2,mat((160,40,40),.4,.4),.3)
-    for i in range(6): y=-.9+i*.38;cyl((-2.96,y,1.55),(-2.96,y,1.55+random.uniform(.2,.4)),.02,me,8);box(-2.95,y,1.52,.04,.12,.08,mat((160,60,40),.4,.4))
-    box(-2.3,2.2,.32,.7,.6,.64,mat((120,84,50),.8),.15);box(-2.45,2.25,.84,.5,.45,.4,mat((130,92,56),.8),-.2);box(2.5,-.6,.3,.6,.6,.6,mat((120,84,50),.8),.3)
+def caixa(x,y,z,l,a,rz=0,c=(120,84,50)):
+    """caixa de papelão com fita"""
+    box(x,y,z+a/2,l,l*.85,a,mat(c,.8),rz);box(x,y,z+a/2,l*.14,l*.86,a*1.012,mat((168,140,96),.6),rz,0)
+def estante(x,y,larg,niveis,cores,ang=0):
+    """estante de metal encostada em y, virada para -y (ang gira em volta de x,y)"""
+    me=mat((110,110,116),.35,.85);n=len(S.objects);k=int(larg/.48)
+    for z in niveis:
+        box(0,0,z,larg,.42,.04,me)
+        for i in range(k):
+            px=-larg/2+.24+i*(larg-.48)/max(1,k-1);c=random.choice(cores);r=random.random()
+            if z==niveis[-1] or r<.35:caixa(px,0,z+.02,.36,random.uniform(.2,.3),random.uniform(-.2,.2),(130,92,56))
+            elif r<.6:
+                for q in(-.09,.09):cyl((px+q,-.05,z+.02),(px+q,-.05,z+.24),.075,mat(c,.45),14)
+            elif r<.8:sph(px,-.03,z+.17,.15,mat(c,.45))
+            else:box(px,0,z+.13,.3,.3,.22,mat(c,.6),random.uniform(-.3,.3))
+    for q in(-1,1):box(q*(larg/2),0,niveis[-1]/2,.05,.4,niveis[-1]+.1,me)
+    gira(n,x,y,ang)
+def gira(n,x,y,ang):
+    """leva para (x,y) e gira tudo o que foi criado depois do objeto n"""
+    m=Matrix.Translation((x,y,0))@Matrix.Rotation(math.radians(ang),4,'Z')
+    for o in list(S.objects)[n:]:
+        if o.type=='MESH':o.matrix_world=m@o.matrix_basis
+def estoque():
+    """onde o Ed foi largado, no meio das caixas"""
+    cam((2.2,-2.9,2.5),(-.5,1.2,.95),70,roll=2);random.seed(5)
+    t='wall2.png';floor(-3,-3.5,3,2.6,.5,(96,90,84),(80,74,70));parede((-3,2.6),(3,2.6),3,tex=t);wallq((-3,-3.5),(-3,2.6),0,3,t);wallq((3,2.6),(3,-3.5),0,3,t);ceil(-3,-3.5,3,2.6)
+    cs=[(150,60,50),(90,100,120),(190,150,70),(120,60,120),(206,196,180)]
+    estante(1.6,2.35,2.4,(.5,1.15,1.8,2.4),cs);estante(-2.72,-.35,2.3,(.35,1.0,1.65,2.25),cs,90)
+    # pilhas de caixas no canto, dos dois lados do Ed
+    for x,y,z,l,a,r in((-2.4,2.1,0,.8,.62,.15),(-2.45,2.15,.62,.62,.46,-.2),(-2.3,2.1,1.08,.42,.34,.3),(.05,2.2,0,.6,.5,.12),(.1,2.25,.5,.44,.34,-.25),(2.5,-.5,0,.66,.6,.3),(2.45,.35,0,.5,.4,-.2)):caixa(x,y,z,l,a,r)
+    # sacos de farinha, balde e esfregão
+    for x,y,z,r in((.95,1.35,.12,.2),(1.15,1.4,.33,-.15),(1.65,1.3,.12,1.4)):o=sph(0,0,0,.3,mat((188,176,150),.8),.42);o.location=(x,y,z);o.scale=(1.25,.8,1);o.rotation_euler.z=r
+    cyl((-1.85,-1.55,0),(-1.85,-1.55,.3),.13,mat((200,160,50),.5),18,.17);cyl((-1.8,-1.5,.2),(-2.5,-1.75,1.55),.016,mat((150,110,70),.7),8)
+    # cadeiras do salão empilhadas
+    for i in range(4):
+        z=.42+i*.13;box(2.45,1.55,z,.38,.36,.04,mat((150,40,40),.45),.1*i);box(2.45,1.73,z+.24,.38,.03,.46,mat((150,40,40),.45),.1*i)
+    for q in(-.15,.15):
+        for w in(-.14,.14):cyl((2.45+q,1.55+w,0),(2.45+q,1.55+w,.42),.013,mat((120,120,126),.3,.9),8)
+    post('p1.png',(-.65,2.55,2.05),.8,0,roll=-7);post('note.png',(-2.96,1.45,1.7),.3,90,roll=4)
+    for i in range(8):box(random.uniform(-1.8,1.6),random.uniform(-1.8,1.2),.006+i*.001,.2,.28,.004,mat((190,180,160),.8),random.random()*3,0)
     bulb(-.3,.3,3,.75,62,(255,196,120));light('POINT',(1.9,-2.8,2.3),45,(150,160,240),.3);light('POINT',(-.7,.9,2.7),16,(255,190,130),.12)
-    return
+def fliper(x,y,ang,c,tela,desenho):
+    """máquina de fliperama virada para -y"""
+    n=len(S.objects);pr=mat((22,20,28),.5);cm=mat(c,.5)
+    for q in(-1,1):box(q*.33,.0,.92,.05,.74,1.84,cm)
+    box(0,.06,.45,.62,.6,.9,pr);box(0,-.24,.93,.62,.42,.07,pr);box(0,.2,1.35,.62,.3,.9,pr);box(0,-.16,1.72,.62,.42,.2,pr)
+    quad((-.27,-.375,1.64),(.27,-.375,1.64),(.27,-.375,1.80),(-.27,-.375,1.80),mat(tuple(v//11 for v in tela),e=20))
+    quad((-.25,-.02,1.04),(.25,-.02,1.04),(.25,.045,1.52),(-.25,.045,1.52),mat(tuple(v//22 for v in tela),e=9))
+    # figurinha de pixels na tela
+    k=.034;L=desenho.split('/')
+    for r,l in enumerate(L):
+        for i,ch in enumerate(l):
+            if ch=='#':z=1.40-r*k;box((i-len(l)/2+.5)*k,-.03+(z-1.04)*.135,z,k*.95,.012,k*.95,mat(tuple(v//5 for v in tela),e=9),bev=0)
+    cyl((-.15,-.3,.96),(-.15,-.3,1.06),.012,mat((150,150,156)),8);sph(-.15,-.3,1.07,.03,mat((200,36,36)),n=12,k=8)
+    for i in range(3):cyl((.03+i*.09,-.3,.965),(.03+i*.09,-.3,.98),.026,mat([(230,190,50),(60,150,220),(210,50,60)][i]),12)
+    for q in(-.1,.1):box(q,-.245,.55,.09,.02,.13,mat((120,110,70)));box(q,-.258,.57,.012,.01,.05,mat((255,90,60),e=3),bev=0)
+    gira(n,x,y,ang);p=Matrix.Rotation(math.radians(ang),4,'Z')@Vector((0,-.55,0));light('POINT',(x+p.x,y+p.y,1.35),7,tela,.12,boneco=False)
+def sala_jogos():
+    """comprida e estreita; a câmera fica no canto oeste e o Robby espera lá no fundo"""
+    cam((-4.45,-1.35,2.65),(1.6,.12,1.05),72,roll=1);random.seed(3)
+    X,Y=4.8,1.9;floor(-X,-Y,X,Y,.4,(96,58,118),(26,22,48));parede((-X,Y),(X,Y),3.1);parede((X,Y),(X,-Y),3.1,.4);parede((X,-Y),(-X,-Y),3.1,.2,vaos=((.45,2.0,2.35),));wallq((-X,-Y),(-X,Y),0,3.1);ceil(-X,-Y,X,Y,3.1)
+    inv='..#..#../.######./##.##.##/########/#.####.#/..#..#..';cor='.##.##./#######/#######/.#####./..###../...#...';fan='.####./######/#.##.#/######/######/#.##.#'
+    for i,(c,te,d) in enumerate((((150,34,48),(90,230,120),inv),((40,70,150),(240,90,170),cor),((190,140,40),(90,190,250),fan),((90,40,130),(250,200,80),inv),((30,110,100),(240,100,80),fan))):fliper(-2.75+i*1.02,1.42,-20+random.uniform(-3,3),c,te,d)
+    # mesa de disco
+    x,y=.15,-1.08;box(x,y,.72,2.1,1.0,.16,mat((36,40,120),.4));box(x,y,.805,1.94,.84,.02,mat((214,220,230),.3));box(x,y,.822,.03,.84,.004,mat((200,40,50)),bev=0);cyl((x,y,.816),(x,y,.82),.17,mat((200,40,50)),24);cyl((x,y,.818),(x,y,.824),.145,mat((214,220,230),.3),24)
+    for q in(-1,1):box(x,y+q*.47,.85,2.12,.06,.09,mat((200,60,60),.4));box(x+q*1.03,y,.85,.06,1.0,.09,mat((200,60,60),.4));box(x+q*.75,y,.33,.14,.7,.62,mat((22,20,28),.5))
+    cyl((x-.55,y+.12,.82),(x-.55,y+.12,.86),.06,mat((230,60,60)),16);cyl((x+.6,y-.15,.82),(x+.6,y-.15,.86),.06,mat((60,160,90)),16);cyl((x+.1,y+.2,.82),(x+.1,y+.2,.832),.045,mat((240,200,60)),16)
+    # balcão de prêmios no fundo, com bichinhos e presentes
+    box(4.3,.95,.5,.5,1.6,1.0,mat((112,46,120),.5));box(4.28,.95,1.02,.6,1.7,.05,mat((206,196,180),.5))
+    bc=[(196,44,48),(46,90,170),(220,170,50),(50,150,90),(230,120,170)]
+    for z in(1.55,2.1):box(4.66,.6,z,.28,2.3,.04,mat((110,72,44),.7))
+    for z in(1.57,2.12):
+        for i in range(7):
+            yy=-.42+i*.34;c=mat(bc[(i+int(z*7))%5],.6);sph(4.6,yy,z+.09,.09,c,n=12,k=8);sph(4.58,yy,z+.22,.07,c,n=12,k=8)
+            for q in(-.045,.045):sph(4.58,yy+q,z+.29,.025,c,n=8,k=6)
+    gift(4.25,1.35,1.045,.26,(170,60,50),(230,190,80),.3);gift(4.3,.65,1.045,.2,(60,70,150),(220,220,230),-.2)
+    letreiro('PRÊMIOS',(4.72,.6,2.66),1.35,-90,(255,206,90));letreiro('JOGOS',(-.9,Y-.07,2.55),1.5,0,(120,210,255))
+    # máquina de pegar bichinho
+    x,y=2.75,-1.42;box(x,y,.45,.8,.8,.9,mat((190,50,90),.4));box(x,y,1.98,.8,.8,.24,mat((190,50,90),.4));box(x,y+.41,1.98,.6,.01,.14,mat((62,50,24),e=9),bev=0)
+    for a in(-.37,.37):
+        for b in(-.37,.37):box(x+a,y+b,1.38,.05,.05,.98,mat((206,196,180),.4))
+    for i in range(16):sph(x+random.uniform(-.26,.26),y+random.uniform(-.26,.26),.98+random.uniform(0,.16),.1,mat(bc[i%5],.6),n=12,k=8)
+    cyl((x,y,1.86),(x,y,1.5),.012,mat((150,150,156)),8);cyl((x,y,1.52),(x,y,1.46),.06,mat((150,150,156)),10);light('POINT',(x,y,1.7),6,(255,220,170),.08,boneco=False)
+    # tubos de neon
+    box(0,Y-.03,2.86,9.3,.03,.035,mat((74,18,60),e=14),bev=0);box(0,-Y+.03,2.86,9.3,.03,.035,mat((16,54,78),e=14),bev=0)
+    light('AREA',(0,1.5,2.8),22,(240,80,205),.3,(0,-.4,0),sizey=8);light('AREA',(0,-1.5,2.8),22,(80,180,255),.3,(0,.4,0),sizey=8);light('SPOT',(.2,-.9,2.95),190,(255,214,170),.12,(1.7,.35,1.0),58);light('POINT',(.2,-.9,2.5),16,(255,190,210),.2,boneco=False);light('POINT',(-4.0,-.9,2.4),12,(130,140,240),.3)
+    for i in range(14):box(random.uniform(-3.5,3.2),random.uniform(-.4,.8),.006,.05,.09,.003,mat((226,176,60),.8),random.random()*3,0)
+def playground():
+    """a ventilação passa por cima, de um lado ao outro da sala"""
+    cam((.75,-3.35,2.95),(.1,1.5,2.0),80,roll=-1);random.seed(9)
+    X,Y,Z=4.3,3.7,4.3;floor(-X,-Y,X,Y,.62,(66,120,150),(150,56,60));parede((-X,Y),(X,Y),Z,vaos=((3.35,4.85,2.5),));wallq((X,Y),(X,-Y),0,Z,flipu=.3);wallq((-X,-Y),(-X,Y),0,Z,flipu=.1);ceil(-X,-Y,X,Y,Z)
+    letreiro('PLAYGROUND',(-.2,Y-.07,2.82),1.7,0,(255,206,90));light('POINT',(-.2,Y+.8,1.7),9,(255,190,130),.2)
+    # ventilação: caixa de metal com emendas, presa no teto
+    me=mat((118,120,126),.36,.8);y=.55;box(0,y,3.62,2*X,.95,.72,me)
+    for i in range(8):
+        x=-X+.5+i*1.1;box(x,y,3.62,.06,1.0,.77,me)
+        if i%2:
+            for q in(-1,1):box(x,y+q*.44,4.12,.04,.04,.4,me)
+    for i in range(6):box(-1.35+i*.09,y-.482,3.62,.045,.02,.42,mat((14,14,18)),bev=0)
+    # piscina de bolinhas
+    cs=[(210,48,52),(52,110,200),(236,186,56),(60,165,95),(226,120,50)];x,y=-2.75,1.7
+    for i in range(8):
+        a=(i+.5)*math.pi/4;o=box(x+1.12*math.cos(a),y+1.12*math.sin(a),.28,.24,.98,.56,mat(cs[i%4],.5),a,.05)
+    cyl((x,y,.02),(x,y,.3),1.05,mat(cs[1]),24)
+    for i in range(230):
+        a=random.random()*6.283;r=1.0*math.sqrt(random.random());sph(x+r*math.cos(a),y+r*math.sin(a),.33+random.uniform(0,.12)*(1.2-r),.085,mat(cs[i%5],.4),n=10,k=6)
+    for px,py in((-1.35,.1),(-1.75,-.5),(-2.7,-.35),(-.9,1.9),(.9,-.3)):sph(px,py,.085,.085,mat(cs[int(px*py*10)%5],.4),n=12,k=8)
+    # torre com telhado e escorregador
+    x,y=2.35,2.35;pl=mat((236,186,56),.5);vm=mat((210,48,52),.45);az=mat((52,110,200),.5)
+    for a in(-.62,.62):
+        for b in(-.62,.62):box(x+a,y+b,1.35,.11,.11,2.7,pl)
+    box(x,y,1.3,1.36,1.36,.1,az)
+    for q in(-1,1):o=box(x+q*.4,y,2.86,1.0,1.5,.07,vm);o.rotation_euler.y=q*.62
+    for z in(1.62,1.95):box(x+.62,y,z,.06,1.2,.07,vm);box(x,y+.62,z,1.2,.06,.07,vm)
+    for i in range(5):box(x-.66,y,.22+i*.25,.05,.9,.05,vm)
+    for q in(-1,1):box(x-.66,y+q*.45,.65,.06,.06,1.3,vm)
+    n=16;P=[]
+    for i in range(n+1):
+        k=i/n;P.append((y-.68-2.35*k,.16+1.18*(1-k)**1.25))
+    for i in range(n):
+        (y0,z0),(y1,z1)=P[i],P[i+1]
+        quad((x-.32,y0,z0),(x+.32,y0,z0),(x+.32,y1,z1),(x-.32,y1,z1),vm)
+        for q in(-.32,.32):quad((x+q,y0,z0),(x+q,y1,z1),(x+q,y1,z1+.2),(x+q,y0,z0+.2),pl)
+    for q in(-.3,.3):box(x+q,y-1.7,.3,.05,.05,.6,az)
+    # cavalinho de mola e blocos de espuma
+    hx,hy=.95,.75;cyl((hx,hy,0),(hx,hy,.03),.2,mat((90,90,96)),18)
+    for i in range(5):cyl((hx,hy,.05+i*.07),(hx,hy,.085+i*.07),.1,mat((120,120,126)),14)
+    o=sph(0,0,0,.24,mat((60,165,95),.5),.8);o.location=(hx,hy,.6);o.scale=(.8,1.5,1);cyl((hx,hy-.25,.62),(hx,hy-.42,.98),.09,mat((60,165,95),.5));o=sph(0,0,0,.14,mat((60,165,95),.5));o.location=(hx,hy-.5,1.02);o.scale=(.8,1.3,.9);cyl((hx-.2,hy-.36,.86),(hx+.2,hy-.36,.86),.02,vm,8)
+    for bx,by,bz,l,c,r in((-3.75,-.55,0,.5,0,.3),(-3.7,-.5,.5,.4,2,-.2),(-3.15,-.95,0,.42,3,.7),(3.6,.0,0,.5,1,.2)):box(bx,by,bz+l/2,l,l,l,mat(cs[c],.5),r,.05)
+    post('p2.png',(-3.0,Y-.05,2.1),1.0,0,roll=-4);post('p0.png',(.95,Y-.05,2.2),.95,0,roll=5);balloons(-1.65,3.2,0,4)
+    bulb(-1.9,-.6,Z,1.0,90);bulb(2.4,-.2,Z,1.0,55,(255,186,120));light('SPOT',(-.6,-.4,3.1),130,(255,214,165),.15,(-.2,2.6,1.3),52);light('POINT',(.6,-3.0,3.0),26,(135,145,240),.3)
+def cozinha():
+    cam((-3.55,-2.35,2.65),(1.0,.75,.82),78,roll=-1);random.seed(13)
+    X,Y=4,2.75;t='wall2.png';floor(-X,-Y,X,Y,.4,(176,178,170),(96,102,102));parede((-X,Y),(X,Y),3,tex=t,vaos=((.5,1.9,2.35),));wallq((X,Y),(X,-Y),0,3,t,flipu=.3);wallq((-X,-Y),(-X,Y),0,3,t);ceil(-X,-Y,X,Y)
+    ac=mat((150,154,160),.3,.9);es=mat((96,98,104),.35,.9);pr=mat((26,26,30),.5);md=mat((132,92,56),.7)
+    # fogão com coifa, no meio da parede do fundo
+    x,y=.35,2.35;box(x,y,.45,1.5,.75,.9,ac);box(x,y-.385,.45,1.2,.02,.5,pr);box(x,y-.42,.75,1.1,.03,.03,ac);box(x,y+.35,1.15,1.5,.05,.5,ac)
+    for i in range(4):
+        px=x-.5+(i%2)*1.0;py=y-.17+(i//2)*.32;cyl((px,py,.9),(px,py,.925),.13,pr,18)
+        sph(x-.51+i*.34,y-.4,.84,.028,mat((190,40,40)),n=10,k=6)
+    cyl((x-.5,y+.15,.93),(x-.5,y+.15,1.2),.17,ac,20);cyl((x+.5,y-.17,.93),(x+.5,y-.17,1.0),.17,pr,20);box(x+.5,y-.46,.985,.03,.32,.02,pr)
+    v=[(x-.85,y-.5,1.95),(x+.85,y-.5,1.95),(x+.85,y+.38,1.95),(x-.85,y+.38,1.95),(x-.3,y+.0,2.55),(x+.3,y+.0,2.55),(x+.3,y+.38,2.55),(x-.3,y+.38,2.55)];mesh(v,[(3,2,1,0),(0,1,5,4),(1,2,6,5),(2,3,7,6),(3,0,4,7),(4,5,6,7)],ac);box(x,y+.19,2.8,.6,.38,.5,ac);box(x,y-.06,1.95,1.72,.9,.06,es)
+    # bancadas com pia, caixas de pizza
+    for bx,l in((-1.15,1.45),(2.35,2.4)):
+        box(bx,2.4,.44,l,.66,.86,es);box(bx,2.38,.9,l+.03,.72,.05,ac)
+        for i in range(int(l/.5)):box(bx-l/2+.27+i*.5,2.06,.45,.44,.02,.68,ac);box(bx-l/2+.4+i*.5,2.04,.62,.02,.02,.16,pr)
+    box(-1.15,2.36,.926,.62,.44,.01,pr);cyl((-1.15,2.62,.92),(-1.15,2.62,1.2),.02,ac,10);cyl((-1.15,2.62,1.2),(-1.15,2.42,1.18),.017,ac,10)
+    for i in range(7):box(1.75+random.uniform(-.02,.02),2.38,.95+i*.05,.46,.46,.044,mat((206,196,176) if i%2 else (186,60,50),.8),random.uniform(-.12,.12),.004)
+    for i in range(3):cyl((2.45+i*.22,2.45,.925),(2.45+i*.22,2.45,1.12+.05*(i%2)),.075,mat([(190,40,40),(220,170,60),(80,130,70)][i],.5),16)
+    for z in(1.55,1.95):
+        box(2.45,2.6,z,2.1,.28,.035,ac)
+        for i in range(8):cyl((1.62+i*.24,2.58,z+.02),(1.62+i*.24,2.58,z+random.uniform(.12,.26)),.085,mat(random.choice([(206,196,180),(150,60,50),(190,150,70),(110,116,124)]),.5),14)
+    # forno de pizza e geladeira na parede da direita
+    box(3.45,.55,.95,1.0,1.5,1.9,es);box(2.94,.55,1.22,.03,1.2,.34,mat((64,22,5),e=8),bev=0);box(2.92,.55,1.02,.06,1.34,.05,ac);box(2.92,.55,1.42,.06,1.34,.05,ac);box(2.93,.55,.5,.03,1.2,.5,ac);light('POINT',(2.6,.55,1.25),14,(255,130,50),.15)
+    box(3.5,-1.05,1.02,.95,1.2,2.04,ac)
+    for q in(-1,1):box(3.01,-1.05+q*.295,1.05,.03,.56,1.85,ac);box(2.98,-1.05+q*.06,1.15,.04,.03,.5,pr)
+    # ilha de inox com massa, molho, faca e pizzas
+    x,y=.55,-.1;box(x,y,.88,2.3,.95,.05,ac);box(x,y,.3,2.1,.8,.03,ac)
+    for a in(-1.05,1.05):
+        for b in(-.4,.4):cyl((x+a,y+b,0),(x+a,y+b,.86),.028,ac,10)
+    for px,py,q in((-.05,.05,1),(.65,-.18,1),(1.3,.1,0)):
+        cyl((px,py,.906),(px,py,.93),.21,mat((206,160,96),.8),24)
+        if q:
+            cyl((px,py,.93),(px,py,.934),.18,mat((186,60,40),.6),24)
+            for i in range(7):a=i*2.4;r=.045+.017*i;cyl((px+r*math.cos(a),py+r*math.sin(a),.934),(px+r*math.cos(a),py+r*math.sin(a),.94),.026,mat((226,190,96) if i%2 else (130,30,30),.6),10)
+    cyl((1.0,-.35,.93),(1.4,-.3,.93),.03,md,12);cyl((-.4,-.3,.906),(-.4,-.3,1.02),.12,ac,18,.15);box(.25,.22,.915,.3,.03,.008,ac,.4)
+    for i in range(4):cyl((.1+i*.3,.0,.32),(.1+i*.3,.0,.46+.06*(i%2)),.13,ac,18)
+    # panelas penduradas em cima da ilha
+    for q in(-1,1):cyl((x+q*.95,y,3),(x+q*.95,y,2.32),.01,pr,6)
+    cyl((x-1.0,y,2.32),(x+1.0,y,2.32),.018,ac,10)
+    for i in range(5):px=x-.8+i*.4;l=random.uniform(.16,.28);cyl((px,y,2.3),(px,y,2.3-l),.01,ac,6);cyl((px,y-.02,2.3-l-.15),(px,y+.03,2.3-l-.15),.15,es if i%2 else pr,20)
+    # sacos de farinha e lixeira
+    for px,py,z,r in((-3.5,1.5,.13,.2),(-3.45,1.55,.36,-.2),(-3.55,.85,.13,1.3)):o=sph(0,0,0,.32,mat((196,186,160),.8),.42);o.location=(px,py,z);o.scale=(1.25,.8,1);o.rotation_euler.z=r
+    cyl((-1.6,1.75,0),(-1.6,1.75,.62),.19,es,20,.23)
+    post('note.png',(-1.6,2.7,1.75),.32,0,roll=4);post('note.png',(-.75,2.7,1.68),.28,0,roll=-6);post('p4.png',(-3.95,.6,1.8),.8,90,roll=3)
+    letreiro('COZINHA',(-2.8,Y-.07,2.62),1.3,0,(250,214,140))
+    for i in range(7):sph(random.uniform(-1.5,2.3),random.uniform(-1.9,-1.0),.02,random.uniform(.05,.14),mat((206,196,176),.9),.08,n=12,k=6)
+    # calhas de lâmpada fria
+    for lx,e in((-1.6,40),(1.9,32)):box(lx,.2,2.94,.22,1.5,.07,es);box(lx,.2,2.895,.09,1.4,.02,mat((90,98,92),e=9),bev=0);light('AREA',(lx,.2,2.86),e,(214,236,220),.2,(lx,.2,0),sizey=1.4)
+    light('POINT',(-3.2,-2.0,2.4),16,(150,165,240),.3)
+def oficina():
+    """a casa da coruja: bancada de conserto e uma passagem alta arrombada, com um vão escuro atrás"""
+    cam((3.0,-3.1,3.25),(-1.05,2.0,1.72),66,roll=-2);random.seed(11)
+    L=-6.4;t='wall2.png';md=mat((92,62,42),.8);bk=mat((13,11,13),.95);me=mat((110,110,116),.35,.85);wd=mat((110,72,44),.7)
+    floor(L,-4,4.5,5.2,.5,(104,92,88),(34,30,34));ceil(L,-4,4.5,5.2,4.1);wallq((L,-4),(L,1.6),0,4.1,t);wallq((4.5,1.6),(4.5,-4),0,4.1,t)
+    for x0,x1,z0,z1 in((L,-1.75,0,4.1),(.05,4.5,0,4.1),(-1.75,.05,3.5,4.1)):wallq((x0,1.6),(x1,1.6),z0,z1,t,flipu=(x0+4.5)/6)
+    # vão atrás da passagem
+    quad((L,5.2,0),(4.5,5.2,0),(4.5,5.2,4.1),(L,5.2,4.1),bk);quad((L,1.82,0),(L,5.2,0),(L,5.2,4.1),(L,1.82,4.1),bk)
+    for x in(-1.81,.11):box(x,1.7,1.79,.14,.34,3.58,md)
+    box(-.85,1.7,3.56,2.06,.36,.14,md);box((L-1.88)/2,1.57,.1,-1.88-L,.05,.2,md);box(2.35,1.57,.1,4.3,.05,.2,md)
+    # tábuas arrancadas
+    for x,y,z,l,ry in((-1.55,1.47,3.05,.95,24),(-.15,1.47,.5,1.15,-16),(-1.75,1.46,1.3,.6,-38)):o=box(x,y,z,l,.05,.2,md);o.rotation_euler.y=math.radians(ry)
+    for x,y,rz in((-.9,.5,.5),(.2,.1,-.9),(-2.1,-.3,1.3)):box(x,y,.03,1.3,.18,.04,md,rz)
+    # bancada com cabeça sem capa, braço solto, furadeira e luminária
+    x,y=-3.75,1.12;box(x,y,.9,2.9,.85,.07,wd);box(x,y+.1,.35,2.7,.6,.04,wd)
+    for a in(-1.35,1.35):
+        for b in(-.34,.34):box(x+a,y+b,.44,.09,.09,.88,wd)
+    sph(x+.75,y,1.13,.2,mat((196,186,176),.45));cl=mat((196,186,176),.45)
+    for q in(-1,1):sph(x+.75+q*.085,y-.17,1.17,.05,mat((230,226,216),.3),n=14,k=8);sph(x+.75+q*.085,y-.215,1.17,.022,mat((20,20,24),.2),n=10,k=6);cyl((x+.75+q*.13,y,1.27),(x+.75+q*.19,y,1.5),.035,me,10,.02)
+    box(x+.75,y-.12,.98,.22,.16,.05,me);cyl((x-.35,y-.12,.98),(x+.1,y-.25,.98),.055,cl,14);sph(x+.13,y-.26,.98,.065,me,n=12,k=8);cyl((x+.13,y-.26,.98),(x+.42,y-.1,.98),.045,cl,14)
+    box(x-.85,y+.05,1.03,.34,.24,.2,mat((160,40,40),.4,.4),.3);box(x-1.2,y-.1,.98,.2,.3,.1,mat((60,90,140),.5),-.2)
+    for i in range(7):cyl((x-.2+i*.1,y+.28,.94),(x-.2+i*.1,y+.28,1.02+.03*(i%3)),.03,mat([(190,150,70),(90,100,120),(150,60,50)][i%3],.5),10)
+    # ferramentas na parede
+    box(x,1.57,1.95,2.5,.03,.95,mat((74,60,48),.8))
+    for i in range(9):
+        px=x-1.1+i*.275;l=random.uniform(.25,.5);cyl((px,1.53,2.25),(px,1.53,2.25-l),.018,me,8);box(px,1.53,2.29,.05,.05,.14,mat([(160,60,40),(190,150,60),(60,90,140)][i%3],.4))
+        if i%3==1:box(px,1.53,2.25-l,.14,.03,.07,me)
+    # guincho com um corpo pendurado
+    gx,gy=-2.75,-.55;am=mat((196,150,44),.5);box(gx-.75,gy,1.2,.12,.12,2.4,am);o=box(gx-.3,gy,2.42,1.25,.1,.12,am);o=box(gx-.5,gy,1.95,.75,.07,.07,am);o.rotation_euler.y=-.85
+    for q in(-1,1):box(gx-.3,gy+q*.35,.08,1.1,.09,.1,am);box(gx-.75,gy+q*.17,.08,.1,.45,.1,am)
+    for i in range(7):cyl((gx+.2,gy,2.36-i*.09),(gx+.2,gy,2.30-i*.09),.02 if i%2 else .03,me,8)
+    pe=mat((150,120,96),.8);o=sph(0,0,0,.3,pe,1.25);o.location=(gx+.2,gy,1.36);o.scale=(1,.75,1);cyl((gx+.2,gy,1.7),(gx+.2,gy,1.82),.06,me,12);sph(gx+.2,gy-.13,1.38,.2,mat((186,166,140),.8),1.2)
+    for q in(-1,1):sph(gx+.2+q*.33,gy,1.6,.085,me,n=12,k=8);cyl((gx+.2+q*.34,gy,1.55),(gx+.2+q*.4,gy-.03,1.18),.07,pe,14);cyl((gx+.2+q*.4,gy-.03,1.12),(gx+.2+q*.39,gy-.12,.8),.035,me,10)
+    for q in(-.1,.08,.0):cyl((gx+.2+q,gy,1.02),(gx+.2+q*2,gy-.05,.62+abs(q)),.009,mat((180,40,40) if q else (40,60,150)),6)
+    # estante de peças e caixas do lado direito
+    estante(2.35,1.33,2.1,(.45,1.1,1.75),[(150,60,50),(90,100,120),(190,150,70),(206,196,180)])
+    for bx,by,z,l,a,r in((-5.7,.9,0,.95,.8,.14),(-5.75,.95,.8,.6,.45,-.2),(-5.0,-.4,0,.55,.44,.5),(.85,1.15,0,.6,.5,.2),(.88,1.18,.5,.42,.32,-.3)):caixa(bx,by,z,l,a,r,(104,74,48))
+    post('p0.png',(2.2,1.55,2.75),.95,0,roll=9);post('note.png',(.62,1.58,1.9),.32,0,roll=-7);post('p4.png',(-5.7,1.55,2.4),.8,0,roll=-12)
+    for i in range(12):box(random.uniform(-2.6,1.8),random.uniform(-1.2,1.3),.008+i*.001,.2,.28,.004,mat((176,166,146),.8),random.random()*3,0)
+    # penas caídas perto da passagem
+    for i in range(9):box(random.uniform(-1.9,.4),random.uniform(.5,2.4),.02+i*.001,.07,random.uniform(.25,.42),.006,mat((112,86,64),.8),random.random()*3,0)
+    bulb(1.9,-.4,4.1,.9,40,(255,196,130));bulb(-3.75,.7,4.1,1.3,34,(255,200,130));light('POINT',(2.6,-2.6,3.3),16,(150,165,245),.3);light('SPOT',(1.0,-.9,2.9),95,(255,208,160),.15,(-.75,2.6,2.2),46)
 def duto():
     cam((0,-3.2,.42),(0,3,.36),68)
     me=mat((118,120,126),.36,.8,.65);w=.62
@@ -220,26 +450,6 @@ def escr():
     post('p4.png',(-1.12,2.69,1.75),.68,0,roll=-3);post('note.png',(1.02,2.69,1.8),.34,0,roll=5);post('p0.png',(1.32,2.69,1.42),.52,0,roll=-4);post('note.png',(-.55,2.69,1.75),.3,0,roll=4)
     bulb(0,1.2,2.95,.32,34);light('POINT',(-.6,1.15,1.3),3.2,(110,180,255),.2);light('POINT',(0,-1.9,2.4),7,(255,190,150),.4)
     SALA['portas']={('E' if q<0 else 'D'):dict(c=list(DOOR[q][0]),n=list(DOOR[q][1]),u=list(DOOR[q][2]),ang=DOOR[q][3],larg=DOOR[q][4],alt=DOOR[q][5]) for q in DOOR}
-def deposito():
-    """sala provisória da coruja: uma passagem alta arrombada, com um vão escuro atrás"""
-    cam((3.0,-3.1,3.25),(-.75,2.0,1.72),58,roll=-2);random.seed(11)
-    t='wall2.png';md=mat((92,62,42),.8);ma=mat((104,74,48),.85);bk=mat((13,11,13),.95)
-    floor(-4.5,-4,4.5,5.2,.5,(104,92,88),(34,30,34));ceil(-4.5,-4,4.5,5.2,4.1);wallq((-4.5,-4),(-4.5,1.6),0,4.1,t)
-    for x0,x1,z0,z1 in((-4.5,-1.75,0,4.1),(.05,4.5,0,4.1),(-1.75,.05,3.5,4.1)):wallq((x0,1.6),(x1,1.6),z0,z1,t,flipu=(x0+4.5)/6)
-    # vão atrás da passagem
-    quad((-4.5,5.2,0),(4.5,5.2,0),(4.5,5.2,4.1),(-4.5,5.2,4.1),bk);quad((-4.5,1.82,0),(-4.5,5.2,0),(-4.5,5.2,4.1),(-4.5,1.82,4.1),bk)
-    for x in(-1.81,.11):box(x,1.7,1.79,.14,.34,3.58,md)
-    box(-.85,1.7,3.56,2.06,.36,.14,md);box(-3.2,1.57,.1,2.6,.05,.2,md);box(2.35,1.57,.1,4.3,.05,.2,md)
-    # tábuas arrancadas
-    for x,y,z,l,ry in((-1.55,1.47,3.05,.95,24),(-.15,1.47,.5,1.15,-16),(-1.75,1.46,1.3,.6,-38)):o=box(x,y,z,l,.05,.2,md);o.rotation_euler.y=math.radians(ry)
-    for x,y,rz in((-.9,.5,.5),(.2,.1,-.9),(-2.1,-.3,1.3)):box(x,y,.03,1.3,.18,.04,md,rz)
-    for x,y,z,sx,sy,sz,rz in((1.15,1.05,.36,.8,.7,.72,.2),(1.95,1.1,.3,.6,.6,.6,-.35),(1.25,1.05,.94,.5,.5,.44,-.14),(-3.6,.9,.45,1.,.8,.9,.14),(-3.0,-.1,.22,.5,.5,.44,.5),(-3.7,.95,1.1,.55,.5,.4,-.2)):box(x,y,z,sx,sy,sz,ma,rz)
-    post('p0.png',(1.75,1.58,2.25),.95,0,roll=9);post('note.png',(.62,1.58,1.75),.32,0,roll=-7);post('p4.png',(-2.9,1.58,2.2),.8,0,roll=-12)
-    for i in range(12):box(random.uniform(-2.6,1.8),random.uniform(-1.2,1.3),.008+i*.001,.2,.28,.004,mat((176,166,146),.8),random.random()*3,0)
-    # penas caídas perto da passagem
-    for i in range(9):box(random.uniform(-1.9,.4),random.uniform(.5,2.4),.02+i*.001,.07,random.uniform(.25,.42),.006,mat((112,86,64),.8),random.random()*3,0)
-    bulb(1.9,-.4,4.1,.9,40,(255,196,130));light('POINT',(2.6,-2.6,3.3),16,(150,165,245),.3);light('SPOT',(1.0,-.9,2.9),95,(255,208,160),.15,(-.75,2.6,2.2),46)
-    return
 def pecas_escr():
     """portas, grade e hélices: peças que se mexem, exportadas à parte"""
     L=[]
@@ -250,7 +460,7 @@ def pecas_escr():
         o=box(0,2.6,2.11+i*.078,1.08,.05,.05,mat((120,122,128),.35,.8));o.rotation_euler.x=.5;o['din']='grade'
     for k in range(3):
         a=k*2.094+.4;v=box(.42+.09*math.cos(a),1.45,1.2+.09*math.sin(a),.17,.012,.1,mat((190,150,60),.3,.7));v.rotation_euler=(.4,-a,0);v['din']='helice'
-ROOMS=dict(palco=palco,salao=salao,corredor_e=corredor(-1),corredor_d=corredor(1),oficina=oficina,duto=duto,deposito=deposito,escritorio=escr)
+ROOMS=dict(palco=palco,salao=salao,corredor_e=corredor(-1),corredor_d=corredor(1),oficina=oficina,duto=duto,estoque=estoque,sala_jogos=sala_jogos,playground=playground,cozinha=cozinha,escritorio=escr)
 def limpa(obs):
     """aplica modificadores, acerta normais (planos olham para a câmera) e põe a cor nos vértices"""
     dg=bpy.context.evaluated_depsgraph_get();cam_=Vector(CAM['pos'])
@@ -338,6 +548,7 @@ if __name__=='__main__':
                 if not x.node_tree.nodes.get('vc'):
                     v=x.node_tree.nodes.new('ShaderNodeVertexColor');v.name='vc';v.layer_name='Col';b=next(n for n in x.node_tree.nodes if n.type=='BSDF_PRINCIPLED');x.node_tree.links.new(v.outputs[0],b.inputs['Base Color'])
         bpy.ops.export_scene.gltf(filepath=OUT+rn+'.glb',export_format='GLB',export_yup=True,export_vertex_color='ACTIVE',export_active_vertex_color_when_no_material=True,export_image_format='NONE',export_attributes=False)
+        if os.path.exists(jf):J=json.load(open(jf)) # outra sala pode ter terminado ao mesmo tempo
         J[rn]=dict(cam=dict(CAM),luzes=base,**SALA);json.dump(J,open(jf,'w'),indent=1)
         import shutil,glob;[shutil.copy(f,os.path.join(AQUI,'..','jogo','salas','texturas')) for f in glob.glob(TEX+'*.png')]
         print('OK',rn,len(G.data.polygons),'faces',round(time.time()-T0),'s',flush=True)
