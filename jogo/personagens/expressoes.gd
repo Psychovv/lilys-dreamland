@@ -15,7 +15,7 @@ const PADRAO := {
 }
 const CARAS := {
 	"lily": {
-		&"neutro": {"boca": Vector3(-9, 0, 0), "palp": Vector3(4, 0, 0)},
+		&"neutro": {"boca": Vector3(-9, 0, 0), "palp": Vector3(9, 5, 0), "palpE": Vector3(7, 0, 0), "sobr": Vector3(-6, 6, 0)},
 		&"curioso": {
 			"sobrE": Vector3(13, -6, 0), "sobrD": Vector3(-5, 9, 1), "palpE": Vector3(-9, 0, 0), "palpD": Vector3(11, 4, 0), "palp2": Vector3(-4, 0, 0),
 			"orelhaE": Vector3(10, 8, 0), "orelhaD": Vector3(-14, -10, 0), "cabeca": Vector3(-2, 9, 0), "boca": Vector3(-10, 0, 0), "pupila": 1.35},
@@ -30,9 +30,9 @@ const CARAS := {
 		&"susto": {
 			"sobr": Vector3(-5, 26, 4), "palp": Vector3(-8, 14, 0), "palp2": Vector3(8, 0, 0), "orelha": Vector3(-36, -20, 0), "rosnado": 1.0, "sorriso": 0.45},
 	},
-	"lola": {&"neutro": {}},
-	"kiki": {&"neutro": {}},
-	"cao": {&"neutro": {}},
+	"lola": {&"neutro": {"palp": Vector3(10, -4, 0), "palpD": Vector3(9, 0, 0), "sobr": Vector3(-5, -4, 0)}},
+	"kiki": {&"neutro": {"palp": Vector3(4, 0, 0), "palpE": Vector3(14, 0, 0), "sobrE": Vector3(-6, 5, 0), "boca": Vector3(4, 0, 0)}},
+	"cao": {&"neutro": {"palp": Vector3(12, 0, 0), "sobr": Vector3(-7, 2, 0), "palpD": Vector3(4, 0, 0)}},
 	"ed": {&"neutro": {"palpE": Vector3(30, -3, 0)}}, ## olho meio caído
 	"coruja": {&"neutro": {"palp": Vector3(-14, 0, 0)}, &"susto": {"palp": Vector3(-26, 0, 0), "sobr": Vector3(0, 8, 0)}},
 }

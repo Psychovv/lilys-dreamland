@@ -8,5 +8,6 @@ script = ExtResource("1")
 id = "ed"
 olho_velho = 0.8
 cor_iris = Color(0.5, 0.16, 0.07, 1)
+tamanho_iris = 0.78
 
 [node name="Modelo" parent="." instance=ExtResource("2")]

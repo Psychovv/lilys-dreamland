@@ -10,6 +10,7 @@ const CENAS_SALAS := {
 const LADO := {&"porta_e": -1.0, &"corredor_e": -1.0, &"porta_d": 1.0, &"corredor_d": 1.0}
 const AMBIENTE_FOTO := preload("res://efeitos/ambiente_foto.tres") ## sem mexer nos tons: a foto já vem pronta
 const CHANCE_RARO := 0.07 ## de as duas do palco virarem para a câmera, a cada vez que ela abre
+const CHANCE_OCO := 0.15 ## de os olhos virarem dois pontos brancos, a cada vez que uma câmera abre
 const TREMEM := {"lola": &"corredor_e", "kiki": &"corredor_d", "ed": &"estoque2"} ## quem treme e onde
 const CAMADA_PORTA := 2 ## camada de luz só dos corredores do escritório
 
@@ -33,6 +34,7 @@ var _corre := 0.0
 var _treme := 0.0
 var _presenca := 0.0
 var _tremor := {} ## id: segundos até a próxima tremedeira
+var _oco := false ## nesta olhada, os olhos são só dois pontos brancos
 var _raro := false ## nesta olhada, quem está no palco encara o jogador
 
 @onready var turno: Turno = $Turno
@@ -220,6 +222,7 @@ func _por_boneco(id: String) -> void:
 	# na câmera o boneco é quase uma foto: imóvel e aos trancos
 	b.imovel = sala != &"escritorio"
 	b.olho_acoes("apagado", 1.0 if b.imovel else 0.0)
+	b.olho_acoes("oco", 1.0 if b.imovel and _oco else 0.0)
 	if Lugares.colado(id, lugar):
 		b.set_meta("colado", true)
 	else:
@@ -398,6 +401,7 @@ func _monitor() -> void:
 	_atualizar_luz()
 	_chiado = 0.75
 	_raro = randf() < CHANCE_RARO
+	_oco = randf() < CHANCE_OCO
 	_mostrar()
 	hud.atualizar()
 
@@ -409,6 +413,7 @@ func _trocar_sala(id: StringName) -> void:
 	Som.tocar("troca_camera", 0, -5)
 	_chiado = 0.8
 	_raro = randf() < CHANCE_RARO
+	_oco = randf() < CHANCE_OCO
 	_falha = 1.0 if turno.sem_sinal(id) else 0.0
 	_mostrar()
 	hud.atualizar()
@@ -601,6 +606,7 @@ func _animar_apagao(delta: float) -> void:
 			m.layers = CAMADA_PORTA
 		b.olho_acoes("brilho", 1.6)
 		b.olho_acoes("apagado", 0.0)
+		b.olho_acoes("oco", 0.0)
 		$LuzApagao.global_position = b.rosto() + (camera.global_position - b.rosto()).normalized() * 0.75 + Vector3(0, -0.55, 0)
 		$LuzApagao.visible = true
 		(salas[&"escritorio"] as Escritorio).parametro("ambiente", 0.012)
@@ -623,6 +629,7 @@ func _ao_ser_atacado(id: String) -> void:
 	var estava_na_camera := turno.monitor
 	turno.monitor = false
 	bonecos[id].olho_acoes("apagado", 0.0)
+	bonecos[id].olho_acoes("oco", 0.0)
 	pos.set_shader_parameter("falha", 0.0)
 	hud.sem_sinal(false)
 	Som.silencio()

@@ -6,6 +6,8 @@
 [node name="Kiki" type="Node3D"]
 script = ExtResource("1")
 id = "kiki"
-cor_iris = Color(0.13, 0.48, 0.85, 1)
+cor_iris = Color(0.16, 0.30, 0.42, 1)
+tamanho_iris = 0.68
+olho_velho = 0.5
 
 [node name="Modelo" parent="." instance=ExtResource("2")]
