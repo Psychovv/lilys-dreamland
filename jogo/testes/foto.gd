@@ -172,7 +172,8 @@ func _modelo(m: Node, id: String) -> Animatronico:
 func _noite() -> Noite:
 	Estado.noite_escolhida = 1
 	var n: Noite = await abrir("res://noite/noite.tscn")
-	n.sem_fotos = OS.get_cmdline_user_args().has("3d")
+	if OS.get_cmdline_user_args().has("3d"):
+		n.sem_fotos = true
 	await esperar(3.5)
 	for ia in n.turno.ias:
 		if ia is IARota:
@@ -433,6 +434,26 @@ func poses() -> void:
 				"tamanho_iris": b.tamanho_iris, "olho_morto": b.olho_morto, "olho_velho": b.olho_velho, "rosto": _v(volta * b.rosto())}))
 			f.close()
 			print("pose %s-%s" % [id, l])
+
+
+
+## A tremedeira quadro a quadro, de quem treme (Noite.TREMEM).
+func tremor() -> void:
+	var n := await _noite()
+	n.hud.visible = false
+	n.turno.set_meta("pausado", true)
+	seed(3)
+	for id: String in Noite.TREMEM:
+		var l: StringName = Noite.TREMEM[id]
+		n.turno.monitor = true
+		n.turno.sala = Lugares.sala(l)
+		n.sozinho = [id, l]
+		n._mostrar()
+		await esperar(1.0)
+		n.bonecos[id].tremer(2.0)
+		for i in 4:
+			await foto("tremor_%s_%d" % [id, i])
+			await esperar(0.05)
 
 
 func _v(v: Vector3) -> Array:

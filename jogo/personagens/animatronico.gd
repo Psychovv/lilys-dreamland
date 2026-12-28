@@ -42,6 +42,11 @@ var luz := 1.0: ## quanto a luz dele está acesa. Na porta acompanha o botão da
 		if _chave:
 			_chave.visible = _chave_forca * v > 0.01
 			_chave.light_energy = _chave_forca * v
+## O que soma na pose durante a tremedeira. Vazio: não treme.
+var tranco := {}
+var _tremendo := 0.0 ## segundos de tremedeira que faltam
+var _troca := 0.0
+var _puxao := 0.0 ## 0 na pose, perto de 1 no tranco
 var _espera := 0.0
 var _repouso := {}
 var _alvo := {}
@@ -209,9 +214,40 @@ func rosto() -> Vector3:
 		else ((juntas["olhoE"] as Node3D).global_position + (juntas["olhoD"] as Node3D).global_position) * 0.5
 
 
+## Treme por `s` segundos: a cabeça pula entre duas posições, em intervalos irregulares e sem movimento no meio.
+func tremer(s: float) -> void:
+	if not tranco.is_empty():
+		_tremendo = s
+		_troca = 0.0
+
+
+func _trancar(delta: float) -> void:
+	_tremendo -= delta
+	_troca -= delta
+	if _tremendo <= 0.0:
+		_puxao = 0.0
+	elif _troca <= 0.0:
+		var calmo := Estado.menos_flashes
+		if _puxao == 0.0:
+			_puxao = randf_range(0.65, 1.1) * (0.4 if calmo else 1.0)
+			_troca = randf_range(0.03, 0.09)
+		else:
+			_puxao = 0.0
+			_troca = randf_range(0.03, 0.16)
+		if calmo:
+			_troca += 0.2
+	else:
+		return
+	_aplicar(Vector3.ZERO)
+
+
 func _process(delta: float) -> void:
 	if not is_visible_in_tree():
+		_tremendo = 0.0
+		_puxao = 0.0
 		return
+	if _tremendo > 0.0:
+		_trancar(delta)
 	if quadros > 0.0:
 		_espera += delta
 		if _espera < 1.0 / quadros:
@@ -320,6 +356,8 @@ func _aplicar(extra: Vector3) -> void:
 	for j: String in juntas:
 		var n: Node3D = juntas[j]
 		var e: Vector3 = _atual.get(j, Vector3.ZERO)
+		if _puxao > 0.0 and tranco.has(j):
+			e += (tranco[j] as Vector3) * _puxao
 		if j == "cabeca":
 			e += extra
 			var a: Vector3 = _atual.get("avanco", Vector3.ZERO)

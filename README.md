@@ -76,6 +76,7 @@ Quem entra em cada noite: Lola e Kiki na 1, Robby na 2, Lily e Ed na 3, a coruja
 | Nome, descrição e dica de um personagem | `jogo/dados/personagens/*.tres` |
 | Posição de cada personagem no mapa | `jogo/dados/lugares.gd` |
 | Pose, luz e cara de cada um em cada lugar, e o bote do susto | `jogo/personagens/poses.gd` |
+| Tremedeira: quem treme e onde (`TREMEM`), a pose do tranco (`tranco`) e o ritmo (`_trancar`) | `jogo/noite/noite.gd`, `jogo/personagens/poses.gd` e `animatronico.gd` |
 | Expressões do rosto | `jogo/personagens/expressoes.gd` |
 | Desenho do mapa e botões das câmeras | `jogo/ui/hud/mapa.gd` |
 | Caminho, desvio e velocidade de cada um | `jogo/noite/noite.tscn`, nós dentro de `Turno` |
@@ -168,6 +169,8 @@ python sons.py                    # sons (precisa do ffmpeg)
 ```
 
 ### Fotos das câmeras (teste, só no palco)
+
+> Desligado por enquanto (`sem_fotos` em `noite.gd`): as poses mudaram e as fotos do palco precisam ser refeitas.
 
 Como no FNaF 1, a câmera pode mostrar uma foto renderizada no Blender no lugar do 3D. O jogo procura `jogo/salas/fotos/<sala>_<quem>.webp`, com os nomes na ordem de `Elenco.ORDEM` (`palco_vazio`, `palco_lily`, `palco_lily_lola`). Sem a foto, mostra o 3D. Mudou a pose, o modelo ou a sala, rode de novo:
 

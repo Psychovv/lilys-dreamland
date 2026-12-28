@@ -129,3 +129,12 @@ def cantiga(p=.56):
     x=np.stack([np.interp(ix,np.arange(m),x[:,i]) for i in(0,1)],1)
     x=rev(filt(x.T,[180,3400],'band').T,SALA,.6);n=int(48*p*SR);y=x[:n].copy();r=x[n:];y[:len(r)]+=r;return y # o fim ressoa por cima do começo: a volta não tem emenda
 grava('cantiga_coruja',cantiga(),.7)
+# ---- a tremedeira de quem está perto da porta: servo travado, estalos e um pedaço de voz picotado, em trancos irregulares
+def tremor(d=1.5):
+    L=[];t=0
+    while t<d-.12:
+        k=R.uniform(.03,.11);L+=[(t,servo(R.uniform(180,420),R.uniform(90,620),k+.03)*R.uniform(.6,1.1)),(t,filt(ru(.05),[900,6500],'band')*env(.05,.0005,7)*R.uniform(.4,1)),(t,np.sin(2*np.pi*R.uniform(240,520)*T(.09))*env(.09,.0006,7)*.35)]
+        if R.random()<.45:L.append((t,filt(sweep(R.uniform(150,210),R.uniform(120,260),k+.05,'saw'),[400,1800],'band')*.8))
+        t+=k+R.choice([.015,.03,.13],p=[.5,.3,.2])
+    return mix(*L)
+grava('tremor',rev(tremor(),TUBO,.35),.8,1.6)
