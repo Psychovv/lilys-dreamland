@@ -229,7 +229,7 @@ func _por_boneco(id: String) -> void:
 	Poses.iluminar(b, id, lugar, salas[sala].camera.global_position, dele)
 	# na câmera o boneco é quase uma foto: imóvel e aos trancos
 	b.imovel = sala != &"escritorio"
-	b.olho_acoes("apagado", APAGADO_CAMERA if b.imovel else 0.0)
+	b.olho_acoes("apagado", (1.0 if id == "lola" else APAGADO_CAMERA) if b.imovel else 0.0) # a coelha, sempre preto
 	b.olho_acoes("oco", 1.0 if b.imovel and _oco else 0.0)
 	if Lugares.colado(id, lugar):
 		b.set_meta("colado", true)
