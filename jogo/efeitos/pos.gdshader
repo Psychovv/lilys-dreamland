@@ -27,6 +27,11 @@ uniform float escuridao = 1.28; // da câmera: maior fecha mais as sombras
 uniform float pronta = 0.0;     // 1: a câmera mostra foto pré-renderizada, que já vem com os tons certos
 uniform float teto = 0.66;      // da câmera: o branco mais claro
 uniform float estatica = 0.060; // véu de chiado sempre por cima da câmera
+// borrão do susto, em volta do rosto: quanto ele girou, andou e cresceu desde o quadro anterior (noite/susto.gd)
+uniform vec2 borra_centro = vec2(0.5);
+uniform vec2 borra_anda = vec2(0.0);
+uniform float borra_giro = 0.0; // radianos
+uniform float borra_zoom = 0.0;
 
 float r(vec2 p) { return fract(sin(dot(p, vec2(12.9898, 78.233))) * 43758.5453); }
 // a imagem borrada em disco: sem isso a borda dos bonecos fica recortada, com cara de 3D
@@ -38,6 +43,18 @@ vec3 mole(vec2 uv, vec2 ponto, float raio) {
 	return s / 6.0;
 }
 float luma(vec3 c) { return dot(c, vec3(0.3, 0.59, 0.11)); }
+vec3 em_movimento(vec2 uv, vec2 ponto) {
+	float larga = ponto.y / ponto.x;
+	vec2 q = (uv - borra_centro) * vec2(larga, 1.0);
+	vec3 s = vec3(0.0);
+	for (int i = 0; i < 12; i++) {
+		float k = float(i) / 11.0 - 0.5;
+		float a = borra_giro * k;
+		vec2 g = vec2(q.x * cos(a) - q.y * sin(a), q.x * sin(a) + q.y * cos(a)) * (1.0 + borra_zoom * k);
+		s += textureLod(tela, borra_centro + g / vec2(larga, 1.0) + borra_anda * k, 0.0).rgb;
+	}
+	return s / 12.0;
+}
 
 void fragment() {
 	vec2 d = SCREEN_UV - 0.5;
@@ -59,6 +76,10 @@ void fragment() {
 	c.b = textureLod(tela, uv - d * k, 0.0).b;
 	c = mix(c, mole(uv, SCREEN_PIXEL_SIZE, lente), camera);
 	vec3 perto = textureLod(tela, uv, 1.6).rgb;
+	if (abs(borra_giro) + abs(borra_zoom) + abs(borra_anda.x) + abs(borra_anda.y) > 0.004) {
+		c = em_movimento(uv, SCREEN_PIXEL_SIZE);
+		perto = c;
+	}
 	vec3 longe = textureLod(tela, uv, 4.5).rgb;
 
 	float l = luma(c);

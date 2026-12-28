@@ -86,7 +86,14 @@ def s_lola(): # uma palavra gritada que emperra: pedaços repetidos e tom em deg
     for dur,rep,tom in((.10,1,1),(.055,4,1),(.16,1,1.12),(.04,5,.84),(.12,2,1.3),(.03,8,1.05),(.2,2,.7)):
         n=int(SR*dur);p=x[t:t+int(n*tom)+2];p=np.interp(np.arange(n)*tom,np.arange(len(p)),p);p*=np.minimum(np.arange(n)/60,1)*np.minimum((n-np.arange(n))/60,1);o+=[p]*rep;t=min(t+n,len(x)-int(SR*.4))
     x=np.concatenate(o);k=7;x=np.repeat(x[::k],k)[:len(x)];return duro(np.round(x*9)/9,2.0) # poucos degraus de volume e de tempo: som de chip
-def s_kiki(): # berro de bicho grande: sobe rachando e desaba
+def catraca(d,n,v=1.): # o pescoço comprido girando: estalos de vértebra cada vez mais juntos e a mola gemendo
+    r=np.random.default_rng(31);o=np.zeros(int(SR*d));q=np.cumsum(np.linspace(1.6,.5,n)*r.uniform(.7,1.3,n));q=q/q[-1]*(d-.10)
+    for i,p in enumerate(q):
+        f=r.uniform(420,760);c=(filt(r.standard_normal(int(SR*.05)),[500,3600],'band')*1.6+sum(np.sin(2*np.pi*f*k*T(.05))*a for k,a in((1,.8),(2.43,.5),(4.1,.25))))*env(.05,.0005,7);j=int(p*SR);c=c[:len(o)-j];o[j:j+len(c)]+=c*r.uniform(.5,1)
+    t=T(d);p=np.cumsum(92+30*np.sin(np.pi*t/d)+9*np.sin(2*np.pi*3.1*t))/SR;g=filt((2*(p%1)-1)*(.5+.5*np.sin(2*np.pi*19*t)),[240,1500],'band')*np.sin(np.pi*t/d)**.8;return (o*.8+g*.55)*v
+def s_kiki(): # só o pescoço estalando enquanto a cara chega de lado; depois o berro de bicho grande, que sobe rachando e desaba
+    a=.44;return np.concatenate([catraca(a,9,.16),b_kiki()])
+def b_kiki():
     d=1.5;v=curva(d,(0,300),(.14,620),(.4,780),(.62,540),(1,310))*(1+.05*np.sin(2*np.pi*13*T(d)))
     return duro(voz_(v,[(620,1250,700,110,1),(1300,1900,1400,150,.9),(2900,3200,2600,300,.4)],1.,.5,7)+.10*np.sin(2*np.pi*np.cumsum(v*.5)/SR),2.2)
 def s_cao(): # quase nada; depois uma voz grossa num alto-falante estourado
@@ -182,6 +189,13 @@ def berra(x): # o volume já está no teto: o que assusta mais é encher a faixa
     x=filt(x.T,110,'high').T;x=x+1.5*filt(x.T,[1700,5200],'band').T;return np.tanh(x/np.sqrt((x**2).mean())*2.6)*cheio[:,None]
 for n,f in dict(lily=s_lily,lily2=s_lily2,lola=s_lola,kiki=s_kiki,cao=s_cao,ed=s_ed,coruja=s_coruja).items():
     if SO is None or 'susto_'+n in SO:x=f();grava('susto_'+n,berra(rev(x if x.ndim>1 else larg(x),SALA,.10)),.99,0,6)
+# ---- a Kiki parada na porta: o pescoço procurando
+grava('pescoco',rev(mix((0,catraca(1.7,15)),(2.1,catraca(.8,6)*.7),(1.5,filt(ru(1.5),[220,1000],'band')*np.sin(np.pi*T(1.5)/1.5)**2*.5)),SALA,.8),.6)
+# ---- acendeu a luz e tinha alguém: um golpe seco e um acorde torto que some
+def flagra():
+    d=2.4;t=T(d);x=sum(np.sin(2*np.pi*f*t*(1-.012*t)+2.2*np.sin(2*np.pi*f*1.41*t)*np.exp(-3*t))*v for f,v in((233,.8),(247,.8),(349,.6),(370,.6),(988,.25),(1047,.25)))*np.minimum(t/.004,1)*np.exp(-2.1*t)
+    return mix((0,x*.5),(0,sweep(74,30,.9)*env(.9,.002,4)*1.6),(0,filt(ru(.25),[900,6000],'band')*env(.25,.001,7)*.8))
+grava('flagra',rev(flagra(),SALA,.7),.9,1.2)
 # ---- barulhos de fundo: longe, abafados, sem ser pista de nada
 def longe(x,corte,w=1.5,ir=NAVE):return filt(rev(x,ir,w).T,corte).T
 def f_passos_teto(): # alguém anda no andar de cima, para, e dá mais dois

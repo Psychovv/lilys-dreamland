@@ -12,6 +12,8 @@ const AMBIENTE_FOTO := preload("res://efeitos/ambiente_foto.tres") ## sem mexer 
 const CHANCE_RARO := 0.07 ## de as duas do palco virarem para a câmera, a cada vez que ela abre
 const CHANCE_OCO := 0.15 ## de os olhos virarem dois pontos brancos, a cada vez que uma câmera abre
 const APAGADO_CAMERA := 0.25 ## quanto o olho escurece nas câmeras: 0 como na sala, 1 quase preto
+const CHANCE_MUDAR := {"kiki": 0.6} ## de alguém estar de outro jeito na próxima olhada, sem ter saído do lugar (Lugares, ".b"). Os outros: o normal
+const CHANCE_MUDAR_NORMAL := 0.3
 const TREMEM := {"lola": &"corredor_e", "kiki": &"corredor_d", "ed": &"estoque2"} ## quem treme e onde
 ## Barulhos do prédio, de vez em quando. Não são pista de nada: vêm de longe e do meio, e quem anda pelos corredores soa sempre de um lado.
 const FUNDO := {"fundo_passos_teto": -9.0, "fundo_passos_salao": -10.0, "fundo_cano": -11.0, "fundo_rangido": -12.0,
@@ -29,6 +31,9 @@ var _vira_alvo := 0.0
 var _vista: StringName    ## sala que estava na tela
 var _chiado := 0.0
 var _falha := 0.0 ## 0 com imagem, 1 sem sinal
+var _jeito := {} ## id: em qual dos jeitos do lugar cada um está
+var sorteia := true ## falso só para as fotos de teste: todos no primeiro jeito
+var _flagrado := {} ## id: já foi pego na luz nesta visita à porta
 var sozinho := [] ## [quem, onde]: só para as fotos de teste
 var sem_fotos := true ## força o 3D nas câmeras. As fotos voltam (false) quando forem refeitas com as poses novas
 var _fim := false
@@ -200,9 +205,26 @@ func _sombrear() -> void:
 	(salas[_sala_atual()] as Sala).sombrear(v)
 
 
+## O lugar com o jeito sorteado para esta visita.
+func _lugar_de(id: String) -> StringName:
+	var lugar := turno.onde_esta(id)
+	if not sorteia or not Lugares.LUGARES[id].has(lugar):
+		return lugar
+	if Lugares.base(_jeito.get(id, &"")) != lugar:
+		_jeito[id] = Lugares.sortear(id, lugar)
+	return _jeito[id]
+
+
+## Antes de o jogador olhar de novo: quem está lá pode ter mudado de jeito enquanto ninguém via.
+func _mudar_jeitos(sala: StringName) -> void:
+	for id: String in _jeito:
+		if Lugares.sala(_jeito[id]) == sala and randf() < CHANCE_MUDAR.get(id, CHANCE_MUDAR_NORMAL):
+			_jeito[id] = Lugares.sortear(id, Lugares.base(_jeito[id]), _jeito[id])
+
+
 func _por_boneco(id: String) -> void:
 	var b: Animatronico = bonecos[id]
-	var lugar: StringName = turno.onde_esta(id) if sozinho.is_empty() else (sozinho[1] if id == sozinho[0] else &"fora")
+	var lugar: StringName = _lugar_de(id) if sozinho.is_empty() else (sozinho[1] if id == sozinho[0] else &"fora")
 	if lugar == &"duto2" and _sala_atual() == &"escritorio": # do escritório, dá para ver os olhos dela no fim do duto
 		lugar = &"vulto"
 	var sala := Lugares.sala(lugar)
@@ -211,13 +233,14 @@ func _por_boneco(id: String) -> void:
 	if not b.visible:
 		return
 	Poses.colocar(b, id, lugar, salas[sala], salas[sala].camera.global_position, _raro and sala == &"palco")
-	var na_porta := lugar in [&"porta_e", &"porta_d"]
+	var parada := Lugares.base(lugar)
+	var na_porta := parada in [&"porta_e", &"porta_d"]
 	if na_porta:
-		b.set_meta("porta", "E" if lugar == &"porta_e" else "D")
+		b.set_meta("porta", "E" if parada == &"porta_e" else "D")
 	else:
 		b.remove_meta("porta")
-	if IARota.PORTAS.has(lugar):
-		b.set_meta("entrada", IARota.PORTAS[lugar])
+	if IARota.PORTAS.has(parada):
+		b.set_meta("entrada", IARota.PORTAS[parada])
 		_encostar(b)
 	else:
 		b.remove_meta("entrada")
@@ -373,8 +396,13 @@ func _luz(lado: String) -> void:
 	Som.tocar("clique")
 	_atualizar_luz()
 	_olhar(lado)
+	var na_luz := turno.quem_esta(&"porta_e" if lado == "E" else &"porta_d")
+	if turno.luz != "" and na_luz != "" and not turno.fechado(lado) and not _flagrado.has(na_luz):
+		_flagrado[na_luz] = true # só na primeira vez que o vê ali: é o que separa o susto do barulho
+		Som.tocar("flagra", -0.6 if lado == "E" else 0.6, -3)
+		_treme = 0.12
 	if turno.luz != "" and turno.fechado(lado):
-		hud.legenda("Ainda tem alguém do outro lado." if turno.quem_esta(&"porta_e" if lado == "E" else &"porta_d") != "" else "Parece que não tem ninguém.", 2.5)
+		hud.legenda("Ainda tem alguém do outro lado." if na_luz != "" else "Parece que não tem ninguém.", 2.5)
 	hud.atualizar()
 
 
@@ -408,6 +436,7 @@ func _monitor() -> void:
 	_chiado = 0.75
 	_raro = randf() < CHANCE_RARO
 	_oco = randf() < CHANCE_OCO
+	_mudar_jeitos(_sala_atual())
 	_mostrar()
 	hud.atualizar()
 
@@ -421,6 +450,7 @@ func _trocar_sala(id: StringName) -> void:
 	_raro = randf() < CHANCE_RARO
 	_oco = randf() < CHANCE_OCO
 	_falha = 1.0 if turno.sem_sinal(id) else 0.0
+	_mudar_jeitos(id)
 	_mostrar()
 	hud.atualizar()
 
@@ -428,6 +458,7 @@ func _trocar_sala(id: StringName) -> void:
 # ------------------------------------------------------------------ acontecimentos
 
 func _ao_mover(id: String, de: StringName, para: StringName) -> void:
+	_flagrado.erase(id)
 	if turno.sendo_visto(de) or turno.sendo_visto(para):
 		_chiado = 1.0
 		Som.tocar("estatica", 0, -9)
@@ -488,7 +519,7 @@ func _animar_presenca(delta: float) -> void:
 			if q == "coruja":
 				Som.tocar("coruja_voz", LADO[l], -12, randf_range(0.8, 0.92))
 			else:
-				Som.tocar("presenca", LADO[l], -9, randf_range(0.9, 1.1))
+				Som.tocar("pescoco" if q == "kiki" else "presenca", LADO[l], -9, randf_range(0.9, 1.1))
 
 
 ## A tremedeira de quem está a um passo da porta. O som sai mesmo com o monitor fechado: é o aviso de que ela está ali.
@@ -668,7 +699,13 @@ func _ao_ser_atacado(id: String) -> void:
 	await get_tree().create_timer(0.22).timeout
 	for m: MeshInstance3D in bonecos[id].find_children("*", "MeshInstance3D", true, false):
 		m.layers = 1
-	pos.set_shader_parameter("vermelho", 0.22)
+	pos.set_shader_parameter("vermelho", 0.06)
+	# a sala volta a aparecer atrás dele: ele está aqui dentro, não num fundo preto
+	if turno.sem_energia:
+		e.parametro("ambiente", 0.10)
+	else:
+		e.acender(0.62)
+	susto.pos = pos
 	# a Lily tem dois sustos: pela grade é sorteado, no apagão ela vem sempre por baixo
 	susto.atacar(bonecos[id], Elenco.ficha(id), camera, turno.sem_energia or randf() < 0.5)
 	Resultado.guardar(false, turno, id)

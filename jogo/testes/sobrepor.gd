@@ -25,10 +25,10 @@ func _portas(n: Noite) -> void:
 	var e: Escritorio = n.salas[&"escritorio"]
 	e.set_process(false)
 	for id: String in Lugares.LUGARES:
-		for lugar: StringName in [&"porta_e", &"porta_d", &"grade"]:
-			if not Lugares.LUGARES[id].has(lugar):
+		for lugar: StringName in Lugares.LUGARES[id]:
+			if Lugares.base(lugar) not in [&"porta_e", &"porta_d", &"grade"]:
 				continue
-			var lado: String = IARota.PORTAS[lugar]
+			var lado: String = IARota.PORTAS[Lugares.base(lugar)]
 			var chapa: MeshInstance3D = {"E": e.porta_e, "D": e.porta_d, "V": e.grade}[lado]
 			var caixa: AABB = chapa.global_transform * chapa.mesh.get_aabb()
 			var centro := Vector3(caixa.get_center().x, 0, caixa.get_center().z)

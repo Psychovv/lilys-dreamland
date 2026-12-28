@@ -198,7 +198,7 @@ def gira(n,x,y,ang):
         if o.type=='MESH':o.matrix_world=m@o.matrix_basis
 def estoque():
     """onde o Ed foi largado, no meio das caixas"""
-    cam((2.2,-2.9,2.5),(-.5,1.2,.95),70,roll=2);random.seed(5)
+    cam((2.2,-2.9,2.5),(-.5,1.2,.95),70,roll=8);random.seed(5)
     t='wall2.png';floor(-3,-3.5,3,2.6,.5,(96,90,84),(80,74,70));parede((-3,2.6),(3,2.6),3,tex=t);wallq((-3,-3.5),(-3,2.6),0,3,t);wallq((3,2.6),(3,-3.5),0,3,t);ceil(-3,-3.5,3,2.6)
     cs=[(150,60,50),(90,100,120),(190,150,70),(120,60,120),(206,196,180)]
     estante(1.6,2.35,2.4,(.5,1.15,1.8,2.4),cs);estante(-2.72,-.35,2.3,(.35,1.0,1.65,2.25),cs,90)
@@ -233,7 +233,7 @@ def fliper(x,y,ang,c,tela,desenho):
     gira(n,x,y,ang);p=Matrix.Rotation(math.radians(ang),4,'Z')@Vector((0,-.55,0));light('POINT',(x+p.x,y+p.y,1.35),7,tela,.12,boneco=False)
 def sala_jogos():
     """comprida e estreita; a câmera fica no canto oeste e o Robby espera lá no fundo"""
-    cam((-4.45,-1.35,2.65),(1.6,.12,1.05),72,roll=1);random.seed(3)
+    cam((-4.45,-1.35,2.65),(1.6,.12,1.05),72,roll=-5);random.seed(3)
     X,Y=4.8,1.9;floor(-X,-Y,X,Y,.4,(96,58,118),(26,22,48));parede((-X,Y),(X,Y),3.1);parede((X,Y),(X,-Y),3.1,.4);parede((X,-Y),(-X,-Y),3.1,.2,vaos=((.45,2.0,2.35),));wallq((-X,-Y),(-X,Y),0,3.1);ceil(-X,-Y,X,Y,3.1)
     inv='..#..#../.######./##.##.##/########/#.####.#/..#..#..';cor='.##.##./#######/#######/.#####./..###../...#...';fan='.####./######/#.##.#/######/######/#.##.#'
     for i,(c,te,d) in enumerate((((150,34,48),(90,230,120),inv),((40,70,150),(240,90,170),cor),((190,140,40),(90,190,250),fan),((90,40,130),(250,200,80),inv),((30,110,100),(240,100,80),fan))):fliper(-2.75+i*1.02,1.42,-20+random.uniform(-3,3),c,te,d)

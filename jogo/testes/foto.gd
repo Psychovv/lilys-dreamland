@@ -172,6 +172,7 @@ func _modelo(m: Node, id: String) -> Animatronico:
 func _noite() -> Noite:
 	Estado.noite_escolhida = 1
 	var n: Noite = await abrir("res://noite/noite.tscn")
+	n.sorteia = false
 	if OS.get_cmdline_user_args().has("3d"):
 		n.sem_fotos = true
 	await esperar(3.5)
@@ -361,8 +362,8 @@ func lugares() -> void:
 			var s := Lugares.sala(l)
 			n.turno.monitor = s != &"escritorio"
 			n.turno.sala = s
-			n.turno.luz = {&"porta_e": "E", &"porta_d": "D"}.get(l, "")
-			n._alvo_giro = {&"porta_e": -0.9, &"porta_d": 0.9}.get(l, 0.0)
+			n.turno.luz = {&"porta_e": "E", &"porta_d": "D"}.get(Lugares.base(l), "")
+			n._alvo_giro = {&"porta_e": -0.9, &"porta_d": 0.9}.get(Lugares.base(l), 0.0)
 			n._atualizar_luz()
 			n.sozinho = [id, l]
 			n._mostrar()
@@ -494,3 +495,18 @@ func palco() -> void:
 		n._vira_alvo = v
 		await esperar(1.5)
 		await foto("palco_vira_%s" % ("e" if v < 0.0 else "d"))
+
+
+## O susto quadro a quadro, para ver o movimento. "lily2" é o segundo da Lily: -- serie /tmp kiki,lily2
+func serie() -> void:
+	var a := OS.get_cmdline_user_args()
+	for id: String in (a[2].split(",") if a.size() > 2 else PackedStringArray(["lily", "lily2", "lola", "kiki", "ed", "cao", "coruja"])):
+		var n := await _noite()
+		n._ao_ser_atacado(id.trim_suffix("2"))
+		await esperar(0.24)
+		n.susto.set_process(false)
+		n.susto._id = id
+		for i in 12:
+			n.susto._t = float(Sustos.DURACAO[id]) * (i + 0.5) / 12.0
+			n.susto._quadro()
+			await foto("s_%s_%02d" % [id, i])
