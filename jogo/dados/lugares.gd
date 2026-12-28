@@ -12,7 +12,7 @@ const LUGARES := {
 		&"duto": {"pos": Vector3(0.02, -0.32, -3.7), "giro": 0.0, "escala": 0.92},
 		&"duto2": {"perto": Vector3(-0.10, 0.0, 0.78), "giro": 0.0, "escala": 0.92},
 		&"grade": {"pos": Vector3(0.47, 1.52, -3.78), "giro": 0.0, "escala": 0.95},
-		&"vulto": {"pos": Vector3(-0.10, 1.30, -3.98), "giro": 0.0, "escala": 0.95}, ## o fim do duto, visto do escritório
+		&"vulto": {"pos": Vector3(-0.10, 1.42, -3.98), "giro": 0.0, "escala": 0.95}, ## o fim do duto, visto do escritório
 		&"apagao": {"pos": Vector3(-2.93, 0, -1.80), "mira": 0.0},
 	},
 	"lola": {
