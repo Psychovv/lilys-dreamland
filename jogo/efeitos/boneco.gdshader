@@ -3,6 +3,7 @@
 // a mesma sujeira das paredes cobre o corpo e o brilho quase some.
 shader_type spatial;
 render_mode cull_disabled, specular_schlick_ggx;
+#include "res://efeitos/chapa.gdshaderinc"
 
 uniform sampler2D cor_tex : source_color, filter_linear_mipmap_anisotropic, repeat_enable;
 uniform sampler2D orm_tex : hint_default_white, filter_linear_mipmap, repeat_enable;
@@ -21,6 +22,7 @@ varying vec3 n;
 void vertex() {
 	p = VERTEX;
 	n = NORMAL;
+	VERTEX = atras_da_chapa(VERTEX, MODEL_MATRIX);
 }
 
 void fragment() {

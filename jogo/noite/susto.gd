@@ -31,6 +31,7 @@ func _ready() -> void:
 ## Com `por_baixo`, a Lily usa o segundo susto dela. Os outros só têm um.
 func atacar(b: Animatronico, ficha: Personagem, cam: Camera3D, por_baixo := false) -> void:
 	_b = b
+	b.chapa(Vector4.ZERO)
 	_id = "lily2" if por_baixo and b.id == "lily" else b.id
 	_cam = cam
 	_base = cam.global_transform

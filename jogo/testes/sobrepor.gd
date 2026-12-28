@@ -36,13 +36,19 @@ func _portas(n: Noite) -> void:
 			var ao_longo: Vector3 = fora.cross(Vector3.UP)
 			n.sozinho = [id, lugar]
 			var pior := -INF
+			var parado := Vector3.INF
 			for i in range(1, 21):
 				e._pos[lado] = i / 20.0
 				n._por_boneco(id)
+				var b: Animatronico = n.bonecos[id]
+				_conferir_calado(parado == Vector3.INF or parado.is_equal_approx(b.global_position), "%s se mexeu em %s" % [id, lugar])
+				parado = b.global_position
+				var plano: Vector4 = b._materiais[0].get_shader_parameter("chapa")
 				var falta: float = 1.0 - float(e._pos[lado])
 				# a borda de baixo: a porta desce inteira, a grade estica de cima para baixo
 				var base := 2.42 + 0.35 * falta - 0.34 * (1.0 - falta) if lado == "V" else Escritorio.ALTURA_PORTA * falta
-				for v: Vector3 in _vertices(n.bonecos[id]):
+				for q: Vector3 in _vertices(b):
+					var v := Animatronico.atras_da_chapa(q, plano, e.camera.global_position)
 					var d := v - centro
 					if v.y > base and v.y < base + 2.9 and absf(d.dot(ao_longo)) < 0.68:
 						pior = maxf(pior, -d.dot(fora))
@@ -56,6 +62,11 @@ func _vertices(b: Animatronico) -> PackedVector3Array:
 		for i in m.mesh.get_surface_count():
 			r.append_array(m.global_transform * (m.mesh.surface_get_arrays(i)[Mesh.ARRAY_VERTEX] as PackedVector3Array))
 	return r
+
+
+func _conferir_calado(ok: bool, nome: String) -> void:
+	if not ok:
+		_conferir(false, nome)
 
 
 ## Joga noites inteiras com as portas fechadas e procura dois no mesmo lugar estreito.
