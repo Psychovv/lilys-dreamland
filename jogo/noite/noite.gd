@@ -121,6 +121,7 @@ func _process(delta: float) -> void:
 		_animar_ed(delta)
 		_animar_presenca(delta)
 		_animar_sinal(delta)
+		_animar_cantiga()
 		for b: Animatronico in bonecos.values():
 			if b.visible and b.has_meta("porta"):
 				b.luz = (salas[&"escritorio"] as Escritorio).luz_do_lado(b.get_meta("porta"))
@@ -475,6 +476,16 @@ func _animar_sinal(delta: float) -> void:
 			Som.tocar("coruja_voz", 0, -5, randf_range(0.9, 1.05))
 	hud.sem_sinal(_falha >= 1.0)
 	pos.set_shader_parameter("falha", _falha)
+
+
+## A cantiga de ninar da coruja: só na câmera da oficina e só enquanto ela está lá. Se parou, ela saiu.
+func _animar_cantiga() -> void:
+	var coruja: IAEspreita = turno.get_node("Coruja")
+	var em_casa := coruja.agressividade > 0.0 and Turno.sala_de(coruja.local()) == &"oficina"
+	if em_casa and turno.sendo_visto(&"oficina") and not turno.sem_sinal(&"oficina"):
+		Som.laco("cantiga_coruja", -9, 0.15)
+	else:
+		Som.parar("cantiga_coruja", 0.15)
 
 
 func _ao_arranhar(lado: String) -> void:

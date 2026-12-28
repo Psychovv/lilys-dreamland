@@ -118,3 +118,14 @@ def toca(d):r=T(.7);return np.concatenate([sino(d),sum(v*np.sin(2*np.pi*f*r)*np.
 def gancho():return mix((0,filt(ru(.05),[500,3500],'band')*env(.05,.0005,6)),(.05,sweep(210,120,.12)*env(.12,.002,6)*.5),(.13,filt(ru(.04),[900,4500],'band')*env(.04,.0005,6)*.7))
 grava('telefone',mix((0,rev(toca(1.),SALA,.35)),(2.6,rev(toca(1.),SALA,.35)),(4.5,gancho()*2)),.75);grava('telefone_gancho',rev(gancho(),SALA,.25),.7)
 grava('pagina',mix((0,filt(ru(.34),[900,7000],'band')*np.sin(np.pi*T(.34)/.34)**1.6*(.55+.45*R.random(int(SR*.34)))),(.27,filt(ru(.09),[250,2200],'band')*env(.09,.004,6)*.8)),.5)
+# ---- cantiga da coruja: canção de ninar original em ré maior, numa caixinha com a corda no fim. Toca na câmera da oficina
+CANT=[(0,78),(2,76),(3,74),(5,69),(6,71),(7,74),(8,71),(9,69),(12,67),(13,71),(14,69),(15,66),(17,69),(18,64),(19,66),(20,67),(21,69),(24,78),(26,76),(27,74),(29,81),(30,79),(31,78),(32,76),(33,74),(35,71),(36,67),(37,69),(38,71),(39,70),(40,69),(41,66),(42,64),(44,61),(45,62)]
+ACO=[(50,16),(50,16),(43,16),(50,16),(43,16),(50,16),(52,15),(45,16),(50,16),(47,15),(43,16),(43,16),(43,16),(43,15),(45,16),(50,16)] # baixo e terça de cada compasso
+def cantiga(p=.56):
+    L=[(b*p+R.uniform(0,.03),caixa(n,2.4,R.normal(0,.004))*.5) for b,n in CANT]
+    for i,(n,q) in enumerate(ACO):L+=[((i*3+j)*p+R.uniform(0,.02),caixa(n+k,2,R.normal(0,.004))*.17) for j,k in enumerate((0,7,q))]
+    L+=[((c*3+b)*p,pio(d,f,.96)*.13) for c in(3,7,15) for b,d,f in((1,.4,294),(1.8,.8,277))] # ela cantarola "u-uh" no fim das frases
+    x=mix(*L);m=len(x);w=1+.005*np.sin(2*np.pi*np.arange(m)*5/(48*p*SR));ix=np.clip(np.cumsum(w),0,m-1) # a corda oscila
+    x=np.stack([np.interp(ix,np.arange(m),x[:,i]) for i in(0,1)],1)
+    x=rev(filt(x.T,[180,3400],'band').T,SALA,.6);n=int(48*p*SR);y=x[:n].copy();r=x[n:];y[:len(r)]+=r;return y # o fim ressoa por cima do começo: a volta não tem emenda
+grava('cantiga_coruja',cantiga(),.7)

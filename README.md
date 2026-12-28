@@ -47,7 +47,7 @@ No começo de cada noite uma funcionária da Starlight Attractions telefona e de
 | Kiki | Girafa | Sai do playground e vem pelo corredor e porta da direita. |
 | Ed | Alce | Fica no depósito e corre pelo corredor direito se ninguém olhar a câmera 7. |
 | Robby | Cachorro | Começa na sala de jogos e vem pela esquerda. Só anda quando ninguém está olhando. |
-| (sem nome) | Coruja | Fica na oficina, câmera 5, e vai saindo do escuro em quatro estágios. Se ninguém olhar, ela se arrasta de sala em sala até uma das portas. Enquanto se arrasta, a câmera dali fica sem sinal e só dá para ouvir; quando a imagem volta, ela está lá, parada. Com a porta fechada, arranha e gasta energia. |
+| (sem nome) | Coruja | Fica na oficina, câmera 5, onde toca uma cantiga de ninar enquanto ela está lá, e vai saindo do escuro em quatro estágios. Se ninguém olhar, ela se arrasta de sala em sala até uma das portas. Enquanto se arrasta, a câmera dali fica sem sinal e só dá para ouvir; quando a imagem volta, ela está lá, parada. Com a porta fechada, arranha e gasta energia. |
 
 Quem entra em cada noite: Lola e Kiki na 1, Robby na 2, Lily e Ed na 3, a coruja na 4. A noite dura 6 minutos. Sem energia, a Lily ataca em qualquer noite.
 
@@ -86,6 +86,7 @@ Quem entra em cada noite: Lola e Kiki na 1, Robby na 2, Lily e Ed na 3, a coruja
 | Quanto cada câmera vira | `jogo/salas/*.tscn`, propriedade `vira` (graus para a esquerda e para a direita) |
 | Estágios da coruja | `ESTAGIOS` em `jogo/ia/ia_espreita.gd` |
 | Caminho da coruja e tempo sem sinal | `CAMINHOS`, `tempo_arrasto` e `parada` em `jogo/ia/ia_espreita.gd` |
+| Volume da cantiga da coruja | `_animar_cantiga` em `jogo/noite/noite.gd` |
 | Nitidez do 3D | `LINHAS_3D` em `jogo/nucleo/tela.gd` |
 
 Os `.tres` e `.tscn` abrem no inspetor do Godot, sem precisar programar.

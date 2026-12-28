@@ -122,8 +122,30 @@ func _percorrer() -> void:
 	await _esperar(0.6)
 	_conferir(n._falha == 0.0 and n.bonecos["coruja"].visible, "a imagem volta com a coruja lá")
 	coruja._voltar()
+	var toca := func() -> bool: return Som._lacos.has("cantiga_coruja")
+	var nivel := coruja.agressividade
+	n._trocar_sala(&"oficina")
+	coruja.agressividade = 0.0
+	await _quadros(2)
+	_conferir(not toca.call(), "sem cantiga na noite em que a coruja não acordou")
+	coruja.agressividade = 1.0
+	await _quadros(2)
+	_conferir(toca.call(), "a cantiga toca na câmera da coruja")
+	n._trocar_sala(&"palco")
+	await _quadros(2)
+	_conferir(not toca.call(), "a cantiga para nas outras câmeras")
+	n._trocar_sala(&"oficina")
+	await _quadros(2)
+	coruja.lado = "E"
+	coruja.indice = 0
+	await _quadros(2)
+	_conferir(not toca.call(), "a cantiga para quando a coruja sai")
+	coruja._voltar()
+	await _quadros(2)
+	_conferir(toca.call(), "a cantiga volta com ela")
+	coruja.agressividade = nivel
 	await _tocar(h.barra)
-	_conferir(not n.turno.monitor, "fecha as câmeras")
+	_conferir(not n.turno.monitor and not toca.call(), "fecha as câmeras")
 	await _tocar(h.get_node("Raiz/Pausar"))
 	_conferir(get_tree().paused, "pausa")
 	await _tocar(h.get_node("Pausa/Centro/Painel/Lista/Continuar"))
