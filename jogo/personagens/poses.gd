@@ -56,8 +56,8 @@ const POSES := {
 		&"grade": {"luz": Vector3(-70, 4, 0.7), "cor": Color(1, 0.86, 0.70), "brilho": 0.15, "pose": {
 			"quadril": Vector3(80, 0, 0), "pescoco": Vector3(-16, 0, 0), "cabeca": Vector3(3, 26, 0), "boca": Vector3(8, 0, 0),
 			"bracoE": Vector3(-14, 0, 0), "antebracoE": Vector3(-20, 0, 0), "bracoD": Vector3(-14, 0, 0), "antebracoD": Vector3(-20, 0, 0)}},
-		# só a silhueta, contra o resto de luz do fundo do duto
-		&"vulto": {"escuro": true, "luz": Vector3.ZERO, "olho": 0.0, "pose": {
+		# no escuro do duto, só os olhos acesos
+		&"vulto": {"escuro": true, "luz": Vector3.ZERO, "brilho": 0.9, "pose": {
 			"quadril": Vector3(80, 0, 0), "pescoco": Vector3(-16, 0, 0), "cabeca": Vector3(3, 17, 0),
 			"bracoE": Vector3(-126, -20, 0), "antebracoE": Vector3(-8, 0, 0), "bracoD": Vector3(-126, 20, 0), "antebracoD": Vector3(-8, 0, 0)}},
 		&"apagao": {"pose": {
