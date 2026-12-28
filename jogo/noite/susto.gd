@@ -28,9 +28,10 @@ func _ready() -> void:
 	visible = false
 
 
-func atacar(b: Animatronico, ficha: Personagem, cam: Camera3D) -> void:
+## Com `por_baixo`, a Lily usa o segundo susto dela. Os outros só têm um.
+func atacar(b: Animatronico, ficha: Personagem, cam: Camera3D, por_baixo := false) -> void:
 	_b = b
-	_id = b.id
+	_id = "lily2" if por_baixo and b.id == "lily" else b.id
 	_cam = cam
 	_base = cam.global_transform
 	_fov = cam.fov
@@ -48,7 +49,7 @@ func atacar(b: Animatronico, ficha: Personagem, cam: Camera3D) -> void:
 	b.olho_acoes("tamanho", 0.75)
 	b.olho_acoes("brilho", 0.0)
 	b.expressao(&"susto", true)
-	_grito = Som.tocar_stream(ficha.som_susto, 0, 2.0)
+	_grito = Som.tocar("susto_lily2", 0, 2.0) if _id == "lily2" else Som.tocar_stream(ficha.som_susto, 0, 2.0)
 	Input.vibrate_handheld(900)
 	_quadro()
 

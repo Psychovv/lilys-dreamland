@@ -650,7 +650,8 @@ func _ao_ser_atacado(id: String) -> void:
 	for m: MeshInstance3D in bonecos[id].find_children("*", "MeshInstance3D", true, false):
 		m.layers = 1
 	pos.set_shader_parameter("vermelho", 0.22)
-	susto.atacar(bonecos[id], Elenco.ficha(id), camera)
+	# a Lily tem dois sustos: pela grade é sorteado, no apagão ela vem sempre por baixo
+	susto.atacar(bonecos[id], Elenco.ficha(id), camera, turno.sem_energia or randf() < 0.5)
 	Resultado.guardar(false, turno, id)
 
 

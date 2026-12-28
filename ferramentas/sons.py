@@ -78,6 +78,9 @@ def larg(x,ms=7):return np.stack([x,np.roll(x,int(SR*ms/1000))],1)
 def s_lily(): # guincho agudíssimo que quebra
     d=1.5;v=curva(d,(0,900),(.08,1500),(.35,1720),(.4,1250),(.55,1800),(1,1500))*(1+.06*np.sin(2*np.pi*31*T(d)))
     return duro(voz_(v,[(2100,2600,2300,260,1),(3500,3900,3600,350,.8),(1200,1500,1300,200,.5)],.8,.5,3),2.6)
+def s_lily2(): # a mesma garganta: um ronco baixinho enquanto espia, e o guincho sobe de uma vez
+    a=.44;t=T(a);z=voz_(curva(a,(0,95),(1,150)),[(500,800,900,120,1),(1700,1900,2200,200,.4)],1.,.5,21)*np.linspace(.10,.24,len(t));d=1.4
+    v=curva(d,(0,620),(.06,1650),(.22,1900),(.26,1380),(.5,1980),(1,1600))*(1+.08*np.sin(2*np.pi*37*T(d)));return np.concatenate([z,duro(voz_(v,[(1700,2500,2300,240,1),(3200,3700,3500,350,.8),(1000,1400,1200,180,.6)],.9,.5,22),2.6)])
 def s_lola(): # uma palavra gritada que emperra: pedaços repetidos e tom em degraus
     d=1.2;x=voz_(curva(d,(0,420),(.2,640),(1,560)),[(700,1000,600,110,1),(1300,1700,2100,140,.9),(2900,3000,2800,200,.5)],.5,.15,5);o=[];t=0
     for dur,rep,tom in((.10,1,1),(.055,4,1),(.16,1,1.12),(.04,5,.84),(.12,2,1.3),(.03,8,1.05),(.2,2,.7)):
@@ -174,5 +177,5 @@ def tremor(d=1.5):
     return mix(*L)
 grava('tremor',rev(tremor(),TUBO,.35),.8,1.6)
 # ---- os gritos, definidos lá em cima
-for n,f in dict(lily=s_lily,lola=s_lola,kiki=s_kiki,cao=s_cao,ed=s_ed,coruja=s_coruja).items():
+for n,f in dict(lily=s_lily,lily2=s_lily2,lola=s_lola,kiki=s_kiki,cao=s_cao,ed=s_ed,coruja=s_coruja).items():
     if SO is None or 'susto_'+n in SO:x=f();grava('susto_'+n,rev(x if x.ndim>1 else larg(x),SALA,.10),.97,1.5,6)
