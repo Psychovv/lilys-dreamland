@@ -1,5 +1,5 @@
 class_name Expressoes
-## As caras de cada personagem. No jogo todos usam a neutra e encaram o jogador, e no bote usam "susto".
+## As caras de cada personagem. No jogo todos usam a neutra e encaram o jogador, e no bote usam a MASCARA.
 ## As outras da Lily são rascunho e não aparecem. O olho pesado de cada lugar vem de "palp", na pose.
 ## Tudo é somado à pose do corpo. "sobr" vale para os dois lados; "sobrE" e "sobrD" somam só de um.
 ##   sobr: x sobe, y inclina (positivo = brava, negativo = triste), z aproxima do meio
@@ -13,6 +13,8 @@ const PADRAO := {
 	"orelha": Vector3.ZERO, "orelhaE": Vector3.ZERO, "orelhaD": Vector3.ZERO, "boca": Vector3.ZERO, "cabeca": Vector3.ZERO, "olhos": Vector3.ZERO,
 	"sorriso": 0.0, "rosnado": 0.0, "iris": 1.0, "pupila": 1.0, "segue": 1.0,
 }
+## A cara do bote, igual para todos: uma máscara. Olho aberto e fixo, nada franze.
+const MASCARA := {"palp": Vector3(3, 0, 0), "palp2": Vector3(-6, 0, 0), "segue": 0.0}
 const CARAS := {
 	"lily": {
 		&"neutro": {"boca": Vector3(-9, 0, 0), "palp": Vector3(9, 5, 0), "palpE": Vector3(7, 0, 0), "sobr": Vector3(-6, 6, 0)},
@@ -27,20 +29,23 @@ const CARAS := {
 		&"vazio": { ## desligada: olha para o nada
 			"sobr": Vector3(1, -13, 0), "palp": Vector3(24, -7, 0), "palpD": Vector3(6, 0, 0), "orelha": Vector3(-8, -16, 0), "cabeca": Vector3(0, 5, 0),
 			"olhos": Vector3(3, 0, 5), "sorriso": -0.55, "pupila": 1.7, "segue": 0.0},
-		&"susto": {
-			"sobr": Vector3(-5, 26, 4), "palp": Vector3(-8, 14, 0), "palp2": Vector3(8, 0, 0), "orelha": Vector3(-36, -20, 0), "rosnado": 1.0, "sorriso": 0.45},
 	},
 	"lola": {&"neutro": {"palp": Vector3(10, -4, 0), "palpD": Vector3(9, 0, 0), "sobr": Vector3(-5, -4, 0)}},
 	"kiki": {&"neutro": {"palp": Vector3(4, 0, 0), "palpE": Vector3(14, 0, 0), "sobrE": Vector3(-6, 5, 0), "boca": Vector3(4, 0, 0)}},
 	"cao": {&"neutro": {"palp": Vector3(12, 0, 0), "sobr": Vector3(-7, 2, 0), "palpD": Vector3(4, 0, 0)}},
 	"ed": {&"neutro": {"palpE": Vector3(30, -3, 0)}}, ## olho meio caído
-	"coruja": {&"neutro": {"palp": Vector3(-14, 0, 0)}, &"susto": {"palp": Vector3(-26, 0, 0), "sobr": Vector3(0, 8, 0)}},
+	"coruja": {&"neutro": {"palp": Vector3(-14, 0, 0)}},
 }
 
 
 ## Cara completa, com o que não foi dito no padrão. Quem ainda não tem a cara pedida fica na neutra.
 static func cara(id: String, nome: StringName) -> Dictionary:
 	var c := PADRAO.duplicate()
+	if nome == &"susto":
+		c.merge(MASCARA, true)
+		if id == "coruja":
+			c.palp = Vector3(-14, 0, 0)
+		return c
 	var dele: Dictionary = CARAS.get(id, {})
 	c.merge(dele.get(nome, dele.get(&"neutro", {})), true)
 	return c

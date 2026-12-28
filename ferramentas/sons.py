@@ -2,7 +2,7 @@
 uso: python sons.py [nome,nome]   (sem nome, refaz todos)"""
 import numpy as np,subprocess,os,sys
 SO=sys.argv[1].split(",") if len(sys.argv)>1 else None
-from scipy.signal import butter,sosfilt,fftconvolve
+from scipy.signal import butter,sosfilt,fftconvolve,lfilter
 SR=44100;OUT=os.path.join(os.path.dirname(os.path.abspath(__file__)),'..','jogo','sons','');R=np.random.default_rng(11)
 T=lambda d:np.arange(int(SR*d))/SR
 def filt(x,f,t='low',o=2):return sosfilt(butter(o,np.array(f)/(SR/2),t,output='sos'),x)
@@ -60,14 +60,50 @@ grava('batida',rev(mix(*[(i*.27,mix((0,sweep(88,28,.5)*env(.5,.001,5)*1.5),(0,fi
 # respiração / servo na porta
 def servo(f0,f1,d):return filt(sweep(f0,f1,d,'saw'),[300,2600],'band')*np.sin(np.pi*T(d)/d)**.6
 grava('presenca',rev(mix((0,servo(130,210,.7)*.35),(.8,servo(210,150,.5)*.3),(.2,filt(ru(1.6),[250,1300],'band')*np.sin(np.pi*T(1.6)/1.6)**2*.7),(2.0,filt(ru(1.4),[200,900],'band')*np.sin(np.pi*T(1.4)/1.4)**2*.6)),SALA,.8),.5)
-# ---- sustos: gritos metálicos em camadas
-def grito(base,d=1.35,sem=0):
-    t=T(d);r=np.random.default_rng(sem);o=np.zeros(len(t));cur=np.interp(t/d,[0,.1,.25,.7,1],[.55,1.25,1.35,1.1,.6])
-    for m,v in((1,1),(1.503,.8),(2.02,.7),(2.97,.55),(4.13,.4),(5.4,.25)):
-        f=base*m*cur*(1+.05*np.sin(2*np.pi*r.uniform(27,48)*t+r.random()*6)+.02*filt(r.standard_normal(len(t)),60)*9);p=np.cumsum(f)/SR;o+=v*(2*(p%1)-1)
-    n=r.standard_normal(len(t));o=o*.35+filt(n,[1400,5200],'band')*1.3+filt(n,[300,900],'band')*.8;o*=np.interp(t/d,[0,.015,.75,1],[0,1,.9,0])*(.75+.25*np.sign(np.sin(2*np.pi*r.uniform(38,55)*t)))
-    b=sweep(120,26,d*.8)*env(d*.8,.001,3)*2.2;o=np.tanh(o*2.4);w=np.stack([o,np.roll(o,int(SR*.011))],1);return mix((0,w),(0,b),(0,filt(ru(.12),4000)*env(.12,.0005,5)*1.6))
-for i,(n,b) in enumerate(dict(lily=470,lola=560,cao=300,kiki=390,ed=215).items()):grava('susto_'+n,rev(grito(b,1.4,i+3),SALA,.22),.99,1.6,6)
+# ---- sustos: um grito de receita própria para cada um. Todos no teto do volume do começo ao fim; o jogo corta no meio
+def voz_(f0,forma,rouco=.3,sopro=.25,sem=0):
+    """garganta: pulsos no tom f0 (com falhas) passando por ressonâncias que se movem. forma: [(Hz no começo, no meio, no fim, largura, força)]"""
+    r=np.random.default_rng(sem);n=len(f0);j=filt(r.standard_normal(n),90);j/=np.abs(j).max();f=f0*(1+.10*rouco*j);p=np.cumsum(f)/SR
+    g=(p%1)**3-.25;g*=1-rouco*.75*((p*.5%1)>.5);g=g+sopro*r.standard_normal(n)*(.4+(p%1)) # um pulso sim, um não: voz rasgada
+    o=np.zeros(n);B=512
+    for a,b,c,q,v in forma:
+        fr=np.interp(np.arange(n)/n,[0,.4,1],[a,b,c]);y1=y2=0.;y=np.empty(n)
+        for i in range(0,n,B):
+            w=2*np.pi*fr[i]/SR;k=np.exp(-np.pi*q/SR);A=[1,-2*k*np.cos(w),k*k];z=[-A[1]*y1-A[2]*y2,-A[2]*y1];s,_=lfilter([1-k],A,g[i:i+B],zi=z);y[i:i+B]=s;y1=s[-1];y2=s[-2]
+        o+=v*y/np.abs(y).max()
+    return o/np.abs(o).max()
+def curva(d,*P):x,y=zip(*P);return np.interp(T(d)/d,x,y)
+def duro(x,g):x=np.tanh(x/np.sqrt((x**2).mean())*g);return x/np.abs(x).max()
+def larg(x,ms=7):return np.stack([x,np.roll(x,int(SR*ms/1000))],1)
+def s_lily(): # guincho agudíssimo que quebra
+    d=1.5;v=curva(d,(0,900),(.08,1500),(.35,1720),(.4,1250),(.55,1800),(1,1500))*(1+.06*np.sin(2*np.pi*31*T(d)))
+    return duro(voz_(v,[(2100,2600,2300,260,1),(3500,3900,3600,350,.8),(1200,1500,1300,200,.5)],.8,.5,3),2.6)
+def s_lola(): # uma palavra gritada que emperra: pedaços repetidos e tom em degraus
+    d=1.2;x=voz_(curva(d,(0,420),(.2,640),(1,560)),[(700,1000,600,110,1),(1300,1700,2100,140,.9),(2900,3000,2800,200,.5)],.5,.15,5);o=[];t=0
+    for dur,rep,tom in((.10,1,1),(.055,4,1),(.16,1,1.12),(.04,5,.84),(.12,2,1.3),(.03,8,1.05),(.2,2,.7)):
+        n=int(SR*dur);p=x[t:t+int(n*tom)+2];p=np.interp(np.arange(n)*tom,np.arange(len(p)),p);p*=np.minimum(np.arange(n)/60,1)*np.minimum((n-np.arange(n))/60,1);o+=[p]*rep;t=min(t+n,len(x)-int(SR*.4))
+    x=np.concatenate(o);k=7;x=np.repeat(x[::k],k)[:len(x)];return duro(np.round(x*9)/9,2.0) # poucos degraus de volume e de tempo: som de chip
+def s_kiki(): # berro de bicho grande: sobe rachando e desaba
+    d=1.5;v=curva(d,(0,300),(.14,620),(.4,780),(.62,540),(1,310))*(1+.05*np.sin(2*np.pi*13*T(d)))
+    return duro(voz_(v,[(620,1250,700,110,1),(1300,1900,1400,150,.9),(2900,3200,2600,300,.4)],1.,.5,7)+.10*np.sin(2*np.pi*np.cumsum(v*.5)/SR),2.2)
+def s_cao(): # quase nada; depois uma voz grossa num alto-falante estourado
+    a=.42;z=np.sin(2*np.pi*58*T(a))*.05+filt(ru(a),[200,900],'band')*.02;d=1.3;v=curva(d,(0,105),(.1,128),(.6,96),(1,70))
+    x=voz_(v,[(520,640,420,80,1),(980,1150,800,90,.9),(2400,2500,2300,160,.6)],.6,.1,9)+.6*voz_(v*1.498,[(560,700,460,90,1),(1700,1500,1300,150,.7)],.4,.1,10)
+    x=np.clip(x*7,-1,.55);x=filt(x,[190,3400],'band',3)*(.62+.38*np.sign(np.sin(2*np.pi*24*T(d))+.3));return np.concatenate([z,duro(x,2.4)])
+def s_ed(): # passos de ferro e metal sendo rasgado, sem voz nenhuma
+    d=1.6;o=np.zeros(int(SR*d));e=np.zeros(int(SR*d));t=.0
+    while t<d-.03:e[int(t*SR)]=R.uniform(.5,1);t+=R.uniform(.004,.016)*(1.5-.8*min(t/.5,1)) # o atrito agarra e solta
+    e=e*14+ru(d)*.35
+    for f,q,v in((337,14,.5),(811,18,.9),(1397,22,1),(2213,26,1),(3089,34,.8),(4721,50,.5)):
+        for i in range(0,len(o),4410):
+            w=f*(1+.22*np.sin(i/SR*5.1+f)+.10*i/SR);s=filt(e[max(0,i-2000):i+4410],[w*(1-q/w*1.2),w*(1+q/w*1.2)],'band',1)[-min(4410,len(o)-i):] if i else np.zeros(4410);o[i:i+len(s)]+=v*s/(np.sqrt((s**2).mean())+1e-6)
+    o=duro(o*np.interp(T(d),[0,.38,.46],[.12,.3,1]),2.2);b=lambda v:(filt(ru(.16),1500)*env(.16,.0008,6)*1.4+sweep(110,42,.16)*env(.16,.001,4)+sum(np.sin(2*np.pi*f*T(.16)) for f in(523,871,1460))*env(.16,.0005,7)*.3)*v
+    return mix((0,o*.8),(.02,b(.6)),(.13,b(.7)),(.25,b(.85)),(.36,b(1.)),(.46,b(1.7)))
+def s_coruja(): # um pio curto ao contrário, o estalo do pescoço e o chiado rasgado de rasga-mortalha
+    d=1.2;t=T(d);w=curva(d,(0,2300),(.12,3300),(.7,2900),(1,2100));p=np.cumsum(w*(1+.03*np.sign(np.sin(2*np.pi*57*t))))/SR
+    x=np.sin(2*np.pi*p+2.6*np.sin(2*np.pi*p*.27)+3*filt(ru(d),1500))*.8+filt(ru(d),[2200,7500],'band',3)*.9;x*=.6+.4*np.sign(np.sin(2*np.pi*46*t))
+    c=lambda:filt(ru(.05),[700,5000],'band')*env(.05,.0004,5)*2.2
+    return mix((0,pio(.3,230,.7)[::-1]*.7),(.28,c()),(.31,c()),(.34,c()*1.3),(.34,larg(duro(x,2.2),4)))
 # ---- energia, relógio e fim
 grava('apagao',rev(mix((0,filt(sweep(180,18,2.6,'saw'),900)*env(2.6,.01,3)),(0,sweep(70,22,2)*env(2,.002,3)*1.3),(0,filt(ru(.3),3000)*env(.3,.001,7)),(2.3,filt(ru(.2),700)*env(.2)*.4)),NAVE,.8),.95)
 def caixa(n,d=1.7,des=0.):
@@ -111,7 +147,6 @@ def voz():
     return mix((0,a),(1.05,x*.8),(1.05,filt(x,[900,2600],'band')*1.2),(2.55,pio(.5,150,.6)[::-1]*.5))
 grava('coruja_voz',rev(voz(),NAVE,.8),.85,1.3)
 d=4;t=T(d);c=(R.random(int(d*16)+1)<.3).repeat(SR//16+1)[:len(t)].astype(float);x=filt(sweep(60,60,d,'saw'),[100,1400],'band')*.5+filt(ru(d),[900,7000],'band')*(.16+.5*filt(c,80))+np.sin(2*np.pi*1040*t)*.035*(1-c);grava('sem_sinal',loop(x,.3),.5)
-g=grito(690,1.4,21);u=sweep(1500,2700,1.2,'saw')*np.sin(np.pi*T(1.2)/1.2)**.4*(.6+.4*np.sin(2*np.pi*31*T(1.2)));grava('susto_coruja',rev(mix((0,g),(.03,filt(u,[1200,6500],'band')*.7)),SALA,.22),.99,1.6,6)
 # ---- telefone do escritório: campainha de dois sinos e o gancho
 def sino(d):t=T(d);b=(np.sin(2*np.pi*20*t)>0);m=filt(np.diff(b.astype(float),prepend=0),[300,6000],'band');return sum(v*(np.sin(2*np.pi*f*t)+.4*np.sin(2*np.pi*f*2.71*t))*(.55+.45*(b if i%2 else ~b)) for i,(f,v) in enumerate(((1180,1),(1470,.9),(2230,.35),(2790,.3))))*np.minimum(t/.01,1)+m*2
 def toca(d):r=T(.7);return np.concatenate([sino(d),sum(v*np.sin(2*np.pi*f*r)*np.exp(-9*r) for f,v in((1180,.9),(1470,.8)))])
@@ -138,3 +173,6 @@ def tremor(d=1.5):
         t+=k+R.choice([.015,.03,.13],p=[.5,.3,.2])
     return mix(*L)
 grava('tremor',rev(tremor(),TUBO,.35),.8,1.6)
+# ---- os gritos, definidos lá em cima
+for n,f in dict(lily=s_lily,lola=s_lola,kiki=s_kiki,cao=s_cao,ed=s_ed,coruja=s_coruja).items():
+    if SO is None or 'susto_'+n in SO:x=f();grava('susto_'+n,rev(x if x.ndim>1 else larg(x),SALA,.10),.97,1.5,6)
