@@ -11,6 +11,7 @@ uniform float brilho = 0.0;       // olhos acesos no escuro
 uniform vec3 cor_brilho : source_color = vec3(1.0, 0.95, 0.85);
 uniform float apagado = 0.0;      // 1 = visto pela câmera: o globo quase some no escuro
 uniform float oco = 0.0;          // 1 = órbita vazia, só com um ponto branco no meio
+uniform float silhueta = 0.0;     // 1 = sem reflexo nenhum, só o contorno do boneco
 uniform float velho = 0.0;        // 0 = limpo, 1 = amarelado e cheio de veias
 varying vec3 dir;
 varying vec3 olhar; // direção da câmera, nas coordenadas do olho
@@ -65,5 +66,6 @@ void fragment() {
 	vec2 q2 = (d.xy - vec2(0.17, -0.19) * k) / 0.040;
 	ponto += 0.35 * (1.0 - apagado) * (1.0 - smoothstep(0.5, 1.0, length(q2))) * step(0.0, d.z);
 	ponto = mix(ponto, 1.6 * (1.0 - smoothstep(0.07, 0.13, g)), oco);
+	ponto *= 1.0 - silhueta;
 	EMISSION = c * 0.035 * (1.0 - apagado) + vec3(0.92, 0.95, 1.0) * ponto * mix(0.42, 0.62, apagado) + cor_brilho * brilho * (1.0 - smoothstep(0.0, 1.0, abs(a - 0.36) / 0.34)) * (1.0 - furo);
 }

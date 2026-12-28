@@ -1,10 +1,18 @@
 [gd_scene format=3]
 
+[ext_resource type="Shader" path="res://efeitos/fundo_duto.gdshader" id="fundo_duto"]
 [ext_resource type="Script" path="res://salas/escritorio.gd" id="1"]
 [ext_resource type="PackedScene" path="res://salas/modelos/escritorio.glb" id="2"]
 [ext_resource type="Texture2D" path="res://salas/modelos/escritorio_luz.png" id="3"]
 [ext_resource type="Texture2D" path="res://salas/modelos/escritorio_luzE.png" id="4"]
 [ext_resource type="Texture2D" path="res://salas/modelos/escritorio_luzD.png" id="5"]
+
+[sub_resource type="ShaderMaterial" id="fundo_duto"]
+shader = ExtResource("fundo_duto")
+
+[sub_resource type="QuadMesh" id="fundo_quad"]
+material = SubResource("fundo_duto")
+size = Vector2(1.7, 0.9)
 
 [node name="Escritorio" type="Node3D"]
 script = ExtResource("1")
@@ -70,3 +78,9 @@ light_color = Color(1, 0.82, 0.63, 1)
 light_energy = 0.45
 spot_range = 4.0
 spot_angle = 26.0
+
+[node name="FundoDuto" type="MeshInstance3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 2.46, -3.62)
+visible = false
+cast_shadow = 0
+mesh = SubResource("fundo_quad")
