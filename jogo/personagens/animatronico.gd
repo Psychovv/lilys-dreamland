@@ -153,7 +153,6 @@ func _encorpar() -> void:
 			var mais: MeshInstance3D = m.duplicate()
 			mais.position.y += c.pescoco
 			n.add_child(mais)
-			_por_gola(n, c.gola)
 		if (c.get("furos", {}) as Dictionary).has(j):
 			var f: Array = c.furos[j].duplicate()
 			while f.size() < 3:
@@ -162,24 +161,6 @@ func _encorpar() -> void:
 			pele.set_shader_parameter("furos", f)
 			m.material_override = pele
 			_por_osso(n, tipo, j.ends_with("E"))
-
-
-## Capa de plástico do pescoço: dois gomos arredondados, com o metal no vão.
-func _por_gola(n: Node3D, cor: Color) -> void:
-	var m: ShaderMaterial = _pele_pronta.duplicate()
-	var liso := Image.create(1, 1, false, Image.FORMAT_RGB8)
-	liso.fill(cor)
-	m.set_shader_parameter("cor_tex", ImageTexture.create_from_image(liso))
-	liso.fill(Color(0.6, 0.5, 0.0))
-	m.set_shader_parameter("orm_tex", ImageTexture.create_from_image(liso))
-	m.set_shader_parameter("normal_tex", null)
-	for i in 2:
-		var t := TorusMesh.new()
-		t.inner_radius = 0.005
-		t.outer_radius = 0.083 - i * 0.006
-		t.rings = 28
-		t.ring_segments = 14
-		_por_peca(n, t, m, Vector3(0, 0.028 + i * 0.058, 0), Vector3.ZERO).scale = Vector3(1, 0.80, 1)
 
 
 ## O metal que aparece pelos rasgos: um osso com dois cabos nos membros, as costelas no tronco.
