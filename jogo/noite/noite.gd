@@ -8,6 +8,7 @@ const CENAS_SALAS := {
 	&"oficina": "res://salas/oficina.tscn", &"duto": "res://salas/duto.tscn", &"estoque": "res://salas/estoque.tscn",
 	&"sala_jogos": "res://salas/sala_jogos.tscn", &"playground": "res://salas/playground.tscn", &"cozinha": "res://salas/cozinha.tscn"}
 const LADO := {&"porta_e": -1.0, &"corredor_e": -1.0, &"porta_d": 1.0, &"corredor_d": 1.0}
+const AMBIENTE_FOTO := preload("res://efeitos/ambiente_foto.tres") ## sem mexer nos tons: a foto já vem pronta
 const CAMADA_PORTA := 2 ## camada de luz só dos corredores do escritório
 
 @export var giro_maximo := 20.0 ## quanto a cabeça do jogador vira para cada lado, em graus
@@ -22,6 +23,7 @@ var _vista: StringName    ## sala que estava na tela
 var _chiado := 0.0
 var _falha := 0.0 ## 0 com imagem, 1 sem sinal
 var sozinho := [] ## [quem, onde]: só para as fotos de teste
+var sem_fotos := false ## só para as fotos de teste: força o 3D nas câmeras
 var _fim := false
 var _apagao := -1.0
 var _apagao_fim := 0.0
@@ -147,11 +149,29 @@ func _mostrar() -> void:
 		salas[id].visible = id == atual
 	for id: String in bonecos:
 		_por_boneco(id)
+	_fotografar()
 	var c: Camera3D = salas[atual].camera
 	camera.global_transform = c.global_transform
 	_ajustar_lente()
 	_vira_alvo = _vira.get(atual, 0.0) if atual != _vista else _vira_alvo
 	_vista = atual
+
+
+## Se a sala à vista tem foto pré-renderizada com quem está nela, a foto entra no lugar do 3D.
+func _fotografar() -> void:
+	var tem := false
+	if turno.monitor and not sem_fotos:
+		var quem: Array[String] = []
+		for id: String in Elenco.ORDEM:
+			if (bonecos[id] as Animatronico).visible or bonecos[id].has_meta("na_foto"):
+				quem.append(id)
+		tem = (salas[turno.sala] as Sala).fotografar(quem)
+		for id in quem:
+			bonecos[id].visible = not tem
+			if tem:
+				bonecos[id].set_meta("na_foto", true)
+	camera.environment = AMBIENTE_FOTO if tem else null
+	pos.set_shader_parameter("pronta", 1.0 if tem else 0.0)
 
 
 ## A sombra de quem está à vista cai na sala. Quem está colado na câmera fica de fora: taparia tudo.
@@ -171,6 +191,7 @@ func _por_boneco(id: String) -> void:
 	var lugar: StringName = turno.onde_esta(id) if sozinho.is_empty() else (sozinho[1] if id == sozinho[0] else &"fora")
 	var sala := Lugares.sala(lugar)
 	b.visible = sala == _sala_atual()
+	b.remove_meta("na_foto")
 	if not b.visible:
 		return
 	Poses.colocar(b, id, lugar, salas[sala], salas[sala].camera.global_position)
@@ -409,6 +430,7 @@ func _ao_mover(id: String, de: StringName, para: StringName) -> void:
 		(salas[&"escritorio"] as Escritorio).luz(turno.luz, false)
 		get_tree().create_timer(0.18).timeout.connect(_atualizar_luz)
 	_por_boneco(id)
+	_fotografar()
 	(salas[&"escritorio"] as Escritorio).get_node("LuzGrade").visible = turno.quem_esta(&"grade") != ""
 
 

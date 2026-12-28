@@ -24,6 +24,7 @@ uniform float negro = 0.012;    // tudo abaixo disto vira preto
 uniform float tons = 40.0;      // degraus de luz
 uniform float lente = 1.3;      // borrão da câmera, em linhas de uma imagem de 600
 uniform float escuridao = 1.28; // da câmera: maior fecha mais as sombras
+uniform float pronta = 0.0;     // 1: a câmera mostra foto pré-renderizada, que já vem com os tons certos
 uniform float teto = 0.66;      // da câmera: o branco mais claro
 uniform float estatica = 0.060; // véu de chiado sempre por cima da câmera
 
@@ -72,10 +73,12 @@ void fragment() {
 	cor = mix(vec3(1.0), min(cor, vec3(3.2)), s);
 	cor *= mix(vec3(0.84, 0.95, 1.16), mix(vec3(1.03, 1.0, 0.94), vec3(0.96, 1.02, 0.98), camera), smoothstep(0.02, 0.38, claro));
 
-	claro = pow(max(claro - negro, 0.0) / (1.0 - negro), claridade);
+	float corte = negro * (1.0 - pronta);
+	claro = pow(max(claro - corte, 0.0) / (1.0 - corte), claridade);
 	// a câmera: joelho macio nas luzes e sombras fechadas
-	float foto = pow(claro, escuridao) * 1.75;
-	foto = teto * (1.0 - exp(-foto / teto));
+	float foto = pow(claro, mix(escuridao, 1.0, pronta)) * mix(1.75, 1.7, pronta);
+	float alto = mix(teto, 0.9, pronta);
+	foto = alto * (1.0 - exp(-foto / alto));
 	claro = mix(claro, foto, camera);
 	float n = r(floor(FRAGCOORD.xy / 1.5) + t * 3.0) - 0.5;
 	float raiz = sqrt(claro);

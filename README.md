@@ -167,6 +167,20 @@ python gerar_cenas_salas.py       # cenas das salas; apaga ajustes feitos no edi
 python sons.py                    # sons (precisa do ffmpeg)
 ```
 
+### Fotos das câmeras (teste, só no palco)
+
+Como no FNaF 1, a câmera pode mostrar uma foto renderizada no Blender no lugar do 3D. O jogo procura `jogo/salas/fotos/<sala>_<quem>.webp`, com os nomes na ordem de `Elenco.ORDEM` (`palco_vazio`, `palco_lily`, `palco_lily_lola`). Sem a foto, mostra o 3D. Mudou a pose, o modelo ou a sala, rode de novo:
+
+```bash
+cd ferramentas
+mkdir -p saida/poses
+godot --headless --path ../jogo --fixed-fps 60 --scene res://testes/foto.tscn -- poses "$PWD/saida/poses" lily,lola palco
+python fotos.py palco 48 16             # final, alguns minutos por foto
+python fotos.py palco 24 8 lily+lola    # prévia de uma só
+```
+
+A luz de cada sala fica na tabela `LUZ`, em `fotos.py`. Para comparar com o 3D: `foto.tscn -- palco /tmp` e `foto.tscn -- palco /tmp 3d`.
+
 As ligações usam uma voz sintética que roda no próprio computador. Baixe `kokoro-v1.0.onnx` e `voices-v1.0.bin` [desta página](https://github.com/thewh1teagle/kokoro-onnx/releases/tag/model-files-v1.0) para `ferramentas/saida/voz` e rode:
 
 ```bash

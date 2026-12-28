@@ -5,6 +5,8 @@ extends Node3D
 
 const SHADER := preload("res://efeitos/sala.gdshader")
 const SUJEIRA := preload("res://efeitos/sujeira.png")
+const FOTO := preload("res://efeitos/foto.gdshader")
+const PASTA_FOTOS := "res://salas/fotos/"
 
 @export var luz_base: Texture2D
 @export var luz_e: Texture2D
@@ -24,6 +26,8 @@ var materiais: Array[ShaderMaterial] = []
 var forca := 1.0
 var _falha := 0.0
 var _vultos: Array = []
+var _foto: MeshInstance3D
+var _foto_atual := ""
 var _energia_original := {}
 
 @onready var camera: Camera3D = $Camera
@@ -71,6 +75,32 @@ func parametro(nome: String, valor: Variant) -> void:
 		m.set_shader_parameter(nome, valor)
 
 
+## Troca o 3D pela foto pré-renderizada com esses personagens dentro. Sem foto para eles, fica o 3D e devolve false.
+func fotografar(quem: Array[String]) -> bool:
+	var nome := String(name).to_snake_case() + "_" + ("_".join(quem) if quem else "vazio")
+	var caminho := PASTA_FOTOS + nome + ".webp"
+	var tem := ResourceLoader.exists(caminho)
+	if tem and nome != _foto_atual:
+		if _foto == null:
+			_foto = MeshInstance3D.new()
+			var caixa := BoxMesh.new()
+			caixa.size = Vector3.ONE * 4.0
+			_foto.mesh = caixa
+			_foto.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+			_foto.material_override = ShaderMaterial.new()
+			_foto.material_override.shader = FOTO
+			var f := -camera.global_basis.z * Vector3(1, 0, 1)
+			_foto.material_override.set_shader_parameter("frente", f.normalized())
+			add_child(_foto)
+			_foto.global_position = camera.global_position
+		_foto.material_override.set_shader_parameter("foto", load(caminho))
+		_foto_atual = nome
+	if _foto:
+		_foto.visible = tem
+	$Modelo.visible = not tem
+	return tem
+
+
 ## Quem está na sala, para a sombra deles cair no cenário (no máximo 4). Cada um vem de Animatronico.vulto().
 func sombrear(v: Array) -> void:
 	if v == _vultos:
@@ -98,6 +128,8 @@ func acender(valor: float) -> void:
 
 func _aplicar(v: float) -> void:
 	parametro("forca_base", v)
+	if _foto:
+		_foto.material_override.set_shader_parameter("forca", v)
 	for l: Light3D in _energia_original:
 		l.light_energy = _energia_original[l] * v
 

@@ -172,6 +172,7 @@ func _modelo(m: Node, id: String) -> Animatronico:
 func _noite() -> Noite:
 	Estado.noite_escolhida = 1
 	var n: Noite = await abrir("res://noite/noite.tscn")
+	n.sem_fotos = OS.get_cmdline_user_args().has("3d")
 	await esperar(3.5)
 	for ia in n.turno.ias:
 		if ia is IARota:
@@ -396,3 +397,62 @@ func apagao() -> void:
 	await esperar(5.0)
 	await foto("vitoria")
 
+
+
+## Onde fica cada peça de cada boneco, para o Blender montar a mesma cena (ferramentas/fotos.py). Dá para rodar com --headless:
+##   -- poses <pasta> lily,lola palco,salao      (nomes e lugares são opcionais)
+func poses() -> void:
+	var a := OS.get_cmdline_user_args()
+	var n := await _noite()
+	n.turno.set_meta("pausado", true)
+	for id: String in (a[2].split(",") if a.size() > 2 else PackedStringArray(Elenco.ORDEM)):
+		for l: StringName in Lugares.LUGARES[id]:
+			var sala := Lugares.sala(l)
+			if a.size() > 3 and String(l) not in a[3].split(",") or sala == &"escritorio":
+				continue
+			n.turno.monitor = true
+			n.turno.sala = sala
+			n.sozinho = [id, l]
+			var b: Animatronico = n.bonecos[id]
+			b.set_process(false) # sem piscada nem tique no meio da foto
+			b.tiques = 0.0
+			b._pisca = 1.0
+			n._mostrar()
+			b._salto = Vector3.ZERO
+			b._aplicar(Vector3.ZERO)
+			var volta: Transform3D = (n.salas[sala] as Sala).global_transform.affine_inverse()
+			var pecas := {}
+			for m: MeshInstance3D in b.get_node("Modelo").find_children("*", "MeshInstance3D", true, false):
+				var t := volta * m.global_transform
+				var formas := {}
+				for i in m.get_blend_shape_count():
+					formas[(m.mesh as ArrayMesh).get_blend_shape_name(i)] = m.get_blend_shape_value(i)
+				pecas[m.name] = {"x": _v(t.basis.x), "y": _v(t.basis.y), "z": _v(t.basis.z), "o": _v(t.origin), "formas": formas}
+			var f := FileAccess.open("%s/%s-%s.json" % [pasta, id, l], FileAccess.WRITE)
+			f.store_string(JSON.stringify({"id": id, "lugar": l, "sala": sala, "pecas": pecas, "iris": [b.cor_iris.r, b.cor_iris.g, b.cor_iris.b],
+				"tamanho_iris": b.tamanho_iris, "olho_morto": b.olho_morto, "olho_velho": b.olho_velho, "rosto": _v(volta * b.rosto())}))
+			f.close()
+			print("pose %s-%s" % [id, l])
+
+
+func _v(v: Vector3) -> Array:
+	return [v.x, v.y, v.z]
+
+
+## O palco com cada combinação de quem está nele, no meio e virado para os lados. "3d" no fim mostra a versão sem foto.
+func palco() -> void:
+	var n := await _noite()
+	n.hud.visible = false
+	n._monitor()
+	n._trocar_sala(&"palco")
+	for q: Array in [["lily_lola", 0, 0], ["lily", 0, 1], ["lola", 1, 0], ["vazio", 1, 1]]:
+		_por(n, "lily", q[1])
+		_por(n, "lola", q[2])
+		await esperar(1.0)
+		await foto("palco_" + q[0])
+	_por(n, "lily", 0)
+	_por(n, "lola", 0)
+	for v: float in [-40.0, 40.0]:
+		n._vira_alvo = v
+		await esperar(1.5)
+		await foto("palco_vira_%s" % ("e" if v < 0.0 else "d"))
