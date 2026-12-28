@@ -202,8 +202,12 @@ func _sombrear() -> void:
 func _por_boneco(id: String) -> void:
 	var b: Animatronico = bonecos[id]
 	var lugar: StringName = turno.onde_esta(id) if sozinho.is_empty() else (sozinho[1] if id == sozinho[0] else &"fora")
+	if lugar == &"duto2" and _sala_atual() == &"escritorio": # do escritório, dá para ver o vulto dela no fim do duto
+		lugar = &"vulto"
 	var sala := Lugares.sala(lugar)
 	b.visible = sala == _sala_atual()
+	if id == "lily":
+		salas[&"escritorio"].get_node("FundoDuto").visible = b.visible and lugar == &"vulto"
 	b.remove_meta("na_foto")
 	if not b.visible:
 		return
@@ -226,7 +230,8 @@ func _por_boneco(id: String) -> void:
 	Poses.iluminar(b, id, lugar, salas[sala].camera.global_position, dele)
 	# na câmera o boneco é quase uma foto: imóvel e aos trancos
 	b.imovel = sala != &"escritorio"
-	b.olho_acoes("apagado", 1.0 if b.imovel else 0.0)
+	b.olho_acoes("apagado", 1.0 if b.imovel or lugar == &"vulto" else 0.0)
+	b.olho_acoes("silhueta", 1.0 if lugar == &"vulto" else 0.0)
 	b.olho_acoes("oco", 1.0 if b.imovel and _oco else 0.0)
 	if Lugares.colado(id, lugar):
 		b.set_meta("colado", true)
@@ -605,6 +610,13 @@ func _ao_acabar_energia() -> void:
 	_mostrar()
 	for id: String in bonecos:
 		bonecos[id].visible = false
+	_sem_vulto()
+
+
+## Apaga a luz do fundo do duto e devolve o olho normal da Lily.
+func _sem_vulto() -> void:
+	salas[&"escritorio"].get_node("FundoDuto").visible = false
+	bonecos["lily"].olho_acoes("silhueta", 0.0)
 
 
 ## No escuro, a Lily aparece na porta esquerda ao som da caixinha de música.
@@ -657,6 +669,7 @@ func _ao_ser_atacado(id: String) -> void:
 	_fim = true
 	for o: String in bonecos:
 		bonecos[o].visible = false
+	_sem_vulto()
 	# um instante de escuro e silêncio antes do bote
 	var e: Escritorio = salas[&"escritorio"]
 	e.luz("E", false)
