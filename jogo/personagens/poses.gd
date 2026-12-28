@@ -52,10 +52,10 @@ const POSES := {
 		# cara colada na câmera do duto, metade no escuro
 		&"duto2": {"engatinha": true, "luz": Vector3(104, 12, 4.5), "pose": {
 			"antebracoE": Vector3(-20, 0, 0), "antebracoD": Vector3(-55, 0, 0), "cabeca": Vector3(6, -15, 0), "boca": Vector3(6, 0, 0), "palp": Vector3(6, 0, 0)}},
-		&"grade": {"luz": Vector3(-35, -38, 1.4), "cor": Color(1, 0.86, 0.70), "pose": {
-			"quadril": Vector3(80, 0, 0), "pescoco": Vector3(-16, 0, 0), "cabeca": Vector3(3, -12, 0), "boca": Vector3(8, 0, 0),
-			"bracoE": Vector3(-138, -24, 0), "antebracoE": Vector3(-4, 0, 0), "maoE": Vector3(40, 0, 0),
-			"bracoD": Vector3(-138, 24, 0), "antebracoD": Vector3(-4, 0, 0), "maoD": Vector3(40, 0, 0)}},
+		# espia pelo canto da ventilação, com metade do rosto. O corpo fica no escuro
+		&"grade": {"luz": Vector3(-70, 4, 0.7), "cor": Color(1, 0.86, 0.70), "brilho": 0.15, "pose": {
+			"quadril": Vector3(80, 0, 0), "pescoco": Vector3(-16, 0, 0), "cabeca": Vector3(3, 26, 0), "boca": Vector3(8, 0, 0),
+			"bracoE": Vector3(-14, 0, 0), "antebracoE": Vector3(-20, 0, 0), "bracoD": Vector3(-14, 0, 0), "antebracoD": Vector3(-20, 0, 0)}},
 		&"apagao": {"pose": {
 			"cabeca": Vector3(6, -14, 0), "boca": Vector3(12, 0, 0), "bracoE": Vector3(-6, 8, 0), "bracoD": Vector3(-6, -8, 0)}},
 	},
