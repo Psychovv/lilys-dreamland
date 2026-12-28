@@ -156,6 +156,33 @@ O jogador "atento" do simulador reage na hora e nunca se distrai, então uma pes
 
 Em **Projeto > Exportar** já existem os perfis Windows e Android. O Godot pede para baixar os modelos de exportação na primeira vez. O Android precisa também do SDK configurado no editor.
 
+### Release no GitHub
+
+Publicar uma release com a tag no formato `v0.3.0` gera o `.exe` e o `.apk` e anexa os dois nela em alguns minutos. O número da tag vira a versão do jogo. Quem faz isso é `.github/workflows/release.yml`, com `ferramentas/exportar_jogo.sh`.
+
+O APK precisa de uma chave de assinatura, criada uma vez só. No Git Bash, numa pasta fora do projeto:
+
+```bash
+MSYS_NO_PATHCONV=1 openssl req -x509 -newkey rsa:2048 -sha256 -days 10000 -nodes -subj "/CN=Lilys Dreamland" -keyout lily.pem -out lily.crt
+```
+
+```bash
+openssl pkcs12 -export -name lily -inkey lily.pem -in lily.crt -out lily.keystore
+```
+
+```bash
+base64 -w0 lily.keystore > lily.txt
+```
+
+O segundo comando pede para você inventar uma senha. Em **Settings > Secrets and variables > Actions** do repositório, crie:
+
+- `ANDROID_KEYSTORE_BASE64`: o conteúdo de `lily.txt`
+- `ANDROID_KEYSTORE_PASSWORD`: a senha
+
+Guarde `lily.keystore` e a senha num lugar seguro e apague `lily.pem`, `lily.crt` e `lily.txt`. Sem essa chave, quem já instalou o jogo precisa desinstalar para receber uma versão nova.
+
+Para testar sem publicar, use **Actions > Gerar jogo > Run workflow**. Sem os segredos, o APK de teste sai com uma chave descartável.
+
 ## Refazer modelos, salas e sons
 
 Só é preciso se for mudar a forma de um personagem ou de uma sala. Requer Python 3.13.
