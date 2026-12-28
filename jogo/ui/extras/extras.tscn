@@ -6,6 +6,7 @@
 [ext_resource type="Shader" path="res://efeitos/pos.gdshader" id="4"]
 [ext_resource type="Theme" path="res://ui/tema.tres" id="5"]
 [ext_resource type="Script" path="res://noite/susto.gd" id="6"]
+[ext_resource type="Script" path="res://ui/nome.gd" id="nome"]
 
 [sub_resource type="ShaderMaterial" id="pos"]
 shader = ExtResource("4")
@@ -72,6 +73,8 @@ theme_override_constants/separation = 10
 layout_mode = 2
 theme_type_variation = &"Titulo"
 theme_override_font_sizes/font_size = 60
+clip_text = true
+script = ExtResource("nome")
 
 [node name="Ficha" type="Label" parent="Ui/Raiz/Painel/Lista"]
 layout_mode = 2

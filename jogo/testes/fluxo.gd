@@ -230,6 +230,10 @@ func _percorrer_liberado() -> void:
 	for i in 6:
 		await _tocar(x.lista.get_node("Troca/Depois"))
 	_conferir(x.boneco.id == "lily", "passa por todos")
+	await _tocar(x.lista.get_node("Troca/Antes"))
+	var nome: String = x.lista.get_node("Nome").text
+	await _esperar(3.0)
+	_conferir(x.boneco.id == "coruja" and not nome.contains("oruja") and x.lista.get_node("Nome").text != nome, "o nome da coruja é ilegível e fica trocando")
 	await _tocar(x.lista.get_node("Voltar"))
 	await _esperar(1.6)
 	m = get_tree().current_scene

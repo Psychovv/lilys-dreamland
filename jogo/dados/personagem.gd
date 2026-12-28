@@ -4,6 +4,8 @@ extends Resource
 
 @export var id := ""
 @export var nome := ""
+## Ninguém lembra o nome: aparece em caracteres quebrados (ui/nome.gd).
+@export var nome_ilegivel := false
 @export var animal := ""
 ## Noite em que aparece pela primeira vez e onde começa. Aparece nos extras.
 @export var estreia := ""

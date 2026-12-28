@@ -9,7 +9,8 @@
 script = ExtResource("1")
 id = "coruja"
 nome = "Coruja"
-animal = "Coruja"
+nome_ilegivel = true
+animal = "???"
 estreia = "Noite 4, câmera 5"
 descricao = "Contava histórias para dormir. Foi trancada na oficina e ninguém lembra por quê. É a maior de todas. As pernas não funcionam mais, então ela se arrasta."
 dica = "Olhe a câmera 5 de vez em quando. Ouviu ela se arrastando até a porta? Feche a daquele lado."
