@@ -11,6 +11,7 @@ const LADO := {&"porta_e": -1.0, &"corredor_e": -1.0, &"porta_d": 1.0, &"corredo
 const AMBIENTE_FOTO := preload("res://efeitos/ambiente_foto.tres") ## sem mexer nos tons: a foto já vem pronta
 const CHANCE_RARO := 0.07 ## de as duas do palco virarem para a câmera, a cada vez que ela abre
 const CHANCE_OCO := 0.15 ## de os olhos virarem dois pontos brancos, a cada vez que uma câmera abre
+const APAGADO_CAMERA := 0.25 ## quanto o olho escurece nas câmeras: 0 como na sala, 1 quase preto
 const TREMEM := {"lola": &"corredor_e", "kiki": &"corredor_d", "ed": &"estoque2"} ## quem treme e onde
 ## Barulhos do prédio, de vez em quando. Não são pista de nada: vêm de longe e do meio, e quem anda pelos corredores soa sempre de um lado.
 const FUNDO := {"fundo_passos_teto": -9.0, "fundo_passos_salao": -10.0, "fundo_cano": -11.0, "fundo_rangido": -12.0,
@@ -228,7 +229,7 @@ func _por_boneco(id: String) -> void:
 	Poses.iluminar(b, id, lugar, salas[sala].camera.global_position, dele)
 	# na câmera o boneco é quase uma foto: imóvel e aos trancos
 	b.imovel = sala != &"escritorio"
-	b.olho_acoes("apagado", 1.0 if b.imovel else 0.0)
+	b.olho_acoes("apagado", APAGADO_CAMERA if b.imovel else 0.0)
 	b.olho_acoes("oco", 1.0 if b.imovel and _oco else 0.0)
 	if Lugares.colado(id, lugar):
 		b.set_meta("colado", true)

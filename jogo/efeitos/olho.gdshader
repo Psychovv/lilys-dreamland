@@ -9,7 +9,7 @@ uniform float tamanho = 1.0;      // 1 = normal, 0.4 = íris pequena (susto)
 uniform float pupila = 1.0;       // 1 = normal, menor = alfinete, maior = dilatada
 uniform float brilho = 0.0;       // olhos acesos no escuro
 uniform vec3 cor_brilho : source_color = vec3(1.0, 0.95, 0.85);
-uniform float apagado = 0.0;      // 1 = visto pela câmera: o globo quase some no escuro
+uniform float apagado = 0.0;      // visto pela câmera: em 1 o globo quase some no escuro
 uniform float oco = 0.0;          // 1 = órbita vazia, só com um ponto branco no meio
 uniform float velho = 0.0;        // 0 = limpo, 1 = amarelado e cheio de veias
 varying vec3 dir;
