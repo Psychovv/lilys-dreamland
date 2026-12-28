@@ -177,5 +177,47 @@ def tremor(d=1.5):
     return mix(*L)
 grava('tremor',rev(tremor(),TUBO,.35),.8,1.6)
 # ---- os gritos, definidos lá em cima
+def berra(x): # o volume já está no teto: o que assusta mais é encher a faixa que o ouvido sente melhor. O começo quieto de alguns continua quieto
+    m=x.mean(1);w=int(SR*.03);v=np.sqrt(np.convolve(m**2,np.ones(w)/w,'same'));cheio=np.clip(v/np.percentile(v,80)*2.2-.35,.22,1);cheio=np.convolve(cheio,np.ones(400)/400,'same')
+    x=filt(x.T,110,'high').T;x=x+1.5*filt(x.T,[1700,5200],'band').T;return np.tanh(x/np.sqrt((x**2).mean())*2.6)*cheio[:,None]
 for n,f in dict(lily=s_lily,lily2=s_lily2,lola=s_lola,kiki=s_kiki,cao=s_cao,ed=s_ed,coruja=s_coruja).items():
-    if SO is None or 'susto_'+n in SO:x=f();grava('susto_'+n,rev(x if x.ndim>1 else larg(x),SALA,.10),.97,1.5,6)
+    if SO is None or 'susto_'+n in SO:x=f();grava('susto_'+n,berra(rev(x if x.ndim>1 else larg(x),SALA,.10)),.99,0,6)
+# ---- barulhos de fundo: longe, abafados, sem ser pista de nada
+def longe(x,corte,w=1.5,ir=NAVE):return filt(rev(x,ir,w).T,corte).T
+def f_passos_teto(): # alguém anda no andar de cima, para, e dá mais dois
+    tab=lambda v:sum(np.sin(2*np.pi*f*R.uniform(.96,1.04)*T(.3))*a for f,a in((163,.8),(247,.7),(391,.45),(560,.25)))*env(.3,.002,8)*v
+    P=lambda t,v:(t,mix((0,sweep(74,34,.35)*env(.35,.004,5)*v*.5),(0,tab(v)*.8),(0,filt(ru(.2),[150,800],'band')*env(.2,.003,6)*v*1.6),(.09,filt(ru(.25),[180,700],'band')*env(.25,.03,5)*.25*v)))
+    return longe(mix(*[P(i*.78+R.uniform(-.05,.05),.7+.3*np.sin(i*.7)) for i in range(6)],P(6.3,.9),P(7.2,.7)),900,.45)
+def f_passos_salao(): # passo pesado de um lado, e o outro pé arrasta
+    L=[]
+    for i in range(4):L+=[(i*1.35,passo(.6)),(i*1.35,filt(ru(.16),[220,1300],'band')*env(.16,.001,6)*1.5),(i*1.35,np.sin(2*np.pi*286*T(.3))*env(.3,.001,7)*.3),(i*1.35+.55,filt(ru(.5),[300,1400],'band')*np.sin(np.pi*T(.5)/.5)**1.4*.7),(i*1.35+1.0,servo(150,110,.22)*.12)]
+    return longe(mix(*L),1900,.7)
+def f_cano(): # batidas num cano, que ressoa e geme
+    b=lambda v:sum(np.sin(2*np.pi*f*T(1.6))*np.exp(-k*T(1.6))*a for f,k,a in((173,5,1),(412,6,.7),(689,8,.5),(1130,11,.25)))*np.minimum(T(1.6)/.002,1)*v
+    return longe(mix((0,b(1)),(.31,b(.6)),(.95,b(.8)),(2.2,sweep(96,71,2.6,c=1.6)*np.sin(np.pi*T(2.6)/2.6)**2*.35)),1500)
+def f_rangido(): # madeira velha cedendo devagar
+    d=2.4;t=T(d);p=np.cumsum(np.interp(t/d,[0,.3,.6,1],[24,52,36,17])*(1+.25*filt(ru(d),6)/.03*.2))/SR;g=np.maximum(0,np.diff(np.floor(p),prepend=0))*R.uniform(.5,1,len(t))
+    return longe(sum(filt(g,[f*.93,f*1.07],'band')*a for f,a in((410,1),(760,.8),(1290,.6)))*np.sin(np.pi*t/d)**.5,1900,1.1)
+def f_queda(): # algo de metal cai lá longe, quica e roda no chão
+    q=lambda v,s:(sum(np.sin(2*np.pi*f*s*T(.7))*np.exp(-k*T(.7))*a for f,k,a in((620,9,.5),(1370,12,.4),(2210,16,.3)))+filt(ru(.7),2500)*env(.7,.001,22))*np.minimum(T(.7)/.001,1)*v
+    L=[];t=0;dt=.42
+    for i in range(12):L.append((t,q(.8**i,1+R.uniform(-.04,.04))));t+=dt;dt*=.74
+    return longe(mix(*L),2100,1.3)
+def f_porta(): # uma porta pesada range e bate em outra sala
+    d=1.5;r=filt(sweep(210,330,d,'saw')*(.5+.5*np.sign(np.sin(2*np.pi*np.cumsum(np.linspace(19,42,int(SR*d)))/SR))),[300,1400],'band')*np.sin(np.pi*T(d)/d)*.14
+    return longe(mix((0,r),(1.55,sweep(95,34,.6)*env(.6,.002,5)*.8),(1.55,filt(ru(.3),[180,1500],'band')*env(.3,.001,7)*2),(1.72,filt(ru(.12),900)*env(.12,.001,6)*.4)),1300,.9)
+def f_brinquedo(): # brinquedo de corda esquecido: seis notas da canção, a corda acabando
+    L=[];t=0
+    for i,n in enumerate((76,72,69,71,72,69)):L.append((t,caixa(n,1.8,-.012*i)*(1-.1*i)));t+=.42*1.22**i
+    return longe(mix(*L),2300,1.6)
+def f_louca(): # panelas mexidas na cozinha
+    c=lambda s,v:sum(np.sin(2*np.pi*f*s*T(.8))*np.exp(-k*T(.8))*a for f,k,a in((840,8,.5),(1910,10,.4),(3120,14,.25)))*np.minimum(T(.8)/.001,1)*v
+    return longe(mix(*[(t,c(R.uniform(.8,1.3),v)) for t,v in((0,.7),(.13,.4),(.9,.8),(1.02,.5),(1.1,.35),(2.3,.6))]),2600,1.2)
+def f_vento(): # o ar passa pelo prédio e quase vira uma voz
+    d=6.5;t=T(d);h=np.sin(np.pi*t/d)**1.6;x=np.zeros(len(t))
+    for f0,a in((290,1),(520,.6),(905,.35)):
+        w=f0*(1+.13*np.sin(2*np.pi*.21*t+f0));p=2*np.pi*np.cumsum(w)/SR;m=filt(ru(d),14);x+=a*(m*np.sin(p)+filt(ru(d),14)*np.cos(p))/m.std()
+    return longe((x*.3+filt(ru(d),[120,600],'band')*.5)*h,1500,.9)
+for n,f in dict(passos_teto=f_passos_teto,passos_salao=f_passos_salao,cano=f_cano,rangido=f_rangido,queda=f_queda,porta=f_porta,brinquedo=f_brinquedo,louca=f_louca,vento=f_vento).items():
+    if SO is None or 'fundo_'+n in SO:
+        x=f();a=np.abs(x).max(1);x=x[:np.nonzero(a>a.max()*.004)[0][-1]];k=int(SR*.3);x[-k:]*=np.linspace(1,0,k)[:,None];grava('fundo_'+n,x,.8)

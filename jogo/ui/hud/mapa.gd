@@ -12,22 +12,23 @@ const LETRAS := {
 	"3": ["####", "   #", " ###", "   #", "####"], "4": ["#  #", "#  #", "####", "   #", "   #"], "5": ["####", "#", "####", "   #", "####"],
 	"6": ["####", "#", "####", "#  #", "####"], "7": ["####", "   #", "  # ", " #  ", " #  "], "8": ["####", "#  #", "####", "#  #", "####"], "9": ["####", "#  #", "####", "   #", "####"]}
 ## sala: [número, nome, retângulo da sala, lugar da câmera], tudo em proporção do mapa.
+## O escritório olha para a esquerda do mapa, de frente para o salão. Por isso o corredor direito fica em cima.
 ## A ordem é a do desenho: a ventilação passa por cima do playground.
 const SALAS := {
-	&"oficina": [5, "Oficina", Rect2(0.392, 0.700, 0.606, 0.297), Vector2(0.973, 0.932)],
-	&"palco": [1, "Palco", Rect2(0.000, 0.268, 0.123, 0.247), Vector2(0.151, 0.347)],
-	&"salao": [2, "Salão", Rect2(0.123, 0.156, 0.459, 0.412), Vector2(0.216, 0.489)],
-	&"sala_jogos": [8, "Sala de jogos", Rect2(0.123, 0.000, 0.459, 0.151), Vector2(0.155, 0.086)],
-	&"corredor_e": [3, "Corredor esquerdo", Rect2(0.586, 0.156, 0.413, 0.103), Vector2(0.981, 0.212)],
-	&"playground": [9, "Playground", Rect2(0.586, 0.261, 0.281, 0.304), Vector2(0.722, 0.539)],
-	&"duto": [6, "Ventilação", Rect2(0.586, 0.378, 0.260, 0.046), Vector2(0.856, 0.403)],
-	&"corredor_d": [4, "Corredor direito", Rect2(0.586, 0.570, 0.413, 0.126), Vector2(0.978, 0.635)],
-	&"cozinha": [10, "Cozinha", Rect2(0.123, 0.570, 0.268, 0.220), Vector2(0.175, 0.756)],
-	&"estoque": [7, "Depósito", Rect2(0.394, 0.570, 0.188, 0.220), Vector2(0.551, 0.604)],
+	&"oficina": [5, "Oficina", Rect2(0.392, 0.003, 0.606, 0.297), Vector2(0.973, 0.068)],
+	&"palco": [1, "Palco", Rect2(0.000, 0.485, 0.123, 0.247), Vector2(0.151, 0.653)],
+	&"salao": [2, "Salão", Rect2(0.123, 0.432, 0.459, 0.412), Vector2(0.216, 0.511)],
+	&"sala_jogos": [8, "Sala de jogos", Rect2(0.123, 0.849, 0.459, 0.151), Vector2(0.155, 0.914)],
+	&"corredor_e": [3, "Corredor esquerdo", Rect2(0.586, 0.741, 0.413, 0.103), Vector2(0.981, 0.788)],
+	&"playground": [9, "Playground", Rect2(0.586, 0.435, 0.281, 0.304), Vector2(0.722, 0.461)],
+	&"duto": [6, "Ventilação", Rect2(0.586, 0.576, 0.260, 0.046), Vector2(0.856, 0.597)],
+	&"corredor_d": [4, "Corredor direito", Rect2(0.586, 0.304, 0.413, 0.126), Vector2(0.978, 0.365)],
+	&"cozinha": [10, "Cozinha", Rect2(0.123, 0.210, 0.268, 0.220), Vector2(0.175, 0.244)],
+	&"estoque": [7, "Depósito", Rect2(0.394, 0.210, 0.188, 0.220), Vector2(0.551, 0.396)],
 }
 ## a oficina faz um L em volta do depósito
-const PAREDE_OFICINA := [Vector2(0.586, 0.700), Vector2(0.998, 0.700), Vector2(0.998, 0.998), Vector2(0.392, 0.998), Vector2(0.392, 0.794), Vector2(0.586, 0.794), Vector2(0.586, 0.700)]
-const VOCE := Rect2(0.874, 0.261, 0.125, 0.304)
+const PAREDE_OFICINA := [Vector2(0.586, 0.300), Vector2(0.998, 0.300), Vector2(0.998, 0.002), Vector2(0.392, 0.002), Vector2(0.392, 0.206), Vector2(0.586, 0.206), Vector2(0.586, 0.300)]
+const VOCE := Rect2(0.874, 0.435, 0.125, 0.304)
 const PROPORCAO := 0.81 ## altura do mapa para cada 1 de largura
 
 var atual: StringName = &"palco"
@@ -105,7 +106,7 @@ func _draw() -> void:
 	draw_rect(v, Color(0, 0, 0, 0.28))
 	draw_rect(v, tinta, false, 2.0)
 	var px := maxf(2.0, floorf(size.x * 0.0052))
-	var meio := (v.position + v.size * Vector2(0.5, 0.76)).round()
+	var meio := (v.position + v.size * Vector2(0.5, 0.16)).round()
 	_letras("VOCÊ", meio - Vector2(11.5, 2.5) * px, px)
 	draw_rect(Rect2(meio + Vector2(7.5, -4.5) * px, Vector2(2, 1) * px), Color.WHITE) # chapéu do Ê
 	draw_rect(Rect2(meio + Vector2(-2, 5) * px, Vector2(4, 4) * px), Color.WHITE)

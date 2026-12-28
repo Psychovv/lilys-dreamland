@@ -49,7 +49,9 @@ func atacar(b: Animatronico, ficha: Personagem, cam: Camera3D, por_baixo := fals
 	b.olho_acoes("tamanho", 0.75)
 	b.olho_acoes("brilho", 0.0)
 	b.expressao(&"susto", true)
-	_grito = Som.tocar("susto_lily2", 0, 2.0) if _id == "lily2" else Som.tocar_stream(ficha.som_susto, 0, 2.0)
+	_grito = Som.tocar("susto_lily2") if _id == "lily2" else Som.tocar_stream(ficha.som_susto)
+	_grito.bus = &"Master" # fora do "jogo", que é mais baixo
+	_grito.volume_db = 4.0
 	Input.vibrate_handheld(900)
 	_quadro()
 

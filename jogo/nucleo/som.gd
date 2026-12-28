@@ -2,6 +2,7 @@ extends Node
 ## Toca os sons do jogo. Efeitos: Som.tocar("porta_fecha", -0.7). Contínuos: Som.laco("ambiente").
 
 const PASTA := "res://sons/%s.ogg"
+const JOGO_DB := -4.0 ## volume de tudo que não é o grito do susto
 
 var _lacos := {}
 var _cache := {}
@@ -11,11 +12,16 @@ var _barramentos := {}
 func _ready() -> void:
 	process_mode = Node.PROCESS_MODE_ALWAYS
 	aplicar_volume()
+	# tudo passa por "jogo", um pouco mais baixo. Só o grito do susto vai direto para a saída, e por isso salta
+	AudioServer.add_bus(1)
+	AudioServer.set_bus_name(1, "jogo")
+	AudioServer.set_bus_volume_db(1, JOGO_DB)
 	# barramentos com o som jogado para um lado, para efeitos vindos dos corredores
 	for lado: String in ["esq", "dir"]:
 		var i := AudioServer.bus_count
 		AudioServer.add_bus(i)
 		AudioServer.set_bus_name(i, lado)
+		AudioServer.set_bus_send(i, &"jogo")
 		var p := AudioEffectPanner.new()
 		p.pan = -0.75 if lado == "esq" else 0.75
 		AudioServer.add_bus_effect(i, p)
@@ -42,7 +48,7 @@ func tocar_stream(s: AudioStream, lado := 0.0, db := 0.0, tom := 1.0) -> AudioSt
 	p.stream = s
 	p.volume_db = db
 	p.pitch_scale = tom
-	p.bus = &"esq" if lado < -0.3 else (&"dir" if lado > 0.3 else &"Master")
+	p.bus = &"esq" if lado < -0.3 else (&"dir" if lado > 0.3 else &"jogo")
 	p.finished.connect(p.queue_free)
 	add_child(p)
 	p.play()
@@ -57,6 +63,7 @@ func laco(nome: String, db := 0.0, entrada := 0.6) -> void:
 	var p := AudioStreamPlayer.new()
 	p.stream = s
 	p.volume_db = -60.0
+	p.bus = &"jogo"
 	add_child(p)
 	p.play()
 	_lacos[nome] = p
