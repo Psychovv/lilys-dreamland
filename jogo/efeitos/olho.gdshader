@@ -2,6 +2,7 @@
 // Tudo é desenhado pelo ângulo em relação à frente (+Z do modelo).
 shader_type spatial;
 render_mode specular_schlick_ggx;
+#include "res://efeitos/chapa.gdshaderinc"
 
 uniform vec3 iris : source_color = vec3(0.15, 0.5, 0.85);
 uniform float tamanho = 1.0;      // 1 = normal, 0.4 = íris pequena (susto)
@@ -20,6 +21,7 @@ float onda(float x) { float i = floor(x); return mix(acaso(i), acaso(i + 1.0), s
 void vertex() {
 	dir = VERTEX;
 	olhar = (inverse(MODEL_MATRIX) * vec4(CAMERA_POSITION_WORLD, 1.0)).xyz - VERTEX;
+	VERTEX = atras_da_chapa(VERTEX, MODEL_MATRIX);
 }
 
 void fragment() {

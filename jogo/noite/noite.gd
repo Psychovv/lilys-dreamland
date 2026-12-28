@@ -141,7 +141,7 @@ func _process(delta: float) -> void:
 			if b.visible and b.has_meta("porta"):
 				b.luz = (salas[&"escritorio"] as Escritorio).luz_do_lado(b.get_meta("porta"))
 			if b.visible and b.has_meta("entrada"):
-				_recuar(b)
+				_encostar(b)
 	_sombrear()
 	if _apagao >= 0.0 and not _fim:
 		_animar_apagao(delta)
@@ -215,11 +215,10 @@ func _por_boneco(id: String) -> void:
 		b.remove_meta("porta")
 	if IARota.PORTAS.has(lugar):
 		b.set_meta("entrada", IARota.PORTAS[lugar])
-		b.set_meta("parado_em", b.global_position)
-		b.set_meta("recua", Lugares.LUGARES[id][lugar].get("recua", 0.0))
-		_recuar(b)
+		_encostar(b)
 	else:
 		b.remove_meta("entrada")
+		b.chapa(Vector4.ZERO)
 	var dele := 4 << Elenco.ORDEM.find(id) # camada da luz que é só dele
 	for m: MeshInstance3D in b.find_children("*", "MeshInstance3D", true, false):
 		m.layers = dele | (CAMADA_PORTA if na_porta else (0 if Lugares.colado(id, lugar) or Poses.de(id, lugar).get("escuro", false) else 1))
@@ -237,11 +236,9 @@ func _por_boneco(id: String) -> void:
 	b.tiques = 0.0 if id == "cao" else (0.6 if na_porta else 1.0) # o Robby nunca se mexe à vista
 
 
-## Quem está na porta ou na grade dá um passo para trás quando ela fecha, senão a mão e o rosto atravessam.
-func _recuar(b: Animatronico) -> void:
-	var e: Escritorio = salas[&"escritorio"]
-	var lado: String = b.get_meta("entrada")
-	b.global_position = (b.get_meta("parado_em") as Vector3) + e.para_fora(lado) * float(b.get_meta("recua")) * e.recuo(lado)
+## Quem está na porta ou na grade não se mexe quando ela fecha: a chapa cobre o que estiver para dentro.
+func _encostar(b: Animatronico) -> void:
+	b.chapa((salas[&"escritorio"] as Escritorio).chapa(b.get_meta("entrada")), (salas[&"escritorio"] as Escritorio).camera.global_position)
 
 
 func _ao_girar_tela() -> void:

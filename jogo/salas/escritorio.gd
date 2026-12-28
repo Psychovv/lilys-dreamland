@@ -63,9 +63,13 @@ func luz_do_lado(lado: String) -> float:
 	return _luz[lado]
 
 
-## Quanto quem está na porta já recuou, de 0 a 1. Termina antes de a chapa chegar na altura da cabeça.
-func recuo(lado: String) -> float:
-	return minf(1.0, _pos[lado] * 6.0)
+## O plano da porta ou da grade, para quem está encostado nela: direção para fora e distância. Zero com ela aberta.
+func chapa(lado: String) -> Vector4:
+	if _pos[lado] <= 0.0:
+		return Vector4.ZERO
+	var m: MeshInstance3D = {"E": porta_e, "D": porta_d, "V": grade}[lado]
+	var f := para_fora(lado)
+	return Vector4(f.x, f.y, f.z, (m.global_transform * m.mesh.get_aabb()).get_center().dot(f))
 
 
 ## Direção que sai do escritório pela porta ou pela grade, de frente para ela.

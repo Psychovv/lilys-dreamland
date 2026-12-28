@@ -6,6 +6,7 @@ extends Node3D
 const PX := 0.00252 ## metros por unidade de modelagem
 const OLHO := preload("res://efeitos/olho.gdshader")
 const PELE := preload("res://efeitos/boneco.gdshader")
+const OSSO := preload("res://efeitos/osso.gdshader")
 const SUJEIRA := preload("res://efeitos/sujeira.png")
 
 @export var id := ""
@@ -59,6 +60,8 @@ var _tique_giro := Vector3.ZERO
 var _vivo := false ## o modelo tem sobrancelha, pálpebra e boca que se mexem
 var _malhas: Array[MeshInstance3D] = []
 var _pele_pronta: ShaderMaterial
+var _materiais: Array[ShaderMaterial] = [] ## tudo que precisa saber da porta que fecha
+var _chapa := Vector4.ZERO
 var _cara := {} ## como o rosto está agora
 var _cara_alvo := {}
 var _roteiro: Array = []
@@ -94,6 +97,7 @@ func _ready() -> void:
 				m.set_shader_parameter("velho", olho_velho)
 				n.material_override = m
 				olhos.append(m)
+				_materiais.append(m)
 			else:
 				if n.get_blend_shape_count() > 0:
 					_malhas.append(n)
@@ -113,6 +117,7 @@ func _pele(m: StandardMaterial3D) -> ShaderMaterial:
 	if _pele_pronta == null:
 		_pele_pronta = ShaderMaterial.new()
 		_pele_pronta.shader = PELE
+		_materiais.append(_pele_pronta)
 		_pele_pronta.set_shader_parameter("cor_tex", m.albedo_texture)
 		_pele_pronta.set_shader_parameter("orm_tex", m.roughness_texture)
 		_pele_pronta.set_shader_parameter("normal_tex", m.normal_texture)
@@ -162,18 +167,14 @@ func _encorpar() -> void:
 			var pele: ShaderMaterial = _pele_pronta.duplicate()
 			pele.set_shader_parameter("furos", f)
 			m.material_override = pele
+			_materiais.append(pele)
 			_por_osso(n, tipo, j.ends_with("E"))
 
 
 ## O metal que aparece pelos rasgos: um osso com dois cabos nos membros, as costelas no tronco.
 func _por_osso(n: Node3D, tipo: String, esquerdo: bool) -> void:
-	var aco := StandardMaterial3D.new()
-	aco.albedo_color = Color(0.085, 0.074, 0.064)
-	aco.roughness = 0.5
-	aco.metallic_specular = 0.7
-	var cabo := StandardMaterial3D.new()
-	cabo.albedo_color = Color(0.16, 0.025, 0.02)
-	cabo.roughness = 0.6
+	var aco := _osso(Color(0.085, 0.074, 0.064), 0.5, 0.7)
+	var cabo := _osso(Color(0.16, 0.025, 0.02), 0.6, 0.5)
 	if tipo == "tronco":
 		for i in 5:
 			var t := TorusMesh.new()
@@ -194,6 +195,38 @@ func _por_osso(n: Node3D, tipo: String, esquerdo: bool) -> void:
 		c.radial_segments = 10
 		c.rings = 1
 		_por_peca(n, c, cabo if v.w > 0.0 else aco, Vector3(lado * 0.5 + v.x, -alto * 0.5 - 0.01, v.y), gira)
+
+
+func _osso(cor: Color, aspero: float, reflexo: float) -> ShaderMaterial:
+	var m := ShaderMaterial.new()
+	m.shader = OSSO
+	m.set_shader_parameter("cor", cor)
+	m.set_shader_parameter("aspero", aspero)
+	m.set_shader_parameter("reflexo", reflexo)
+	_materiais.append(m)
+	return m
+
+
+## A porta ou a grade está descendo: o que passou dela fica atrás, sem sair do lugar na tela (efeitos/chapa.gdshaderinc).
+## `plano` é a direção que sai do escritório e a distância. Zero quando está aberta.
+func chapa(plano: Vector4, jogador := Vector3.ZERO) -> void:
+	if plano == Vector4.ZERO and _chapa == Vector4.ZERO:
+		return
+	_chapa = plano
+	for m in _materiais:
+		m.set_shader_parameter("chapa", plano)
+		m.set_shader_parameter("jogador", jogador)
+
+
+## A mesma conta do shader, para os testes.
+static func atras_da_chapa(v: Vector3, plano: Vector4, jogador: Vector3) -> Vector3:
+	var n := Vector3(plano.x, plano.y, plano.z)
+	var d := v.dot(n) - plano.w
+	if d >= 0.35:
+		return v
+	var novo := lerpf(0.05, 0.35, clampf((d + 1.2) / 1.55, 0.0, 1.0))
+	var olho := jogador.dot(n) - plano.w
+	return jogador + (v - jogador) * (novo - olho) / maxf(d - olho, 0.05)
 
 
 func _por_peca(n: Node3D, malha: Mesh, m: Material, onde: Vector3, gira: Vector3) -> MeshInstance3D:
