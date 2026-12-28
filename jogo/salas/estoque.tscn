@@ -12,7 +12,7 @@ vira = Vector2(26, 18)
 [node name="Modelo" parent="." instance=ExtResource("2")]
 
 [node name="Camera" type="Camera3D" parent="."]
-transform = Transform3D(0.82888, -0.19464, 0.52447, 0.03328, 0.95302, 0.30108, -0.55843, -0.23211, 0.79642, 2.2, 2.5, 2.9)
+transform = Transform3D(0.80399, -0.28022, 0.52447, 0.13272, 0.94432, 0.30108, -0.57963, -0.17247, 0.79642, 2.2, 2.5, 2.9)
 fov = 43.0
 near = 0.03
 far = 60.0

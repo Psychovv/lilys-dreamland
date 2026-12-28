@@ -4,11 +4,14 @@ class_name Lugares
 ##   pos: posição dentro da sala   mira: vira para a câmera e soma este giro (graus)   giro: giro fixo   escala: tamanho
 ##   perto: no lugar de pos, põe o rosto colado na câmera: direita, cima e distância, em metros. Os pés ficam fora da imagem
 ##   como: pega emprestada a pose de outro lugar enquanto este não tem uma própria em poses.gd
+##   tomba: deita o corpo inteiro na tela, em graus. 90 entra pela direita, 180 vem de cima
+## Outro jeito de aparecer no mesmo lugar: repita o nome com .b, .c... A noite sorteia um a cada visita (Lugares.sortear).
 
 const LUGARES := {
 	"lily": {
 		&"palco": {"pos": Vector3(-1.0, 0.44, -1.15), "giro": 14.0},
 		&"salao": {"perto": Vector3(-0.12, -0.10, 1.2), "mira": 0.0},
+		&"salao.b": {"perto": Vector3(0.22, -0.40, 1.0), "mira": 0.0},
 		&"duto": {"pos": Vector3(0.02, -0.32, -3.7), "giro": 0.0, "escala": 0.92},
 		&"duto2": {"perto": Vector3(-0.10, 0.0, 0.78), "giro": 0.0, "escala": 0.92},
 		&"grade": {"pos": Vector3(0.47, 1.52, -3.78), "giro": 0.0, "escala": 0.95},
@@ -18,20 +21,33 @@ const LUGARES := {
 	"lola": {
 		&"palco": {"pos": Vector3(0.12, 0.44, -1.3), "giro": -12.0},
 		&"salao": {"pos": Vector3(-2.8, 0, 0.5), "mira": 14.0},
+		&"salao.b": {"pos": Vector3(-0.6, 0, -1.3), "mira": 0.0},
 		&"cozinha": {"perto": Vector3(-0.36, -0.02, 0.86), "mira": 0.0},
+		&"cozinha.b": {"pos": Vector3(-0.3, 0, -1.5), "giro": 160.0},
 		&"corredor_e": {"pos": Vector3(-0.80, 0, 0.9), "mira": 24.0},
+		&"corredor_e.b": {"pos": Vector3(0.55, 0, -2.6), "mira": 0.0},
 		&"porta_e": {"pos": Vector3(-3.19, 0, -1.41), "mira": 8.0},
 	},
 	"kiki": {
 		&"playground": {"pos": Vector3(-0.75, 0, 0.6), "mira": -38.0},
+		&"playground.b": {"pos": Vector3(0.95, 0, -1.9), "mira": 0.0, "escala": 1.1},
+		&"playground.c": {"pos": Vector3(2.75, 0.15, -2.75), "mira": 0.0, "escala": 1.1},
 		&"playground2": {"perto": Vector3(-0.30, -0.03, 0.95), "mira": 0.0},
+		&"playground2.b": {"perto": Vector3(0.10, 0.02, 0.90), "mira": 0.0, "tomba": 82.0},
+		&"playground2.c": {"perto": Vector3(-0.22, 0.10, 0.80), "mira": 0.0, "tomba": 190.0},
 		&"corredor_d": {"pos": Vector3(-0.15, 0, 0.5), "mira": 0.0},
+		&"corredor_d.b": {"pos": Vector3(-0.50, 0, -2.5), "mira": 0.0, "escala": 1.12},
+		&"corredor_d.c": {"perto": Vector3(-0.10, 0.0, 0.95), "mira": 0.0, "tomba": -74.0},
 		&"porta_d": {"pos": Vector3(3.19, 0, -1.41), "mira": -8.0},
+		&"porta_d.b": {"pos": Vector3(3.02, 3.66, -1.50), "mira": 0.0, "tomba": 170.0},
 	},
 	"cao": {
 		&"sala_jogos": {"pos": Vector3(-1.0, 0, 0.3), "mira": 0.0},
+		&"sala_jogos.b": {"perto": Vector3(0.34, -0.10, 1.1), "mira": 0.0},
 		&"salao": {"pos": Vector3(-0.9, 0, -1.0), "mira": 0.0},
+		&"salao.b": {"pos": Vector3(-2.4, 0, 1.2), "mira": 0.0},
 		&"corredor_e": {"pos": Vector3(-0.55, 0, 0.9), "mira": 0.0},
+		&"corredor_e.b": {"pos": Vector3(0.30, 0, -2.6), "mira": 0.0},
 		&"porta_e": {"pos": Vector3(-2.858, 0, -1.873), "mira": 0.0, "escala": 1.05},
 	},
 	"ed": {
@@ -59,9 +75,21 @@ const SALAS_DAS_PORTAS := [&"porta_e", &"porta_d", &"grade", &"apagao", &"vulto"
 
 ## Sala onde fica um lugar.
 static func sala(lugar: StringName) -> StringName:
+	lugar = base(lugar)
 	if lugar in SALAS_DAS_PORTAS:
 		return &"escritorio"
 	return Turno.sala_de(lugar)
+
+
+## O lugar sem o ".b" do jeito sorteado. As regras do jogo só conhecem este.
+static func base(lugar: StringName) -> StringName:
+	return StringName(String(lugar).get_slice(".", 0))
+
+
+## Um dos jeitos de `id` aparecer em `lugar`, menos o de `menos`, para não repetir.
+static func sortear(id: String, lugar: StringName, menos: StringName = &"") -> StringName:
+	var jeitos: Array = LUGARES[id].keys().filter(func(l: StringName) -> bool: return base(l) == lugar and l != menos)
+	return jeitos.pick_random() if jeitos else lugar
 
 
 ## De qual lugar este pega a pose emprestada (ele mesmo, se não pega de ninguém).
@@ -79,6 +107,9 @@ static func por(b: Animatronico, id: String, lugar: StringName, no_sala: Node3D,
 		b.rotation = Vector3(0, atan2(v.x, v.z) + deg_to_rad(d.mira), 0)
 	else:
 		b.rotation = Vector3(0, deg_to_rad(d.giro), 0)
+	if d.has("tomba"):
+		var eixo := (no_sala as Sala).camera.global_basis.z if d.has("perto") else (camera - b.global_position) * Vector3(1, 0, 1)
+		b.global_basis = Basis(eixo.normalized(), deg_to_rad(d.tomba)) * b.global_basis
 
 
 static func colado(id: String, lugar: StringName) -> bool:
