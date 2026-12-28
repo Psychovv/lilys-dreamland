@@ -9,6 +9,8 @@ const CENAS_SALAS := {
 	&"sala_jogos": "res://salas/sala_jogos.tscn", &"playground": "res://salas/playground.tscn", &"cozinha": "res://salas/cozinha.tscn"}
 const LADO := {&"porta_e": -1.0, &"corredor_e": -1.0, &"porta_d": 1.0, &"corredor_d": 1.0}
 const AMBIENTE_FOTO := preload("res://efeitos/ambiente_foto.tres") ## sem mexer nos tons: a foto já vem pronta
+const CHANCE_RARO := 0.07 ## de as duas do palco virarem para a câmera, a cada vez que ela abre
+const TREMEM := {"lola": &"corredor_e", "kiki": &"corredor_d", "ed": &"estoque2"} ## quem treme e onde
 const CAMADA_PORTA := 2 ## camada de luz só dos corredores do escritório
 
 @export var giro_maximo := 20.0 ## quanto a cabeça do jogador vira para cada lado, em graus
@@ -23,13 +25,15 @@ var _vista: StringName    ## sala que estava na tela
 var _chiado := 0.0
 var _falha := 0.0 ## 0 com imagem, 1 sem sinal
 var sozinho := [] ## [quem, onde]: só para as fotos de teste
-var sem_fotos := false ## só para as fotos de teste: força o 3D nas câmeras
+var sem_fotos := true ## força o 3D nas câmeras. As fotos voltam (false) quando forem refeitas com as poses novas
 var _fim := false
 var _apagao := -1.0
 var _apagao_fim := 0.0
 var _corre := 0.0
 var _treme := 0.0
 var _presenca := 0.0
+var _tremor := {} ## id: segundos até a próxima tremedeira
+var _raro := false ## nesta olhada, quem está no palco encara o jogador
 
 @onready var turno: Turno = $Turno
 @onready var camera: Camera3D = $Camera
@@ -122,6 +126,7 @@ func _process(delta: float) -> void:
 		_mover_camera(delta)
 		_animar_ed(delta)
 		_animar_presenca(delta)
+		_animar_tremor(delta)
 		_animar_sinal(delta)
 		_animar_cantiga()
 		for b: Animatronico in bonecos.values():
@@ -194,7 +199,7 @@ func _por_boneco(id: String) -> void:
 	b.remove_meta("na_foto")
 	if not b.visible:
 		return
-	Poses.colocar(b, id, lugar, salas[sala], salas[sala].camera.global_position)
+	Poses.colocar(b, id, lugar, salas[sala], salas[sala].camera.global_position, _raro and sala == &"palco")
 	var na_porta := lugar in [&"porta_e", &"porta_d"]
 	if na_porta:
 		b.set_meta("porta", "E" if lugar == &"porta_e" else "D")
@@ -392,6 +397,7 @@ func _monitor() -> void:
 		_giro = _alvo_giro
 	_atualizar_luz()
 	_chiado = 0.75
+	_raro = randf() < CHANCE_RARO
 	_mostrar()
 	hud.atualizar()
 
@@ -402,6 +408,7 @@ func _trocar_sala(id: StringName) -> void:
 	turno.sala = id
 	Som.tocar("troca_camera", 0, -5)
 	_chiado = 0.8
+	_raro = randf() < CHANCE_RARO
 	_falha = 1.0 if turno.sem_sinal(id) else 0.0
 	_mostrar()
 	hud.atualizar()
@@ -471,6 +478,31 @@ func _animar_presenca(delta: float) -> void:
 				Som.tocar("coruja_voz", LADO[l], -12, randf_range(0.8, 0.92))
 			else:
 				Som.tocar("presenca", LADO[l], -9, randf_range(0.9, 1.1))
+
+
+## A tremedeira de quem está a um passo da porta. O som sai mesmo com o monitor fechado: é o aviso de que ela está ali.
+## Rara até a noite 3, frequente a partir da 4. O Ed só dá um tranco, quando acorda.
+func _animar_tremor(delta: float) -> void:
+	if not turno.ativo or turno.sem_energia or turno.has_meta("pausado"):
+		return
+	for id: String in TREMEM:
+		if turno.onde_esta(id) != TREMEM[id]:
+			_tremor.erase(id)
+			continue
+		if not _tremor.has(id):
+			_tremor[id] = randf_range(1.0, 2.5)
+		_tremor[id] -= delta
+		if _tremor[id] > 0.0:
+			continue
+		var forte := turno.numero >= 4
+		var dura := 0.35 if id == "ed" else randf_range(0.7, 1.6 if forte else 1.0)
+		_tremor[id] = INF if id == "ed" else dura + (randf_range(2.5, 6.0) if forte else randf_range(8.0, 15.0))
+		var b: Animatronico = bonecos[id]
+		var a_vista := turno.sendo_visto(TREMEM[id])
+		if a_vista:
+			b.tremer(dura)
+		if a_vista or id != "ed":
+			Som.tocar("tremor", 0.0 if a_vista else LADO[TREMEM[id]], -4.0 if a_vista else -13.0, randf_range(0.9, 1.1))
 
 
 func _lado_do_ed() -> float:

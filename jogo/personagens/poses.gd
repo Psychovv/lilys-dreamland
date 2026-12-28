@@ -6,6 +6,7 @@ class_name Poses
 ## alvo (opcional): para onde o rosto e o olho apontam, um ponto da sala, em vez da câmera.
 ## olho (opcional): quanto o olho segue a câmera, de 0 a 1. O normal é 1, ou 0 quando tem alvo ou "encara" é 0.
 ## escuro (opcional): a luz da sala não pega nele, só a dele.   brilho (opcional): o olho aceso no escuro.
+## tranco (opcional): o que soma na pose quando ele treme (Animatronico.tremer). A cabeça pula entre a pose e isto, sem passar pelo meio.
 ## luz e cor (opcionais): a luz dura que pega só nele: Vector3(graus para o lado, graus para cima, força). Lado positivo é a direita da tela.
 ## Ângulos das juntas em graus: x inclina para a frente, y para o lado (positivo = direita da tela), z gira. "palp" x fecha a pálpebra.
 
@@ -40,14 +41,14 @@ const FOCO_CAMERA := 25.0 ## e o facho fecha no rosto e no peito, em graus
 
 const POSES := {
 	"lily": {
-		# no palco: imóvel, um braço no alto, como nas fotos de propaganda
-		&"palco": {"luz": Vector3(66, 42, 3.4), "alvo": Vector3(-3.4, 1.0, 4.0), "pose": {
-			"bracoE": Vector3(-24, 12, 0), "antebracoE": Vector3(-78, 0, 10), "bracoD": Vector3(-6, -9, 0), "antebracoD": Vector3(-14, 0, 0),
-			"cabeca": Vector3(0, -5, 0), "palp": Vector3(12, 0, 0)}},
-		# no canto direito, cabeça baixa para os chapéus da mesa: só aparece inteira virando a câmera
-		&"salao": {"luz": Vector3(-20, 74, 3.0), "alvo": Vector3(5.0, 0.8, 3.1), "pose": {
-			"bracoE": Vector3(-4, 7, 0), "bracoD": Vector3(-22, -7, 0), "antebracoD": Vector3(-38, 0, 0), "tronco": Vector3(9, 0, 0), "cabeca": Vector3(0, 6, 0), "palp": Vector3(12, 0, 0)}},
-		&"duto": {"engatinha": true, "encara": 0.0, "luz": Vector3(-70, 15, 1.2), "pose": {"cabeca": Vector3(-22, 14, 0)}},
+		# no palco: desligada, olhando para longe. De vez em quando ("raro", em noite.gd) as duas viram para a câmera
+		&"palco": {"luz": Vector3(84, 48, 3.6), "alvo": Vector3(-3.4, 1.0, 4.0), "pose": {
+			"tronco": Vector3(4, 0, 0), "bracoE": Vector3(-20, 10, 0), "antebracoE": Vector3(-64, 0, 10), "bracoD": Vector3(-3, -7, 0), "antebracoD": Vector3(-10, 0, 0), "cabeca": Vector3(4, -7, 0), "palp": Vector3(12, 0, 0)}},
+		# na frente da câmera, contra a luz: só o contorno
+		&"salao": {"escuro": true, "luz": Vector3(152, 38, 5.5), "pose": {
+			"tronco": Vector3(8, 4, 0), "cabeca": Vector3(4, 15, 0), "bracoE": Vector3(-4, 7, 0), "bracoD": Vector3(-14, -7, 0)}},
+		# lá no fundo, só o olho aceso
+		&"duto": {"engatinha": true, "brilho": 2.2, "luz": Vector3(-70, 15, 0.5), "pose": {"cabeca": Vector3(0, 16, 0)}},
 		# cara colada na câmera do duto, metade no escuro
 		&"duto2": {"engatinha": true, "luz": Vector3(104, 12, 4.5), "pose": {
 			"antebracoE": Vector3(-20, 0, 0), "antebracoD": Vector3(-55, 0, 0), "cabeca": Vector3(6, -15, 0), "boca": Vector3(6, 0, 0), "palp": Vector3(6, 0, 0)}},
@@ -59,33 +60,32 @@ const POSES := {
 			"cabeca": Vector3(6, -14, 0), "boca": Vector3(12, 0, 0), "bracoE": Vector3(-6, 8, 0), "bracoD": Vector3(-6, -8, 0)}},
 	},
 	"lola": {
-		&"palco": {"luz": Vector3(-68, 40, 3.4), "pose": {
-			"bracoD": Vector3(-6, -64, 0), "antebracoD": Vector3(-6, -88, 0), "bracoE": Vector3(-14, 9, 0), "antebracoE": Vector3(-58, 0, 0),
-			"cabeca": Vector3(0, 8, 0), "palp": Vector3(12, 0, 0), "orelhaE2": Vector3(28, 0, 0)}},
-		# de costas, com a cabeça virada para trás
-		&"salao": {"luz": Vector3(-40, 70, 3.2), "pose": {
-			"bracoE": Vector3(-3, 6, 0), "bracoD": Vector3(-3, -6, 0), "pescoco": Vector3(0, 0, -30), "cabeca": Vector3(5, -9, 0), "orelhaD2": Vector3(34, 0, 0)}},
-		# a cara vira para a cozinha, só o olho fica na câmera
-		&"cozinha": {"luz": Vector3(86, 20, 5.0), "pose": {
-			"tronco": Vector3(8, 0, 0), "cabeca": Vector3(5, 9, 30), "palp": Vector3(9, 0, 0), "orelhaE2": Vector3(26, 0, 0)}},
-		# de frente para a parede, sem olhar
-		&"corredor_e": {"luz": Vector3(-82, 45, 3.6), "encara": 0.0, "pose": {
-			"tronco": Vector3(7, 0, 0), "bracoE": Vector3(-2, 7, 0), "bracoD": Vector3(-2, -7, 0), "pescoco": Vector3(8, 0, 0), "cabeca": Vector3(16, 6, 0), "palp": Vector3(16, 0, 0), "orelhaD2": Vector3(35, 0, 0)}},
+		&"palco": {"luz": Vector3(-84, 48, 3.6), "alvo": Vector3(3.2, 1.0, 4.0), "pose": {
+			"tronco": Vector3(4, 0, 0), "bracoD": Vector3(-10, -34, 0), "antebracoD": Vector3(-40, -50, 0), "bracoE": Vector3(-14, 9, 0), "antebracoE": Vector3(-58, 0, 0), "cabeca": Vector3(4, 8, 0), "palp": Vector3(12, 0, 0), "orelhaE2": Vector3(28, 0, 0)}},
+		# em pé ao lado da mesa, com a cabeça tombada
+		&"salao": {"luz": Vector3(-78, 52, 4.2), "pose": {
+			"tronco": Vector3(8, -4, 0), "pescoco": Vector3(6, 0, 0), "cabeca": Vector3(4, -19, 0), "bracoE": Vector3(-2, 5, 0), "bracoD": Vector3(-24, -7, 0), "antebracoD": Vector3(-30, 0, 0), "orelhaD2": Vector3(34, 0, 0)}},
+		# de frente, a cabeça tombada e a boca aberta
+		&"cozinha": {"luz": Vector3(78, 34, 5.0), "pose": {
+			"tronco": Vector3(8, 0, 0), "cabeca": Vector3(4, 24, 0), "boca": Vector3(15, 0, 0), "orelhaE2": Vector3(26, 0, 0)}},
+		# encostada na parede, metade da cara no escuro. Daqui ela vai para a porta, e treme
+		&"corredor_e": {"luz": Vector3(98, 30, 4.8), "tranco": {"cabeca": Vector3(-10, -48, 26), "boca": Vector3(20, 0, 0), "pescoco": Vector3(0, -8, 0)}, "pose": {
+			"quadril": Vector3(0, 3, 0), "tronco": Vector3(10, 6, 0), "pescoco": Vector3(6, 4, 0), "cabeca": Vector3(4, 16, 0), "bracoE": Vector3(-3, 6, 0), "bracoD": Vector3(-18, -6, 0), "antebracoD": Vector3(-24, 0, 0), "orelhaD2": Vector3(35, 0, 0)}},
 		# metade atrás do batente, o corpo pendendo para dentro
 		&"porta_e": {"luz": Vector3(62, 46, 4.2), "pose": {
 			"quadril": Vector3(0, 5, 0), "tronco": Vector3(6, 13, 0), "pescoco": Vector3(0, 5, 0), "cabeca": Vector3(3, 14, 0), "palp": Vector3(7, 0, 0),
 			"bracoD": Vector3(-34, -6, 0), "antebracoD": Vector3(-42, 0, 0), "bracoE": Vector3(-6, 8, 0), "boca": Vector3(4, 0, 0), "orelhaE2": Vector3(30, 0, 0)}},
 	},
 	"kiki": {
-		&"playground": {"luz": Vector3(-68, 40, 3.4), "alvo": Vector3(-2.7, 0.3, -1.5), "pose": {
-			"bracoE": Vector3(-34, 10, 0), "antebracoE": Vector3(-52, 0, 0), "bracoD": Vector3(-8, -8, 0), "antebracoD": Vector3(-18, 0, 0),
-			"pescoco": Vector3(16, -10, 0), "cabeca": Vector3(0, 9, 0), "palp": Vector3(10, 0, 0)}},
+		# o corpo virado para outro lado e o pescoço dobrado para olhar
+		&"playground": {"luz": Vector3(-82, 38, 4.2), "pose": {
+			"tronco": Vector3(10, 0, 0), "pescoco": Vector3(20, -24, 0), "cabeca": Vector3(4, -16, 0), "bracoE": Vector3(-34, 10, 0), "antebracoE": Vector3(-52, 0, 0), "bracoD": Vector3(-8, -8, 0), "antebracoD": Vector3(-18, 0, 0)}},
 		# passa de perfil na frente da câmera e só o olho vira
 		&"playground2": {"luz": Vector3(-80, 20, 5.0), "pose": {
 			"tronco": Vector3(10, 0, 0), "pescoco": Vector3(16, 10, 0), "cabeca": Vector3(6, -7, 24), "palp": Vector3(12, 0, 0), "boca": Vector3(3, 0, 0)}},
-		# parada na frente do cartaz dela
-		&"corredor_d": {"luz": Vector3(80, 45, 3.2), "alvo": Vector3(-1.24, 1.75, -1.6), "pose": {
-			"tronco": Vector3(3, 0, 0), "pescoco": Vector3(12, -8, 0), "cabeca": Vector3(0, -12, 0), "bracoE": Vector3(-2, 6, 0), "bracoD": Vector3(-2, -8, 0), "palp": Vector3(8, 0, 0)}},
+		# curvada para caber no corredor, com a cara na altura da câmera. Daqui ela vai para a porta, e treme
+		&"corredor_d": {"luz": Vector3(-96, 34, 4.6), "tranco": {"cabeca": Vector3(-8, 52, -24), "boca": Vector3(20, 0, 0), "pescoco": Vector3(6, 16, 0)}, "pose": {
+			"quadril": Vector3(6, 0, 0), "tronco": Vector3(16, 0, 0), "pescoco": Vector3(26, -10, 0), "cabeca": Vector3(0, -18, 0), "bracoE": Vector3(-14, 6, 0), "bracoD": Vector3(-30, -8, 0), "antebracoD": Vector3(-30, 0, 0)}},
 		# estica o pescoço para dentro e procura, sem achar você
 		&"porta_d": {"luz": Vector3(-60, 46, 4.2), "alvo": Vector3(-0.6, 1.2, -1.6), "pose": {
 			"quadril": Vector3(2, -3, 0), "tronco": Vector3(8, -9, 0), "pescoco": Vector3(12, -22, 0), "cabeca": Vector3(4, 14, 0), "palp": Vector3(6, 0, 0),
@@ -94,28 +94,28 @@ const POSES := {
 	"cao": {
 		# acena parado: a mão nunca desce
 		&"sala_jogos": {"luz": Vector3(-72, 40, 3.8), "pose": {
-			"bracoE": Vector3(-6, 62, 0), "antebracoE": Vector3(-6, 92, 0), "bracoD": Vector3(-5, -7, 0), "cabeca": Vector3(0, 7, 0), "palp": Vector3(8, 0, 0)}},
-		&"salao": {"luz": Vector3(20, 78, 3.2), "pose": {
-			"bracoE": Vector3(-3, 6, 0), "bracoD": Vector3(-3, -6, 0), "cabeca": Vector3(6, 0, 0)}},
-		&"corredor_e": {"luz": Vector3(82, 45, 3.6), "pose": {
-			"bracoE": Vector3(-3, 6, 0), "bracoD": Vector3(-3, -6, 0), "cabeca": Vector3(5, 12, 0), "boca": Vector3(6, 0, 0)}},
+			"bracoE": Vector3(-10, 78, 0), "antebracoE": Vector3(-6, 62, 0), "bracoD": Vector3(-5, -7, 0), "cabeca": Vector3(2, -13, 0), "palp": Vector3(8, 0, 0)}},
+		# entre as mesas, no escuro: o contorno e os dois olhos
+		&"salao": {"escuro": true, "brilho": 4.0, "luz": Vector3(160, 30, 2.2), "pose": {
+			"bracoE": Vector3(-3, 6, 0), "bracoD": Vector3(-3, -6, 0), "cabeca": Vector3(4, 12, 0)}},
+		&"corredor_e": {"luz": Vector3(92, 34, 4.4), "pose": {
+			"tronco": Vector3(8, 0, 0), "bracoE": Vector3(-3, 6, 0), "bracoD": Vector3(-3, -6, 0), "cabeca": Vector3(4, 22, 0), "boca": Vector3(8, 0, 0)}},
 		# de frente, no meio da porta, sem disfarçar
-		&"porta_e": {"luz": Vector3(66, 50, 4.2), "pose": {
-			"bracoE": Vector3(-4, 6, 0), "bracoD": Vector3(-4, -6, 0), "cabeca": Vector3(8, 6, 0), "palp": Vector3(9, 0, 0), "boca": Vector3(7, 0, 0)}},
+		&"porta_e": {"luz": Vector3(70, 48, 4.2), "pose": {
+			"quadril": Vector3(4, 5, 0), "tronco": Vector3(10, 12, 0), "bracoE": Vector3(-4, 6, 0), "bracoD": Vector3(-4, -6, 0), "cabeca": Vector3(4, 18, 0), "boca": Vector3(9, 0, 0)}},
 	},
 	"ed": {
-		# desligado: é o único que não olha
-		&"estoque": {"luz": Vector3(35, 66, 6.5), "encara": 0.0, "pose": {
-			"quadril": Vector3(6, 0, 0), "tronco": Vector3(16, 5, 0), "pescoco": Vector3(10, 0, 0), "cabeca": Vector3(30, 8, 0), "palp": Vector3(18, 0, 0),
-			"bracoE": Vector3(-18, 4, 0), "bracoD": Vector3(-16, 2, 0), "antebracoE": Vector3(-8, 0, 0), "coxaE": Vector3(-6, 0, 0), "coxaD": Vector3(-6, 0, 0)}},
-		# levantou a cabeça: a cara passa reto, o olho bom não
-		&"estoque2": {"luz": Vector3(88, 20, 7.0), "pose": {
-			"tronco": Vector3(10, 0, 0), "cabeca": Vector3(8, 9, 27), "boca": Vector3(12, 0, 0)}},
+		# largado no chão, sentado como peça quebrada
+		&"estoque": {"luz": Vector3(42, 56, 6.0), "encara": 0.0, "baixa": 0.72, "pose": {
+			"quadril": Vector3(-6, 3, 0), "tronco": Vector3(20, 8, 0), "pescoco": Vector3(14, 0, 0), "cabeca": Vector3(26, 14, 0), "palp": Vector3(18, 0, 0), "bracoE": Vector3(-6, 8, 0), "antebracoE": Vector3(-10, 0, 0), "bracoD": Vector3(-30, -10, 0), "antebracoD": Vector3(-20, 0, 0), "coxaE": Vector3(-84, 8, 0), "canelaE": Vector3(6, 0, 0), "peE": Vector3(-10, 8, 0), "coxaD": Vector3(-88, -10, 0), "canelaD": Vector3(14, 0, 0), "peD": Vector3(-14, -10, 0)}},
+		# levantou: a cara colada na câmera. Dá um tranco ao acordar
+		&"estoque2": {"luz": Vector3(88, 24, 7.0), "tranco": {"cabeca": Vector3(-6, -50, -20), "boca": Vector3(16, 0, 0)}, "pose": {
+			"tronco": Vector3(10, 0, 0), "cabeca": Vector3(6, 18, 10), "boca": Vector3(12, 0, 0)}},
 		&"corredor_d": {"luz": Vector3(50, 55, 5.0), "pose": {
 			"quadril": Vector3(14, 0, 0), "tronco": Vector3(16, -8, 0), "cabeca": Vector3(3, 8, 0), "boca": Vector3(22, 0, 0),
 			"bracoE": Vector3(-105, 8, 0), "antebracoE": Vector3(-25, 0, 0), "bracoD": Vector3(-85, -14, 0), "antebracoD": Vector3(-40, 0, 0)}},
 		&"porta_d": {"luz": Vector3(-64, 42, 4.6), "pose": {
-			"quadril": Vector3(8, 0, 0), "tronco": Vector3(16, -6, 0), "cabeca": Vector3(4, 10, 0), "boca": Vector3(24, 0, 0), "bracoE": Vector3(-95, 10, 0), "antebracoE": Vector3(-30, 0, 0),
+			"quadril": Vector3(10, -4, 0), "tronco": Vector3(20, -10, 0), "cabeca": Vector3(0, -18, 0), "boca": Vector3(24, 0, 0), "bracoE": Vector3(-95, 10, 0), "antebracoE": Vector3(-30, 0, 0),
 			"bracoD": Vector3(-78, -10, 0), "antebracoD": Vector3(-45, 0, 0), "coxaE": Vector3(-35, 0, 0), "canelaE": Vector3(35, 0, 0)}},
 	},
 	"coruja": {
@@ -153,10 +153,14 @@ static func de(id: String, lugar: StringName) -> Dictionary:
 	return p.get(lugar, p.get(Lugares.como(id, lugar), {"pose": SOLTO}))
 
 
-## Coloca o boneco no lugar, na pose certa. `camera` é usada por quem encara o jogador.
-static func colocar(b: Animatronico, id: String, lugar: StringName, no_sala: Node3D, camera: Vector3) -> void:
+## Coloca o boneco no lugar, na pose certa. `camera` é usada por quem encara o jogador. Com `raro`, quem olharia para outro lado encara também.
+static func colocar(b: Animatronico, id: String, lugar: StringName, no_sala: Node3D, camera: Vector3, raro := false) -> void:
 	Lugares.por(b, id, lugar, no_sala, camera)
 	var d := de(id, lugar)
+	if raro and d.has("alvo"):
+		d = d.duplicate()
+		d.erase("alvo")
+	b.tranco = d.get("tranco", {})
 	# pernas dobradas: desce o corpo para o pé encostar no chão, sem levar a sombra junto
 	var baixa := float(d.get("baixa", 0.0))
 	b.global_position.y -= baixa
