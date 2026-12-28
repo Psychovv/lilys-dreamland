@@ -34,7 +34,9 @@ No celular, use os botões e arraste para virar a cabeça. Funciona deitado ou e
 
 ## Depois da noite 5
 
-Quem passa da noite 5 ganha dois itens no menu:
+Ao passar da noite 5, o vigia recebe o envelope de agradecimento da Starlight, com uma música. Ao vencer a noite personalizada, em qualquer nível, chega o comunicado de desligamento. As imagens e as músicas ficam em `jogo/ui/resultado/` (`carta.webp` e `desligamento.webp`) e em `ferramentas/sons.py`.
+
+Quem passa da noite 5 também ganha dois itens no menu:
 
 - **Noite personalizada**: escolha o nível de cada personagem, de 0 (fora) a 20, ou use os atalhos. Segurar o + ou o − corre os números. O jogo guarda os níveis e a maior dificuldade vencida, e vencer com todos no 20 dá mais uma estrela no menu. Sem energia, a Lily vem mesmo no 0.
 - **Extras**: os bonecos de perto. Arraste para girar, use a roda do mouse ou dois dedos para aproximar, troque a pose, ouça o som de cada um e veja os sustos (a Lily tem dois).

@@ -2,12 +2,23 @@ class_name Resultado
 extends Control
 ## Tela de fim: "6h" quando sobrevive, "Fim do turno" quando é pego.
 
+## A carta que aparece depois das 6h: imagem, música e o pedaço que interessa quando a tela está em pé.
+const CARTAS := {
+	Estado.TOTAL_NOITES: ["res://ui/resultado/carta.webp", "carta", Rect2(110, 0, 1540, 941)],
+	Estado.PERSONALIZADA: ["res://ui/resultado/desligamento.webp", "desligamento", Rect2(560, 0, 850, 941)],
+}
+
+signal _carta_lida
+
 static var venceu := true
 static var noite := 1
 static var hora := 6
 static var energia := 0
 static var quem := ""
 static var no_escuro := false
+
+var _papel: TextureRect ## a carta na tela; null quando não há
+var _pode_fechar := false
 
 
 static func guardar(v: bool, t: Turno, id: String) -> void:
@@ -35,6 +46,8 @@ func _ready() -> void:
 	texto.modulate.a = 0.0
 	if venceu:
 		await _seis_horas()
+		if CARTAS.has(noite):
+			await _mostrar_carta()
 	else:
 		$Fundo.material.set_shader_parameter("quanto", 0.16)
 		Som.laco("chiado_camera", -26, 1.0)
@@ -91,6 +104,69 @@ func _seis_horas() -> void:
 	await get_tree().create_timer(0.8).timeout
 
 
+## Cobre a tela com a carta até o jogador tocar ou apertar Enter.
+func _mostrar_carta() -> void:
+	var dados: Array = CARTAS[noite]
+	var carta := ColorRect.new()
+	carta.name = "Carta"
+	carta.color = Color.BLACK
+	carta.set_anchors_preset(Control.PRESET_FULL_RECT)
+	carta.modulate.a = 0.0
+	carta.gui_input.connect(func(e: InputEvent) -> void:
+		if e is InputEventMouseButton and e.pressed and e.button_index == MOUSE_BUTTON_LEFT:
+			_fechar_carta())
+	_papel = TextureRect.new()
+	_papel.set_anchors_preset(Control.PRESET_FULL_RECT)
+	_papel.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	_papel.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+	_papel.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
+	_papel.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	var recorte := AtlasTexture.new()
+	recorte.atlas = load(dados[0])
+	_papel.texture = recorte
+	carta.add_child(_papel)
+	var aviso := Label.new()
+	aviso.text = "Toque para continuar"
+	aviso.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	aviso.set_anchors_preset(Control.PRESET_BOTTOM_WIDE)
+	aviso.grow_vertical = Control.GROW_DIRECTION_BEGIN
+	aviso.offset_bottom = -18.0
+	aviso.modulate.a = 0.0
+	carta.add_child(aviso)
+	add_child(carta)
+	_arrumar()
+	var musica := Som.tocar(dados[1])
+	var t := create_tween()
+	t.tween_property(carta, "modulate:a", 1.0, 1.2)
+	t.tween_interval(1.3) # sem isto, um toque dado sem querer pula a carta
+	t.tween_callback(func() -> void: _pode_fechar = true)
+	t.tween_property(aviso, "modulate:a", 0.7, 0.6)
+	await _carta_lida
+	t.kill()
+	Som.tocar("ui_ok")
+	_papel = null
+	t = create_tween().set_parallel()
+	t.tween_property(carta, "modulate:a", 0.0, 0.6)
+	if is_instance_valid(musica):
+		t.tween_property(musica, "volume_db", -60.0, 0.6)
+	await t.finished
+	if is_instance_valid(musica):
+		musica.queue_free()
+	carta.queue_free()
+
+
+func _fechar_carta() -> void:
+	if _pode_fechar:
+		_pode_fechar = false
+		_carta_lida.emit()
+
+
+func _unhandled_input(e: InputEvent) -> void:
+	if _pode_fechar and (e.is_action_pressed("ui_accept") or e.is_action_pressed("ui_cancel")):
+		get_viewport().set_input_as_handled()
+		_fechar_carta()
+
+
 func _principal() -> void:
 	Som.tocar("ui_ok")
 	Estado.noite_escolhida = noite + 1 if venceu and noite < Estado.TOTAL_NOITES else noite
@@ -101,3 +177,6 @@ func _arrumar() -> void:
 	texto.custom_minimum_size.x = minf(Tela.area().x - 60.0, 760.0)
 	titulo.add_theme_font_size_override("font_size", 78 if Tela.em_pe and not venceu else (150 if venceu else 104))
 	(botoes as BoxContainer).vertical = Tela.em_pe
+	if _papel:
+		var recorte: AtlasTexture = _papel.texture
+		recorte.region = CARTAS[noite][2] if Tela.em_pe else Rect2(Vector2.ZERO, recorte.atlas.get_size())

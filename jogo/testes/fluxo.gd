@@ -268,8 +268,12 @@ func _percorrer_liberado() -> void:
 	_conferir(n is Noite and n.turno.numero == Estado.PERSONALIZADA, "tenta a personalizada de novo")
 	n.turno.tempo = n.turno.segundos_por_hora * 6.0 - 0.1
 	n.turno.hora = 5
-	await _esperar(7.0)
+	await _esperar(11.0)
 	f = get_tree().current_scene
+	_conferir(f.has_node("Carta"), "vencer a personalizada mostra o desligamento")
+	await _tocar(f.get_node("Carta"))
+	await _esperar(2.0)
+	_conferir(not f.has_node("Carta"), "um toque fecha a carta")
 	_conferir(f is Resultado and Resultado.venceu and Estado.recorde == 20 and Estado.noite_atual == 1, "vence, guarda o recorde e não mexe na noite atual")
 	for b: Control in f.botoes.get_children():
 		_conferir(Rect2(Vector2.ZERO, Tela.area()).encloses(b.get_global_rect()), "%s do fim dentro da tela" % b.name)
