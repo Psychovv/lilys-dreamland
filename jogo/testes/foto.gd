@@ -439,8 +439,10 @@ func _v(v: Vector3) -> Array:
 	return [v.x, v.y, v.z]
 
 
-## O palco com cada combinação de quem está nele, no meio e virado para os lados. "3d" no fim mostra a versão sem foto.
+## O palco com cada combinação de quem está nele, no meio e virado para os lados. "3d" no fim mostra a versão sem foto, e "em_pe" o celular em pé.
 func palco() -> void:
+	if OS.get_cmdline_user_args().has("em_pe"):
+		get_window().size = Vector2i(1080, 2400)
 	var n := await _noite()
 	n.hud.visible = false
 	n._monitor()
