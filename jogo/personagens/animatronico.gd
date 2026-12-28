@@ -99,6 +99,7 @@ func _ready() -> void:
 		else:
 			juntas[String(n.name)] = n
 			_repouso[String(n.name)] = n.position
+	_encorpar()
 	_vivo = juntas.has("palp2E")
 	if _vivo:
 		_cara = Expressoes.cara(id, &"neutro")
@@ -115,6 +116,88 @@ func _pele(m: StandardMaterial3D) -> ShaderMaterial:
 		_pele_pronta.set_shader_parameter("normal_tex", m.normal_texture)
 		_pele_pronta.set_shader_parameter("sujeira", SUJEIRA)
 	return _pele_pronta
+
+
+## Engrossa o corpo, aumenta a cabeça, derruba um ombro e abre os rasgos, conforme Corpos.
+func _encorpar() -> void:
+	var c: Dictionary = Corpos.CORPOS.get(id, {})
+	if c.is_empty():
+		return
+	var l: float = c.largo
+	var g: float = c.membros
+	_pele_pronta.set_shader_parameter("desbota", c.desbota)
+	for j: String in juntas:
+		var n: Node3D = juntas[j]
+		var tipo := j.trim_suffix("E").trim_suffix("D")
+		var k := Vector3.ONE
+		match tipo:
+			"tronco", "quadril":
+				k = Vector3(l, 1, l)
+			"braco", "antebraco", "coxa", "canela", "pescoco":
+				k = Vector3(g, 1, g)
+			"ombro", "mao", "pe":
+				k = Vector3(g, lerpf(1.0, g, 0.5), g)
+			"cabeca":
+				n.scale = Vector3.ONE * float(c.cabeca)
+		if tipo in ["ombro", "braco", "coxa"]:
+			n.position.x *= l
+		if tipo in ["ombro", "braco"]:
+			n.position.y -= (c.ombro as Vector2)[0 if j.ends_with("E") else 1]
+		_repouso[j] = n.position
+		var m: MeshInstance3D = n.get_node_or_null("m_" + j)
+		if m == null:
+			continue
+		m.scale = k
+		if (c.get("furos", {}) as Dictionary).has(j):
+			var f: Array = c.furos[j].duplicate()
+			while f.size() < 3:
+				f.append(Vector4.ZERO)
+			var pele: ShaderMaterial = _pele_pronta.duplicate()
+			pele.set_shader_parameter("furos", f)
+			m.material_override = pele
+			_por_osso(n, tipo, j.ends_with("E"))
+
+
+## O metal que aparece pelos rasgos: um osso com dois cabos nos membros, as costelas no tronco.
+func _por_osso(n: Node3D, tipo: String, esquerdo: bool) -> void:
+	var aco := StandardMaterial3D.new()
+	aco.albedo_color = Color(0.085, 0.074, 0.064)
+	aco.roughness = 0.5
+	aco.metallic_specular = 0.7
+	var cabo := StandardMaterial3D.new()
+	cabo.albedo_color = Color(0.16, 0.025, 0.02)
+	cabo.roughness = 0.6
+	if tipo == "tronco":
+		for i in 5:
+			var t := TorusMesh.new()
+			t.inner_radius = 0.108
+			t.outer_radius = 0.122
+			t.rings = 24
+			t.ring_segments = 6
+			_por_peca(n, t, aco, Vector3(0, 0.08 + i * 0.075, 0), Vector3.ZERO).scale = Vector3(1.12, 1, 0.85)
+		return
+	var lado := (-1.0 if esquerdo else 1.0) * (0.033 if tipo == "antebraco" else 0.0) # o antebraço abre para fora
+	var alto := 0.20 if tipo == "antebraco" else 0.28
+	var gira := Vector3(0, 0, rad_to_deg(atan2(lado, alto)))
+	for v: Vector4 in [Vector4(0, 0, 0.026, 0), Vector4(0.030, 0.026, 0.007, 1), Vector4(-0.026, 0.032, 0.005, 1)]:
+		var c := CylinderMesh.new()
+		c.top_radius = v.z
+		c.bottom_radius = v.z
+		c.height = alto
+		c.radial_segments = 10
+		c.rings = 1
+		_por_peca(n, c, cabo if v.w > 0.0 else aco, Vector3(lado * 0.5 + v.x, -alto * 0.5 - 0.01, v.y), gira)
+
+
+func _por_peca(n: Node3D, malha: Mesh, m: Material, onde: Vector3, gira: Vector3) -> MeshInstance3D:
+	var p := MeshInstance3D.new()
+	p.mesh = malha
+	p.material_override = m
+	p.position = onde
+	p.rotation_degrees = gira
+	p.gi_mode = GeometryInstance3D.GI_MODE_DISABLED
+	n.add_child(p)
+	return p
 
 
 ## Para a sala desenhar a sombra dele na parede e no chão: [pés e raio, cabeça e força, lugar da luz].

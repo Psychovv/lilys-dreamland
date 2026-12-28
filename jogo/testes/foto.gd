@@ -437,6 +437,21 @@ func poses() -> void:
 
 
 
+## Os olhos ocos, que nas câmeras aparecem de vez em quando.
+func ocos() -> void:
+	var n := await _noite()
+	n.hud.visible = false
+	n.turno.set_meta("pausado", true)
+	n._oco = true
+	for v: Array in [["lola", &"cozinha"], ["ed", &"estoque2"], ["kiki", &"corredor_d"], ["lily", &"duto2"]]:
+		n.turno.monitor = true
+		n.turno.sala = Lugares.sala(v[1])
+		n.sozinho = v
+		n._mostrar()
+		await esperar(0.8)
+		await foto("oco_%s" % v[0])
+
+
 ## A tremedeira quadro a quadro, de quem treme (Noite.TREMEM).
 func tremor() -> void:
 	var n := await _noite()

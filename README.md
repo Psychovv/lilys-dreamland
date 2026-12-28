@@ -76,6 +76,9 @@ Quem entra em cada noite: Lola e Kiki na 1, Robby na 2, Lily e Ed na 3, a coruja
 | Nome, descrição e dica de um personagem | `jogo/dados/personagens/*.tres` |
 | Posição de cada personagem no mapa | `jogo/dados/lugares.gd` |
 | Pose, luz e cara de cada um em cada lugar, e o bote do susto | `jogo/personagens/poses.gd` |
+| Tamanho do corpo e da cabeça, cor gasta e rasgos de cada um (esvazie para voltar ao modelo original) | `jogo/personagens/corpos.gd` |
+| Cor e tamanho da íris | cenas em `jogo/personagens/*.tscn` |
+| Chance de os olhos virarem dois pontos brancos nas câmeras | `CHANCE_OCO` em `jogo/noite/noite.gd` |
 | Tremedeira: quem treme e onde (`TREMEM`), a pose do tranco (`tranco`) e o ritmo (`_trancar`) | `jogo/noite/noite.gd`, `jogo/personagens/poses.gd` e `animatronico.gd` |
 | Expressões do rosto | `jogo/personagens/expressoes.gd` |
 | Desenho do mapa e botões das câmeras | `jogo/ui/hud/mapa.gd` |
