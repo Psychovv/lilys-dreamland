@@ -211,9 +211,3 @@ A versão A está no jogo. A B ("Cabeça virada") e a C ("O ninho") ficam em `ar
 
 O criador da série pede que fangames sejam gratuitos, sem anúncios nem vendas, e deixem claro que não são oficiais. O texto que encontramos, de 2015, também pede para não lançar versão para celular. Use a versão Android só para testes entre vocês e confira as regras atuais antes de publicar.
 
-## Créditos
-
-- Personagens e arte original: primo do Psychovv.
-- Sons: gerados por código em `ferramentas/sons.py`.
-- Voz das ligações: sintética, modelo [Kokoro-82M](https://huggingface.co/hexgrad/Kokoro-82M) (licença Apache 2.0), voz `pf_dora`.
-- Fontes: Pixelify Sans, Rubik Dirt, Special Elite e Share Tech Mono, com as licenças em `jogo/ui/fontes`.
