@@ -226,6 +226,10 @@ python ligacoes.py                # as cinco ligações e as legendas (uma só: 
 
 Para usar uma atriz de verdade, troque os `jogo/sons/ligacao_N.ogg` e acerte os tempos das legendas em `jogo/dados/ligacoes/ligacao_N.tres`.
 
+### Trailer
+
+`jogo/testes/trailer.tscn` grava as cenas e `ferramentas/trailer.py` monta o vídeo com cartelas, legendas e som. O passo a passo está no começo dos dois arquivos. Logo, anúncio e falas ficam em `arte/trailer/`.
+
 | Quero mudar... | Arquivo em `ferramentas/` |
 | --- | --- |
 | Forma e cores de um personagem | `modelar.py` (tabela `C` no começo) |
