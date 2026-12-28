@@ -27,6 +27,8 @@ static func guardar(v: bool, t: Turno, id: String) -> void:
 func _ready() -> void:
 	$Centro/Lista/Botoes/Principal.pressed.connect(_principal)
 	$Centro/Lista/Botoes/Menu.pressed.connect(func() -> void: Tela.ir("res://ui/menu/menu.tscn"))
+	$Centro/Lista/Botoes/Niveis.pressed.connect(func() -> void: Tela.ir("res://ui/personalizada/personalizada.tscn"))
+	$Centro/Lista/Botoes/Niveis.visible = noite == Estado.PERSONALIZADA
 	Tela.formato_mudou.connect(_arrumar)
 	_arrumar()
 	botoes.modulate.a = 0.0
@@ -73,8 +75,15 @@ func _seis_horas() -> void:
 	t.tween_callback(func() -> void: titulo.text = "6h")
 	t.tween_property(titulo, "modulate:a", 1.0, 0.8)
 	await t.finished
-	if noite >= Estado.TOTAL_NOITES:
-		texto.text = "Você sobreviveu às cinco noites.\nA Lily disse que vai sentir sua falta."
+	if noite == Estado.PERSONALIZADA:
+		var soma := Estado.soma_niveis()
+		var maximo := Estado.NIVEL_MAXIMO * Estado.niveis.size()
+		texto.text = "Você sobreviveu à noite personalizada, com dificuldade %d de %d." % [soma, maximo]
+		if soma == maximo:
+			texto.text = "Todos no 20, e você ainda está aqui.\nNem a Lily acreditou."
+		$Centro/Lista/Botoes/Principal.text = "Jogar de novo"
+	elif noite == Estado.TOTAL_NOITES:
+		texto.text = "Você sobreviveu às cinco noites. A Lily disse que vai sentir sua falta.\nNo menu: Noite personalizada e Extras."
 		$Centro/Lista/Botoes/Principal.text = "Jogar a noite 5 de novo"
 	else:
 		texto.text = "Você sobreviveu à noite %d. Sobraram %d%% de energia." % [noite, energia]
@@ -84,7 +93,7 @@ func _seis_horas() -> void:
 
 func _principal() -> void:
 	Som.tocar("ui_ok")
-	Estado.noite_escolhida = mini(noite + (1 if venceu else 0), Estado.TOTAL_NOITES)
+	Estado.noite_escolhida = noite + 1 if venceu and noite < Estado.TOTAL_NOITES else noite
 	Tela.ir("res://noite/noite.tscn")
 
 

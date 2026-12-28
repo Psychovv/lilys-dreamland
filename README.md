@@ -32,6 +32,17 @@ Feito em **Godot 4.7.2** com GDScript. Roda no Windows e no Android.
 
 No celular, use os botões e arraste para virar a cabeça. Funciona deitado ou em pé.
 
+## Depois da noite 5
+
+Quem passa da noite 5 ganha dois itens no menu:
+
+- **Noite personalizada**: escolha o nível de cada personagem, de 0 (fora) a 20, ou use os atalhos. Segurar o + ou o − corre os números. O jogo guarda os níveis e a maior dificuldade vencida, e vencer com todos no 20 dá mais uma estrela no menu. Sem energia, a Lily vem mesmo no 0.
+- **Extras**: os bonecos de perto. Arraste para girar, use a roda do mouse ou dois dedos para aproximar, troque a pose, ouça o som de cada um e veja os sustos (a Lily tem dois).
+
+| | |
+| --- | --- |
+| ![Noite personalizada](docs/personalizada.jpg) | ![Extras](docs/extras.jpg) |
+
 ## História e ligações
 
 O **Manual**, no menu, é o Manual de Sobrevivência do vigia, com 17 páginas para folhear. Toque em uma página para aproximar.
@@ -71,6 +82,10 @@ Quem entra em cada noite: Lola e Kiki na 1, Robby na 2, Lily e Ed na 3, a coruja
 | Quero mudar... | Arquivo |
 | --- | --- |
 | Dificuldade e recados de uma noite | `jogo/dados/noites/noite_N.tres` |
+| Noite personalizada: força do Ed e da coruja (`ESCALA`), energia no nível alto (`GASTO_MINIMO`) e o atalho da noite 5 | `jogo/dados/noite_config.gd` |
+| Outros atalhos da noite personalizada (`PRONTOS`) | `jogo/ui/personalizada/personalizada.gd` |
+| Poses, zoom e botões dos extras | `jogo/ui/extras/extras.gd` |
+| Animal, estreia e som de cada um nos extras | `jogo/dados/personagens/*.tres` |
 | Falas das ligações, voz, ritmo e chiado | `ferramentas/ligacoes.py` (veja abaixo) |
 | Páginas do manual | `jogo/ui/manual/paginas/*.webp` |
 | Nome, descrição e dica de um personagem | `jogo/dados/personagens/*.tres` |
@@ -114,7 +129,7 @@ jogo/             projeto do Godot
   ia/             comportamento: ia.gd (base), ia_rota.gd, ia_corredor.gd, ia_espreita.gd
   noite/          turno.gd (regras), noite.gd (imagem e som), susto.gd
   salas/          as 11 salas em 3D, com luz pré-calculada
-  ui/             menu, HUD, manual, opções e telas de fim
+  ui/             menu, HUD, manual, opções, noite personalizada, extras e telas de fim
   efeitos/        shaders
   testes/         simulador de partidas e fotos automáticas
 ferramentas/      scripts Python que geram modelos, salas, luzes e sons
@@ -140,6 +155,13 @@ godot --headless --path jogo --fixed-fps 60 --scene res://testes/fluxo.tscn
 
 # salva fotos das telas em /tmp (noite, cameras, menu, manual, ligacao, susto ou apagao)
 godot --path jogo --fixed-fps 60 --scene res://testes/foto.tscn -- noite /tmp
+
+# menu liberado, noite personalizada e extras (aceita em_pe no fim)
+godot --path jogo --fixed-fps 60 --scene res://testes/foto.tscn -- personalizada /tmp
+godot --path jogo --fixed-fps 60 --scene res://testes/foto.tscn -- extras /tmp lily,ed
+
+# refaz os retratos da noite personalizada, depois de mudar a forma de alguém
+godot --path jogo --fixed-fps 60 --scene res://testes/foto.tscn -- retratos "$PWD/jogo/ui/personalizada/retratos" lily
 
 # cada câmera virada até o fim dos dois lados (aceita nomes de salas)
 godot --path jogo --fixed-fps 60 --scene res://testes/foto.tscn -- virar /tmp

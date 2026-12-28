@@ -11,12 +11,19 @@ func _ready() -> void:
 	await get_tree().process_frame
 	get_tree().current_scene = null
 	Estado.set("noite_atual", 1)
+	var guardado := [Estado.venceu_tudo, Estado.niveis.duplicate(), Estado.recorde]
+	Estado.venceu_tudo = false
 	for caso: Array in [[Vector2i(1280, 720), false], [Vector2i(2400, 1080), true], [Vector2i(1080, 2400), true]]:
 		get_window().size = caso[0]
 		toque = caso[1]
 		await _quadros(3)
 		print("--- ", "toque" if toque else "mouse", ", tela ", caso[0], " em pé: ", Tela.em_pe, " área ", Tela.area())
 		await _percorrer()
+		await _percorrer_liberado()
+	Estado.venceu_tudo = guardado[0]
+	Estado.niveis = guardado[1]
+	Estado.recorde = guardado[2]
+	Estado.salvar()
 	print("OK" if erros == 0 else "FALHOU: %d" % erros)
 	get_tree().quit(1 if erros else 0)
 
@@ -25,6 +32,7 @@ func _percorrer() -> void:
 	get_tree().change_scene_to_file("res://ui/menu/menu.tscn")
 	await _quadros(5)
 	var m := get_tree().current_scene
+	_conferir(not m.lista.get_node("Personalizada").visible and not m.lista.get_node("Extras").visible, "antes da noite 5, sem personalizada nem extras")
 	await _tocar(m.lista.get_node("Opcoes"))
 	_conferir(m.get_node("Ui/Opcoes").visible, "abre opções")
 	var flashes := Estado.menos_flashes
@@ -191,6 +199,84 @@ func _percorrer() -> void:
 	_conferir(get_tree().current_scene is Resultado and Resultado.no_escuro, "apagão termina em derrota")
 	Estado.noite_atual = 1
 	Estado.salvar()
+
+
+## O que só existe para quem passou da noite 5.
+func _percorrer_liberado() -> void:
+	Tela.trocando = false
+	Estado.recorde = -1
+	Estado.venceu_noite(Estado.TOTAL_NOITES)
+	get_tree().change_scene_to_file("res://ui/menu/menu.tscn")
+	await _quadros(5)
+	var m := get_tree().current_scene
+	for b: Control in m.lista.get_children():
+		_conferir(Rect2(Vector2.ZERO, Tela.area()).encloses(b.get_global_rect()) and b.get_global_rect().end.y <= m.get_node("Ui/Raiz/Rodape").position.y, "%s dentro da tela" % b.name)
+	await _tocar(m.lista.get_node("Extras"))
+	await _esperar(1.6)
+	var x := get_tree().current_scene
+	_conferir(x.name == "Extras" and x.boneco.id == "lily", "abre os extras")
+	_conferir(Rect2(Vector2.ZERO, Tela.area()).encloses(x.painel.get_global_rect()), "painel dos extras dentro da tela")
+	await _tocar(x.lista.get_node("Ver/Pose"))
+	_conferir(x.pose == 1, "muda a pose")
+	await _tocar(x.lista.get_node("Ver/Ouvir"))
+	_conferir(is_instance_valid(x._som), "toca o som dela")
+	for nome: String in ["Susto", "Susto2"]:
+		await _tocar(x.lista.get_node("Sustos/" + nome))
+		await _esperar(0.6)
+		_conferir(x._assustando and x.susto._id == ("lily" if nome == "Susto" else "lily2"), "vê o " + nome)
+		await _tecla(KEY_ESCAPE)
+		await _esperar(1.5)
+		_conferir(get_tree().current_scene == x and not x._assustando and x.boneco.visible, "ela volta depois do " + nome)
+	for i in 6:
+		await _tocar(x.lista.get_node("Troca/Depois"))
+	_conferir(x.boneco.id == "lily", "passa por todos")
+	await _tocar(x.lista.get_node("Voltar"))
+	await _esperar(1.6)
+	m = get_tree().current_scene
+	await _tocar(m.lista.get_node("Personalizada"))
+	await _esperar(1.6)
+	var p := get_tree().current_scene
+	_conferir(p.name == "Personalizada", "abre a noite personalizada")
+	_conferir(Rect2(Vector2.ZERO, Tela.area()).encloses(p.get_node("Margem/Lista").get_global_rect()), "tudo da personalizada dentro da tela")
+	await _tocar(p.prontos.get_node("Zerar"))
+	_conferir(Estado.soma_niveis() == 0, "zera os níveis")
+	await _tocar(p.cartoes[0].menos)
+	_conferir(p.cartoes[0].nivel == 0, "não passa de 0 para baixo")
+	await _tocar(p.cartoes[1].mais)
+	_conferir(Estado.niveis["lola"] == 1, "o + sobe um nível")
+	p.cartoes[1].mais.button_down.emit()
+	await _esperar(3.0)
+	p.cartoes[1].mais.button_up.emit()
+	_conferir(Estado.niveis["lola"] == 20, "segurar o + vai até 20 e para")
+	await _tocar(p.botoes.get_node("Comecar"))
+	await _esperar(5.0)
+	var n: Noite = get_tree().current_scene
+	_conferir(n is Noite and n.turno.numero == Estado.PERSONALIZADA, "começa a noite personalizada")
+	_conferir(n.turno.config.lola == 20.0 and n.turno.config.kiki == NoiteConfig.FORA, "a noite usa os níveis escolhidos")
+	_conferir(not n.telefone.chamando and not n.hud.get_node("Raiz/Desligar").visible, "sem ligação")
+	n.turno.atacado.emit("lola")
+	await _esperar(4.0)
+	var f := get_tree().current_scene
+	_conferir(f is Resultado and f.get_node("Centro/Lista/Botoes/Niveis").visible, "a derrota oferece mudar os níveis")
+	await _tocar(f.get_node("Centro/Lista/Botoes/Principal"))
+	await _esperar(5.0)
+	n = get_tree().current_scene
+	_conferir(n is Noite and n.turno.numero == Estado.PERSONALIZADA, "tenta a personalizada de novo")
+	n.turno.tempo = n.turno.segundos_por_hora * 6.0 - 0.1
+	n.turno.hora = 5
+	await _esperar(7.0)
+	f = get_tree().current_scene
+	_conferir(f is Resultado and Resultado.venceu and Estado.recorde == 20 and Estado.noite_atual == 1, "vence, guarda o recorde e não mexe na noite atual")
+	for b: Control in f.botoes.get_children():
+		_conferir(Rect2(Vector2.ZERO, Tela.area()).encloses(b.get_global_rect()), "%s do fim dentro da tela" % b.name)
+	Estado.recorde = -1
+	Estado.niveis["lola"] = 3
+	Estado.carregar()
+	_conferir(Estado.recorde == 20 and Estado.niveis["lola"] == 20 and Estado.venceu_tudo, "níveis e recorde ficam salvos")
+	await _tocar(f.get_node("Centro/Lista/Botoes/Niveis"))
+	await _esperar(1.6)
+	_conferir(get_tree().current_scene.name == "Personalizada", "volta para os níveis")
+	Estado.venceu_tudo = false
 
 
 func _conferir(ok: bool, nome: String) -> void:

@@ -3,12 +3,16 @@
 [ext_resource type="Script" path="res://dados/personagem.gd" id="1"]
 [ext_resource type="PackedScene" path="res://personagens/lola.tscn" id="2"]
 [ext_resource type="AudioStream" path="res://sons/susto_lola.ogg" id="3"]
+[ext_resource type="AudioStream" path="res://sons/tremor.ogg" id="4"]
 
 [resource]
 script = ExtResource("1")
 id = "lola"
 nome = "Lola"
+animal = "Coelha"
+estreia = "Noite 1, câmera 1"
 descricao = "Às vezes passa na cozinha. Depois vem pelo corredor esquerdo e para na porta, esperando. Só dá para ver acendendo a luz."
 dica = "Ela espera na porta esquerda. Acenda a luz antes de confiar no silêncio."
 cena = ExtResource("2")
+som_marca = ExtResource("4")
 som_susto = ExtResource("3")

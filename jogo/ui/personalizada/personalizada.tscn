@@ -1,0 +1,87 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://ui/personalizada/personalizada.gd" id="1"]
+[ext_resource type="Theme" path="res://ui/tema.tres" id="2"]
+[ext_resource type="Shader" path="res://efeitos/chiado.gdshader" id="3"]
+
+[sub_resource type="ShaderMaterial" id="m"]
+shader = ExtResource("3")
+shader_parameter/quanto = 0.08
+shader_parameter/preto = 0.0
+
+[node name="Personalizada" type="Control"]
+layout_mode = 3
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+theme = ExtResource("2")
+script = ExtResource("1")
+
+[node name="Preto" type="ColorRect" parent="."]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+color = Color(0, 0, 0, 1)
+
+[node name="Fundo" type="ColorRect" parent="."]
+material = SubResource("m")
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+mouse_filter = 2
+
+[node name="Margem" type="MarginContainer" parent="."]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+theme_override_constants/margin_left = 40
+theme_override_constants/margin_top = 22
+theme_override_constants/margin_right = 40
+theme_override_constants/margin_bottom = 24
+
+[node name="Lista" type="VBoxContainer" parent="Margem"]
+layout_mode = 2
+theme_override_constants/separation = 12
+alignment = 1
+
+[node name="Titulo" type="Label" parent="Margem/Lista"]
+layout_mode = 2
+theme_type_variation = &"Titulo"
+theme_override_font_sizes/font_size = 56
+text = "Noite personalizada"
+horizontal_alignment = 1
+
+[node name="Grade" type="GridContainer" parent="Margem/Lista"]
+layout_mode = 2
+theme_override_constants/h_separation = 12
+theme_override_constants/v_separation = 12
+columns = 6
+
+[node name="Prontos" type="BoxContainer" parent="Margem/Lista"]
+layout_mode = 2
+theme_override_constants/separation = 12
+
+[node name="Soma" type="Label" parent="Margem/Lista"]
+layout_mode = 2
+theme_override_font_sizes/font_size = 24
+horizontal_alignment = 1
+
+[node name="Botoes" type="BoxContainer" parent="Margem/Lista"]
+layout_mode = 2
+theme_override_constants/separation = 12
+
+[node name="Voltar" type="Button" parent="Margem/Lista/Botoes"]
+custom_minimum_size = Vector2(0, 64)
+layout_mode = 2
+size_flags_horizontal = 3
+text = "Voltar"
+
+[node name="Comecar" type="Button" parent="Margem/Lista/Botoes"]
+custom_minimum_size = Vector2(0, 64)
+layout_mode = 2
+size_flags_horizontal = 3
+size_flags_stretch_ratio = 2.0
+text = "Começar a noite"

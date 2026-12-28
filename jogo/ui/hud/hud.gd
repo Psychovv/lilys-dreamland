@@ -54,7 +54,7 @@ func _ready() -> void:
 
 func comecar(t: Turno) -> void:
 	turno = t
-	noite.text = "Noite %d" % t.numero
+	noite.text = "Personalizada" if t.numero == Estado.PERSONALIZADA else Estado.nome_noite(t.numero)
 	atualizar()
 
 

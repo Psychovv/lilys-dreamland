@@ -3,12 +3,16 @@
 [ext_resource type="Script" path="res://dados/personagem.gd" id="1"]
 [ext_resource type="PackedScene" path="res://personagens/ed.tscn" id="2"]
 [ext_resource type="AudioStream" path="res://sons/susto_ed.ogg" id="3"]
+[ext_resource type="AudioStream" path="res://sons/corrida.ogg" id="4"]
 
 [resource]
 script = ExtResource("1")
 id = "ed"
 nome = "Ed"
+animal = "Alce"
+estreia = "Noite 3, câmera 7"
 descricao = "O quebrado, largado no depósito. Não gosta de ser esquecido: se ninguém olhar a câmera 7, ele levanta e corre."
 dica = "Olhe a câmera 7 de vez em quando. Ouviu correria? Porta direita."
 cena = ExtResource("2")
+som_marca = ExtResource("4")
 som_susto = ExtResource("3")

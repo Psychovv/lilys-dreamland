@@ -162,7 +162,7 @@ func tique(delta: float) -> void:
 			return
 	if sem_energia:
 		return
-	energia -= gasto * uso() * delta
+	energia -= gasto * config.gasto * uso() * delta
 	if energia <= 0.0:
 		energia = 0.0
 		sem_energia = true

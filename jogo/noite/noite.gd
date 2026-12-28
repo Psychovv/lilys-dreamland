@@ -110,7 +110,7 @@ func _exit_tree() -> void:
 func _abertura() -> void:
 	turno.set_meta("pausado", true)
 	abertura.visible = true
-	$Abertura/Pano/Noite.text = "Noite %d" % turno.numero
+	$Abertura/Pano/Noite.text = Estado.nome_noite(turno.numero)
 	hud.visible = false
 	await get_tree().create_timer(2.6).timeout
 	Som.tocar("estatica", 0, -14)
@@ -120,8 +120,12 @@ func _abertura() -> void:
 	turno.remove_meta("pausado")
 	Som.laco("ambiente", -7, 2.5)
 	Som.laco("ventilador", -17, 1.5)
-	hud.chamada(true)
-	telefone.ligar(Elenco.ligacao(turno.numero))
+	var ligacao := Elenco.ligacao(turno.numero)
+	if ligacao:
+		hud.chamada(true)
+		telefone.ligar(ligacao)
+	else:
+		hud.recados(turno.config.recados)
 
 
 ## Os recados esperam a ligação acabar.

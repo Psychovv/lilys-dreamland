@@ -63,6 +63,12 @@ custom_minimum_size = Vector2(320, 66)
 layout_mode = 2
 text = "Tentar de novo"
 
+[node name="Niveis" type="Button" parent="Centro/Lista/Botoes"]
+visible = false
+custom_minimum_size = Vector2(320, 66)
+layout_mode = 2
+text = "Mudar os níveis"
+
 [node name="Menu" type="Button" parent="Centro/Lista/Botoes"]
 custom_minimum_size = Vector2(320, 66)
 layout_mode = 2

@@ -15,8 +15,13 @@ static func ficha(id: String) -> Personagem:
 
 
 static func noite(n: int) -> NoiteConfig:
+	if n == Estado.PERSONALIZADA:
+		return NoiteConfig.dos_niveis(Estado.niveis)
 	return load("res://dados/noites/noite_%d.tres" % n)
 
 
+## A noite personalizada não tem ligação: devolve null.
 static func ligacao(n: int) -> Ligacao:
+	if n == Estado.PERSONALIZADA:
+		return null
 	return load("res://dados/ligacoes/ligacao_%d.tres" % n)
