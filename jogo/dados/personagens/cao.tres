@@ -3,12 +3,16 @@
 [ext_resource type="Script" path="res://dados/personagem.gd" id="1"]
 [ext_resource type="PackedScene" path="res://personagens/cao.tscn" id="2"]
 [ext_resource type="AudioStream" path="res://sons/susto_cao.ogg" id="3"]
+[ext_resource type="AudioStream" path="res://sons/presenca.ogg" id="4"]
 
 [resource]
 script = ExtResource("1")
 id = "cao"
 nome = "Robby"
+animal = "Cachorro"
+estreia = "Noite 2, câmera 8"
 descricao = "Mora na sala de jogos. Fica imóvel enquanto você olha para ele na câmera. É só desviar o olho que ele anda."
 dica = "Ele só anda quando ninguém está vendo. Costuma chegar pela esquerda."
 cena = ExtResource("2")
+som_marca = ExtResource("4")
 som_susto = ExtResource("3")

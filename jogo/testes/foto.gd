@@ -58,6 +58,86 @@ func menu() -> void:
 	await foto("opcoes")
 
 
+## Os retratos da noite personalizada. Rode de novo se mudar a forma de alguém:
+##   -- retratos <pasta do projeto>/ui/personalizada/retratos lily,ed
+func retratos() -> void:
+	var a := OS.get_cmdline_user_args()
+	get_window().size = Vector2i(360, 440)
+	var m := await _estudio()
+	var c: Camera3D = m.get_node("Camera")
+	for id: String in (a[2].split(",") if a.size() > 2 else PackedStringArray(Elenco.ORDEM)):
+		var b := await _modelo(m, id)
+		b.alvo_olhar = c
+		b.rotation_degrees.y = 16.0
+		b.posar({"cabeca": Vector3(6, -8, 4), "bracoE": Vector3(-6, 8, 0), "bracoD": Vector3(-6, -8, 0)}, true)
+		c.fov = 27
+		c.position = Vector3(b.rosto().x, b.rosto().y - 0.02, b.rosto().z + 1.75 * b.porte)
+		await esperar(0.5)
+		RenderingServer.render_loop_enabled = true
+		for i in 3:
+			await RenderingServer.frame_post_draw
+		get_viewport().get_texture().get_image().save_webp("%s/%s.webp" % [pasta, id], true, 0.85)
+		RenderingServer.render_loop_enabled = false
+		print("retrato ", id)
+
+
+func _virar_tela() -> void:
+	if OS.get_cmdline_user_args().has("em_pe"):
+		get_window().size = Vector2i(1080, 2400)
+
+
+## A tela da noite personalizada, a noite e o fim dela. Aceita "em_pe" no fim. Não salva o progresso.
+func personalizada() -> void:
+	_virar_tela()
+	Estado.venceu_tudo = true
+	Estado.recorde = 58
+	var m := await abrir("res://ui/menu/menu.tscn")
+	m._relogio = 99.0
+	await esperar(1.0)
+	await foto("menu_liberado")
+	var p := await abrir("res://ui/personalizada/personalizada.tscn")
+	p.cartoes[1].por(0)
+	p.cartoes[2].por(20)
+	await esperar(0.3)
+	await foto("personalizada")
+	Estado.noite_escolhida = Estado.PERSONALIZADA
+	var n := await abrir("res://noite/noite.tscn")
+	await esperar(1.0)
+	await foto("personalizada_abertura")
+	await esperar(3.0)
+	await foto("personalizada_noite")
+	Resultado.guardar(true, n.turno, "")
+	await abrir("res://ui/resultado/resultado.tscn")
+	await esperar(5.0)
+	await foto("personalizada_vitoria")
+
+
+## Os extras: cada um, as poses, o zoom e o susto. Aceita nomes e "em_pe": -- extras /tmp lily,ed em_pe
+func extras() -> void:
+	_virar_tela()
+	var x := await abrir("res://ui/extras/extras.tscn")
+	var a := OS.get_cmdline_user_args()
+	for id: String in (a[2].split(",") if a.size() > 2 and a[2] != "em_pe" else PackedStringArray(Elenco.ORDEM)):
+		while x.boneco.id != id:
+			x._mudar(1)
+		x._giro = 0.4
+		await esperar(0.2)
+		await foto("extras_" + id)
+		for i in 3:
+			x._mudar_pose()
+			x._giro = 0.4
+			await esperar(1.2)
+			x._giro = 0.4
+			await foto("extras_%s_%s" % [id, i + 1])
+		x._aproximar(0.1)
+		await foto("extras_%s_perto" % id)
+		x._susto(false)
+		await esperar(0.35 + 0.65)
+		await foto("extras_%s_susto" % id)
+		while x._assustando:
+			await get_tree().process_frame
+
+
 ## O manual de longe e de perto. Aceita "em_pe" no fim.
 func manual() -> void:
 	if OS.get_cmdline_user_args().has("em_pe"):

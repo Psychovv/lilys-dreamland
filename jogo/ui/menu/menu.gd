@@ -44,6 +44,10 @@ func _ready() -> void:
 	_dispor("lily")
 	$Ui/Raiz/Lista/Novo.pressed.connect(_novo)
 	$Ui/Raiz/Lista/Continuar.pressed.connect(_continuar)
+	$Ui/Raiz/Lista/Personalizada.pressed.connect(func() -> void: _ir("res://ui/personalizada/personalizada.tscn"))
+	$Ui/Raiz/Lista/Extras.pressed.connect(func() -> void: _ir("res://ui/extras/extras.tscn"))
+	for n: String in ["Personalizada", "Extras"]: # só para quem passou da noite 5
+		lista.get_node(n).visible = Estado.venceu_tudo
 	$Ui/Raiz/Lista/Manual.pressed.connect(func() -> void: _ir("res://ui/manual/manual.tscn"))
 	$Ui/Raiz/Lista/Opcoes.pressed.connect(_opcoes)
 	$Ui/Raiz/Lista/Sair.pressed.connect(func() -> void: get_tree().quit())
@@ -70,6 +74,8 @@ func _atualizar_continuar() -> void:
 	b.focus_mode = Control.FOCUS_NONE if b.disabled else Control.FOCUS_ALL
 	$Ui/Raiz/Lista/Continuar/Noite.text = "" if b.disabled else "Noite %d" % Estado.noite_atual
 	$Ui/Raiz/Estrela.visible = Estado.venceu_tudo
+	if Estado.recorde >= Estado.NIVEL_MAXIMO * Estado.niveis.size():
+		$Ui/Raiz/Estrela.text = "★ cinco noites   ★ todos no 20"
 
 
 func _marcar() -> void:
@@ -82,18 +88,20 @@ func _marcar() -> void:
 func _arrumar() -> void:
 	var t := Tela.area()
 	if Tela.em_pe:
-		titulo.position = Vector2(40, t.y * 0.50)
+		var y := t.y * (0.42 if Estado.venceu_tudo else 0.50) # com os dois itens a mais a lista sobe
+		titulo.position = Vector2(40, y)
 		titulo.add_theme_font_size_override("font_size", 96)
-		lista.position = Vector2(46, t.y * 0.50 + 236)
+		lista.position = Vector2(46, y + 236)
 		lista.size.x = t.x - 92
 		$Ui/Raiz/Sombra.anchor_right = 1.0
 		$Ui/Raiz/Sombra.texture.fill_from = Vector2(0.5, 1.0)
 		$Ui/Raiz/Sombra.texture.fill_to = Vector2(0.5, 0.30)
 		camera.fov = 58
 	else:
-		titulo.position = Vector2(72, t.y * 0.09)
-		titulo.add_theme_font_size_override("font_size", 104)
-		lista.position = Vector2(80, t.y * 0.09 + 262)
+		var cheio := Estado.venceu_tudo # com os dois itens a mais, o título encolhe
+		titulo.position = Vector2(72, t.y * (0.06 if cheio else 0.09))
+		titulo.add_theme_font_size_override("font_size", 84 if cheio else 104)
+		lista.position = Vector2(80, t.y * 0.06 + 196 if cheio else t.y * 0.09 + 262)
 		lista.size.x = 480
 		$Ui/Raiz/Sombra.texture.fill_from = Vector2(0.0, 0.5)
 		$Ui/Raiz/Sombra.texture.fill_to = Vector2(0.62, 0.5)

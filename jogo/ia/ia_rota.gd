@@ -94,6 +94,6 @@ func _ir(novo: int) -> void:
 	indice = novo
 	if novo == VOLTA:
 		_pode_desviar = true
-	# tempo que o jogador tem para reagir quando ele chega na porta: 10 s na noite 1, 6 s na noite 5
-	tempo = 11.0 - turno.numero if na_porta() else passo
+	# tempo que o jogador tem para reagir quando ele chega na porta: 10 s na noite 1, 6 s na noite 5 e na personalizada
+	tempo = 11.0 - mini(turno.numero, Estado.TOTAL_NOITES) if na_porta() else passo
 	moveu.emit(self, de, local())

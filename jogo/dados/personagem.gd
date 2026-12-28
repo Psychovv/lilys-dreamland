@@ -4,8 +4,13 @@ extends Resource
 
 @export var id := ""
 @export var nome := ""
+@export var animal := ""
+## Noite em que aparece pela primeira vez e onde começa. Aparece nos extras.
+@export var estreia := ""
 @export_multiline var descricao := ""
 ## Aparece na tela de fim de turno quando ele te pega.
 @export_multiline var dica := ""
 @export var cena: PackedScene
+## O barulho que entrega que é ele. Toca no botão "Ouvir" dos extras.
+@export var som_marca: AudioStream
 @export var som_susto: AudioStream

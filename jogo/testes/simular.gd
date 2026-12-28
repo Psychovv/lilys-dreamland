@@ -27,8 +27,32 @@ func _ready() -> void:
 					causas[r.quem] = causas.get(r.quem, 0) + 1
 			print("%s noite %d: %d/%d vitórias, sobra %d%% de energia, a coruja sai %.1f vezes, derrotas %s" % [modo, n, vitorias, vezes, energia / maxi(1, vitorias), float(saidas) / vezes, causas])
 			falhou = falhou or (modo == "atento" and n == 1 and vitorias < vezes * 0.8) or (modo == "parado" and vitorias > 0)
+	falhou = not _conferir_personalizada(vezes) or falhou
 	print("FALHOU" if falhou else "OK")
 	get_tree().quit(1 if falhou else 0)
+
+
+## Níveis iguais para todos, de 0 a 20. No 0 ninguém sai do lugar, nem para quem não faz nada.
+func _conferir_personalizada(vezes: int) -> bool:
+	var certo := true
+	var guardados := Estado.niveis.duplicate()
+	for nivel: int in [0, 5, 10, 15, 20]:
+		for id: String in Estado.niveis:
+			Estado.niveis[id] = nivel
+		for modo: String in ["atento", "parado"]:
+			var vitorias := 0
+			var energia := 0.0
+			var causas := {}
+			for i in vezes:
+				var r := _jogar(Estado.PERSONALIZADA, modo)
+				vitorias += int(r.venceu)
+				energia += r.energia if r.venceu else 0.0
+				if not r.venceu:
+					causas[r.quem] = causas.get(r.quem, 0) + 1
+			print("%s personalizada, todos no %d: %d/%d vitórias, sobra %d%% de energia, derrotas %s" % [modo, nivel, vitorias, vezes, energia / maxi(1, vitorias), causas])
+			certo = certo and (vitorias > 0 if nivel == 0 or modo == "atento" else vitorias == 0) # o 20 em todos tem que ser possível
+	Estado.niveis = guardados
+	return certo
 
 
 ## Sozinha na noite, sem ninguém olhar: ela sai, passa por todas as salas do caminho, com a câmera de cada uma sem sinal só enquanto se arrasta, e chega na porta.

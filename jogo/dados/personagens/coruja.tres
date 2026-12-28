@@ -3,12 +3,16 @@
 [ext_resource type="Script" path="res://dados/personagem.gd" id="1"]
 [ext_resource type="PackedScene" path="res://personagens/coruja.tscn" id="2"]
 [ext_resource type="AudioStream" path="res://sons/susto_coruja.ogg" id="3"]
+[ext_resource type="AudioStream" path="res://sons/coruja_voz.ogg" id="4"]
 
 [resource]
 script = ExtResource("1")
 id = "coruja"
 nome = "Coruja"
+animal = "Coruja"
+estreia = "Noite 4, câmera 5"
 descricao = "Contava histórias para dormir. Foi trancada na oficina e ninguém lembra por quê. É a maior de todas. As pernas não funcionam mais, então ela se arrasta."
 dica = "Olhe a câmera 5 de vez em quando. Ouviu ela se arrastando até a porta? Feche a daquele lado."
 cena = ExtResource("2")
+som_marca = ExtResource("4")
 som_susto = ExtResource("3")
