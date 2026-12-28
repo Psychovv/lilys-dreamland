@@ -162,6 +162,16 @@ def sino(d):t=T(d);b=(np.sin(2*np.pi*20*t)>0);m=filt(np.diff(b.astype(float),pre
 def toca(d):r=T(.7);return np.concatenate([sino(d),sum(v*np.sin(2*np.pi*f*r)*np.exp(-9*r) for f,v in((1180,.9),(1470,.8)))])
 def gancho():return mix((0,filt(ru(.05),[500,3500],'band')*env(.05,.0005,6)),(.05,sweep(210,120,.12)*env(.12,.002,6)*.5),(.13,filt(ru(.04),[900,4500],'band')*env(.04,.0005,6)*.7))
 grava('telefone',mix((0,rev(toca(1.),SALA,.35)),(2.6,rev(toca(1.),SALA,.35)),(4.5,gancho()*2)),.75);grava('telefone_gancho',rev(gancho(),SALA,.25),.7)
+# ---- as cartas do fim: valsa original em dó maior para o agradecimento e, no desligamento, poucas notas em lá menor com a corda acabando
+def valsa(mel,bai,p,des,lento):
+    tt=lambda b:b*p*(1+lento*b/(3*len(bai)))
+    L=[(tt(b),caixa(n,2.6,R.normal(0,des))*.5) for b,n in mel]
+    for i,(n,q) in enumerate(bai):L+=[(tt(i*3+j),caixa(n+k,2.2,R.normal(0,des))*.18) for j,k in enumerate((0,12+q,19))]
+    return mix(*L)
+grava('carta',rev(valsa([(0,76),(1,79),(2,84),(3,83),(5,79),(6,81),(7,77),(8,81),(9,79),(12,76),(13,79),(14,84),(15,86),(17,83),(18,84),(19,81),(20,77),(21,79),(22,76),(23,74),(24,72),(24.12,76),(24.24,79),(24.36,84)],
+    [(48,4),(43,4),(41,4),(48,4),(48,4),(43,4),(41,4),(43,4),(48,4)],.42,.002,.12),NAVE,.6),.75)
+grava('desligamento',rev(valsa([(0,76),(2,72),(3,69),(6,74),(8,71),(9,68),(12,72),(14,69),(15,64),(18,68),(21,69)],
+    [(45,3),(45,3),(40,4),(40,4),(45,3),(41,4),(40,4),(45,3)],.66,.008,.45),NAVE,1.),.7)
 grava('pagina',mix((0,filt(ru(.34),[900,7000],'band')*np.sin(np.pi*T(.34)/.34)**1.6*(.55+.45*R.random(int(SR*.34)))),(.27,filt(ru(.09),[250,2200],'band')*env(.09,.004,6)*.8)),.5)
 # ---- cantiga da coruja: canção de ninar original em ré maior, numa caixinha com a corda no fim. Toca na câmera da oficina
 CANT=[(0,78),(2,76),(3,74),(5,69),(6,71),(7,74),(8,71),(9,69),(12,67),(13,71),(14,69),(15,66),(17,69),(18,64),(19,66),(20,67),(21,69),(24,78),(26,76),(27,74),(29,81),(30,79),(31,78),(32,76),(33,74),(35,71),(36,67),(37,69),(38,71),(39,70),(40,69),(41,66),(42,64),(44,61),(45,62)]
