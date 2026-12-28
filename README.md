@@ -76,6 +76,8 @@ Quem entra em cada noite: Lola e Kiki na 1, Robby na 2, Lily e Ed na 3, a coruja
 | Nome, descrição e dica de um personagem | `jogo/dados/personagens/*.tres` |
 | Posição de cada personagem no mapa | `jogo/dados/lugares.gd` |
 | Pose, luz e cara de cada um em cada lugar | `jogo/personagens/poses.gd` |
+| Barulhos de fundo: quais tocam e o volume de cada um (`FUNDO`), e de quanto em quanto tempo (`_animar_fundo`) | `jogo/noite/noite.gd` |
+| Quanto o jogo é mais baixo que o grito do susto (`JOGO_DB`) | `jogo/nucleo/som.gd` |
 | Susto de cada um: entrada, duração, mandíbula (o grito está em `ferramentas/sons.py`) | `jogo/personagens/sustos.gd` |
 | Tamanho do corpo e da cabeça, cor gasta e rasgos de cada um (esvazie para voltar ao modelo original) | `jogo/personagens/corpos.gd` |
 | Cor e tamanho da íris | cenas em `jogo/personagens/*.tscn` |

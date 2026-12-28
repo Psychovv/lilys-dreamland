@@ -52,7 +52,8 @@ var _repouso := {}
 var _alvo := {}
 var _atual := {}
 var _t := randf() * 50.0
-var _tique := 0.0
+var _tique := randf_range(-9.0, 0.0) ## acima de zero: segundos de tique que faltam. Abaixo: conta até `_tique_fim`
+var _tique_fim := -14.0
 var _tique_giro := Vector3.ZERO
 # rosto
 var _vivo := false ## o modelo tem sobrancelha, pálpebra e boca que se mexem
@@ -69,6 +70,7 @@ var _pisca_atraso := 0.0
 var _salto := Vector3.ZERO
 var _salto_t := 0.0
 var _orelha := 0.0
+var _orelha_fim := -20.0
 var _orelha_lado := "E"
 
 
@@ -352,7 +354,8 @@ func _process(delta: float) -> void:
 	var extra := Vector3.ZERO
 	if tiques > 0.0:
 		_tique -= delta
-		if _tique < -randf_range(1.5, 7.0):
+		if _tique < _tique_fim:
+			_tique_fim = -randf_range(10.0, 28.0)
 			_tique = randf_range(0.08, 0.3)
 			_tique_giro = Vector3(randf_range(-5, 5), randf_range(-12, 12), randf_range(-8, 8)) * tiques
 		if not imovel:
@@ -387,10 +390,11 @@ func _viver(delta: float) -> void:
 		_pisca_atraso = 0.09 if randf() < 0.3 else 0.0 # e às vezes um olho atrasa
 	_salto_t -= delta
 	if _salto_t < 0.0:
-		_salto_t = randf_range(0.3, 1.8)
+		_salto_t = randf_range(1.2, 5.0)
 		_salto = Vector3(randf_range(-1.5, 1.5), 0, randf_range(-2.5, 2.5))
 	_orelha -= delta
-	if _orelha < -randf_range(8.0, 200.0):
+	if _orelha < _orelha_fim:
+		_orelha_fim = -randf_range(18.0, 60.0)
 		_orelha = 0.28
 		_orelha_lado = "E" if randf() < 0.5 else "D"
 

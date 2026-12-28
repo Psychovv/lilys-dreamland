@@ -12,6 +12,9 @@ const AMBIENTE_FOTO := preload("res://efeitos/ambiente_foto.tres") ## sem mexer 
 const CHANCE_RARO := 0.07 ## de as duas do palco virarem para a câmera, a cada vez que ela abre
 const CHANCE_OCO := 0.15 ## de os olhos virarem dois pontos brancos, a cada vez que uma câmera abre
 const TREMEM := {"lola": &"corredor_e", "kiki": &"corredor_d", "ed": &"estoque2"} ## quem treme e onde
+## Barulhos do prédio, de vez em quando. Não são pista de nada: vêm de longe e do meio, e quem anda pelos corredores soa sempre de um lado.
+const FUNDO := {"fundo_passos_teto": -9.0, "fundo_passos_salao": -10.0, "fundo_cano": -11.0, "fundo_rangido": -12.0,
+	"fundo_queda": -9.0, "fundo_porta": -9.0, "fundo_brinquedo": -15.0, "fundo_louca": -12.0, "fundo_vento": -10.0}
 const CAMADA_PORTA := 2 ## camada de luz só dos corredores do escritório
 
 @export var giro_maximo := 20.0 ## quanto a cabeça do jogador vira para cada lado, em graus
@@ -34,6 +37,8 @@ var _corre := 0.0
 var _treme := 0.0
 var _presenca := 0.0
 var _tremor := {} ## id: segundos até a próxima tremedeira
+var _fundo := 12.0 ## segundos até o próximo barulho de fundo
+var _fundo_antes := ""
 var _oco := false ## nesta olhada, os olhos são só dois pontos brancos
 var _raro := false ## nesta olhada, quem está no palco encara o jogador
 
@@ -129,6 +134,7 @@ func _process(delta: float) -> void:
 		_animar_ed(delta)
 		_animar_presenca(delta)
 		_animar_tremor(delta)
+		_animar_fundo(delta)
 		_animar_sinal(delta)
 		_animar_cantiga()
 		for b: Animatronico in bonecos.values():
@@ -486,7 +492,7 @@ func _animar_presenca(delta: float) -> void:
 
 
 ## A tremedeira de quem está a um passo da porta. O som sai mesmo com o monitor fechado: é o aviso de que ela está ali.
-## Rara até a noite 3, frequente a partir da 4. O Ed só dá um tranco, quando acorda.
+## Uma logo que ela chega e depois só de vez em quando, um pouco mais a partir da noite 4. O Ed só dá um tranco, quando acorda.
 func _animar_tremor(delta: float) -> void:
 	if not turno.ativo or turno.sem_energia or turno.has_meta("pausado"):
 		return
@@ -500,14 +506,27 @@ func _animar_tremor(delta: float) -> void:
 		if _tremor[id] > 0.0:
 			continue
 		var forte := turno.numero >= 4
-		var dura := 0.35 if id == "ed" else randf_range(0.7, 1.6 if forte else 1.0)
-		_tremor[id] = INF if id == "ed" else dura + (randf_range(2.5, 6.0) if forte else randf_range(8.0, 15.0))
+		var dura := 0.35 if id == "ed" else randf_range(0.5, 1.1 if forte else 0.8)
+		_tremor[id] = INF if id == "ed" else dura + (randf_range(9.0, 18.0) if forte else randf_range(20.0, 38.0))
 		var b: Animatronico = bonecos[id]
 		var a_vista := turno.sendo_visto(TREMEM[id])
 		if a_vista:
 			b.tremer(dura)
 		if a_vista or id != "ed":
 			Som.tocar("tremor", 0.0 if a_vista else LADO[TREMEM[id]], -4.0 if a_vista else -13.0, randf_range(0.9, 1.1))
+
+
+## Um barulho por vez, nunca o mesmo duas vezes seguidas. Cala no apagão.
+func _animar_fundo(delta: float) -> void:
+	if not turno.ativo or turno.sem_energia or turno.has_meta("pausado"):
+		return
+	_fundo -= delta
+	if _fundo > 0.0:
+		return
+	_fundo = randf_range(14.0, 32.0)
+	var nomes := FUNDO.keys().filter(func(n: String) -> bool: return n != _fundo_antes)
+	_fundo_antes = nomes.pick_random()
+	Som.tocar(_fundo_antes, 0.0, FUNDO[_fundo_antes] - (4.0 if turno.monitor else 0.0), randf_range(0.92, 1.06))
 
 
 func _lado_do_ed() -> float:
