@@ -83,6 +83,9 @@ Quem entra em cada noite: Lola e Kiki na 1, Robby na 2, Lily e Ed na 3, a coruja
 | Cores e fontes da interface | `jogo/ui/tema.tres` |
 | Claridade das salas | `jogo/salas/*.tscn`, propriedades `exposicao` e `contraste` |
 | Filtro da imagem (cor, grão, sombras, curvatura) | `jogo/efeitos/pos.gdshader` |
+| Escuridão, borrão e estática das câmeras | `escuridao`, `teto`, `lente` e `estatica` em `jogo/efeitos/pos.gdshader` |
+| Luz dos bonecos nas câmeras | `LUZ_CAMERA`, `LUZ_COLADO` e `FOCO_CAMERA` em `jogo/personagens/poses.gd` |
+| Sujeira e sombra das dobras dos bonecos | `jogo/efeitos/boneco.gdshader` |
 | Quanto cada câmera vira | `jogo/salas/*.tscn`, propriedade `vira` (graus para a esquerda e para a direita) |
 | Estágios da coruja | `ESTAGIOS` em `jogo/ia/ia_espreita.gd` |
 | Caminho da coruja e tempo sem sinal | `CAMINHOS`, `tempo_arrasto` e `parada` em `jogo/ia/ia_espreita.gd` |

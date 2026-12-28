@@ -127,6 +127,7 @@ func _process(delta: float) -> void:
 				b.luz = (salas[&"escritorio"] as Escritorio).luz_do_lado(b.get_meta("porta"))
 			if b.visible and b.has_meta("entrada"):
 				_recuar(b)
+	_sombrear()
 	if _apagao >= 0.0 and not _fim:
 		_animar_apagao(delta)
 	pos.set_shader_parameter("camera", 1.0 if turno.monitor else 0.0)
@@ -151,6 +152,18 @@ func _mostrar() -> void:
 	_ajustar_lente()
 	_vira_alvo = _vira.get(atual, 0.0) if atual != _vista else _vira_alvo
 	_vista = atual
+
+
+## A sombra de quem está à vista cai na sala. Quem está colado na câmera fica de fora: taparia tudo.
+func _sombrear() -> void:
+	var v := []
+	for id: String in bonecos:
+		var b: Animatronico = bonecos[id]
+		if b.visible and not b.has_meta("colado"):
+			var u := b.vulto()
+			if not u.is_empty():
+				v.append(u)
+	(salas[_sala_atual()] as Sala).sombrear(v)
 
 
 func _por_boneco(id: String) -> void:
@@ -180,6 +193,11 @@ func _por_boneco(id: String) -> void:
 	Poses.iluminar(b, id, lugar, salas[sala].camera.global_position, dele)
 	# na câmera o boneco é quase uma foto: imóvel e aos trancos
 	b.imovel = sala != &"escritorio"
+	b.olho_acoes("apagado", 1.0 if b.imovel else 0.0)
+	if Lugares.colado(id, lugar):
+		b.set_meta("colado", true)
+	else:
+		b.remove_meta("colado")
 	b.quadros = 10.0 if b.imovel and id != "ed" else 0.0
 	b.tiques = 0.0 if id == "cao" else (0.6 if na_porta else 1.0) # o Robby nunca se mexe à vista
 
@@ -528,6 +546,7 @@ func _animar_apagao(delta: float) -> void:
 		for m: MeshInstance3D in b.find_children("*", "MeshInstance3D", true, false):
 			m.layers = CAMADA_PORTA
 		b.olho_acoes("brilho", 1.6)
+		b.olho_acoes("apagado", 0.0)
 		$LuzApagao.global_position = b.rosto() + (camera.global_position - b.rosto()).normalized() * 0.75 + Vector3(0, -0.55, 0)
 		$LuzApagao.visible = true
 		(salas[&"escritorio"] as Escritorio).parametro("ambiente", 0.012)
@@ -549,6 +568,7 @@ func _ao_ser_atacado(id: String) -> void:
 	telefone.desligar(false)
 	var estava_na_camera := turno.monitor
 	turno.monitor = false
+	bonecos[id].olho_acoes("apagado", 0.0)
 	pos.set_shader_parameter("falha", 0.0)
 	hud.sem_sinal(false)
 	Som.silencio()

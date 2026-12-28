@@ -34,6 +34,9 @@ const SOLTO := {"bracoE": Vector3(-6, 8, 0), "bracoD": Vector3(-6, -8, 0)} ## pa
 
 const LUZ := Vector3(62, 34, 5.0)
 const COR_LUZ := Color(0.86, 0.90, 1.0)
+const LUZ_CAMERA := 1.05 ## força da luz dura de todos nas câmeras. Menor é mais escuro
+const LUZ_COLADO := 1.35 ## e de quem está com o rosto colado na câmera
+const FOCO_CAMERA := 25.0 ## e o facho fecha no rosto e no peito, em graus
 
 const POSES := {
 	"lily": {
@@ -119,7 +122,7 @@ const POSES := {
 		# estágios na passagem da oficina: no primeiro ela está fora da vista
 		&"oficina": {"escuro": true, "luz": Vector3.ZERO, "pose": {}},
 		# um brilho de olho, lá no fundo
-		&"oficina2": {"escuro": true, "luz": Vector3.ZERO, "brilho": 1.2, "baixa": 0.055, "agacha": true, "pose": {"tronco": Vector3(14, 0, 0), "cabeca": Vector3(4, 12, 0)}},
+		&"oficina2": {"escuro": true, "luz": Vector3.ZERO, "brilho": 4.0, "baixa": 0.055, "agacha": true, "pose": {"tronco": Vector3(14, 0, 0), "cabeca": Vector3(4, 12, 0)}},
 		# metade da cara e a garra no batente
 		&"oficina3": {"escuro": true, "brilho": 0.12, "luz": Vector3(-72, 30, 3.0), "baixa": 0.055, "agacha": true, "pose": {
 			"tronco": Vector3(12, -4, 0), "cabeca": Vector3(4, -16, 0), "boca": Vector3(-4, 0, 0),
@@ -183,7 +186,11 @@ static func colocar(b: Animatronico, id: String, lugar: StringName, no_sala: Nod
 ## A luz dura de cada um naquele lugar: [graus para o lado, graus para cima, força] e a cor.
 static func iluminar(b: Animatronico, id: String, lugar: StringName, camera: Vector3, camada: int) -> void:
 	var d := de(id, lugar)
-	b.iluminar(camera, d.get("luz", Vector3.ZERO if lugar == &"apagao" else LUZ), d.get("cor", COR_LUZ), camada)
+	var l: Vector3 = d.get("luz", Vector3.ZERO if lugar == &"apagao" else LUZ)
+	var na_camera := Lugares.sala(lugar) != &"escritorio"
+	if na_camera:
+		l.z *= LUZ_COLADO if Lugares.colado(id, lugar) else LUZ_CAMERA
+	b.iluminar(camera, l, d.get("cor", COR_LUZ), camada, FOCO_CAMERA if na_camera and not d.get("rasteja", false) else 34.0)
 
 
 # ------------------------------------------------------------------ susto

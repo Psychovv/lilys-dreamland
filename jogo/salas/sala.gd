@@ -23,6 +23,7 @@ const SUJEIRA := preload("res://efeitos/sujeira.png")
 var materiais: Array[ShaderMaterial] = []
 var forca := 1.0
 var _falha := 0.0
+var _vultos: Array = []
 var _energia_original := {}
 
 @onready var camera: Camera3D = $Camera
@@ -68,6 +69,25 @@ func _criar_material(nome: String) -> ShaderMaterial:
 func parametro(nome: String, valor: Variant) -> void:
 	for m in materiais:
 		m.set_shader_parameter(nome, valor)
+
+
+## Quem está na sala, para a sombra deles cair no cenário (no máximo 4). Cada um vem de Animatronico.vulto().
+func sombrear(v: Array) -> void:
+	if v == _vultos:
+		return
+	_vultos = v
+	var pes := PackedVector4Array()
+	var cabecas := PackedVector4Array()
+	var fachos := PackedVector4Array()
+	for i in 4:
+		var u: Array = v[i] if i < v.size() else [Vector4.ZERO, Vector4.ZERO, Vector4.ZERO]
+		pes.append(u[0])
+		cabecas.append(u[1])
+		fachos.append(u[2])
+	parametro("vulto_pe", pes)
+	parametro("vulto_cabeca", cabecas)
+	parametro("vulto_luz", fachos)
+	parametro("vultos", mini(v.size(), 4))
 
 
 ## 1 = luz normal, 0 = apagada.

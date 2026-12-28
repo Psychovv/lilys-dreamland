@@ -2,10 +2,11 @@ shader_type canvas_item;
 // Acabamento da imagem. Tira a cara de 3D em tempo real e deixa com jeito de imagem renderizada antes,
 // guardada com pouca qualidade e vista num monitor velho. Na ordem:
 //   panorama   as bordas esticam na vertical, como a sala do FNaF
-//   relevo     contraste entre cada ponto e a vizinhança, e contorno reforçado
+//   lente      na câmera a imagem é mole, de lente barata; fora dela, um leve contraste com a vizinhança
 //   halo       a luz forte vaza em volta
 //   cor        borrada como em imagem comprimida, quase sem saturação, sombras frias
 //   tons       poucos degraus de claro e escuro, com o grão disfarçando
+//   exposição  a câmera enxerga mal: o escuro some e o claro não passa de um teto
 //   monitor    linhas, faixa rolando, chiado (só com `camera`)
 uniform sampler2D tela : hint_screen_texture, repeat_disable, filter_linear_mipmap;
 uniform float camera = 0.0;    // 1 quando está no monitor
@@ -21,8 +22,20 @@ uniform float desvio = 0.0010;
 uniform float claridade = 0.96; // menor que 1 abre as sombras
 uniform float negro = 0.012;    // tudo abaixo disto vira preto
 uniform float tons = 40.0;      // degraus de luz
+uniform float lente = 1.3;      // borrão da câmera, em linhas de uma imagem de 600
+uniform float escuridao = 1.28; // da câmera: maior fecha mais as sombras
+uniform float teto = 0.66;      // da câmera: o branco mais claro
+uniform float estatica = 0.060; // véu de chiado sempre por cima da câmera
 
 float r(vec2 p) { return fract(sin(dot(p, vec2(12.9898, 78.233))) * 43758.5453); }
+// a imagem borrada em disco: sem isso a borda dos bonecos fica recortada, com cara de 3D
+vec3 mole(vec2 uv, vec2 ponto, float raio) {
+	vec2 e = vec2(ponto.x / ponto.y, 1.0) * raio / 600.0;
+	vec3 s = textureLod(tela, uv, 0.0).rgb * 2.0;
+	s += textureLod(tela, uv + e * vec2(0.92, 0.38), 0.0).rgb + textureLod(tela, uv - e * vec2(0.92, 0.38), 0.0).rgb;
+	s += textureLod(tela, uv + e * vec2(-0.38, 0.92), 0.0).rgb + textureLod(tela, uv - e * vec2(-0.38, 0.92), 0.0).rgb;
+	return s / 6.0;
+}
 float luma(vec3 c) { return dot(c, vec3(0.3, 0.59, 0.11)); }
 
 void fragment() {
@@ -43,13 +56,14 @@ void fragment() {
 	vec3 c = textureLod(tela, uv, 0.0).rgb;
 	c.r = textureLod(tela, uv + d * k, 0.0).r;
 	c.b = textureLod(tela, uv - d * k, 0.0).b;
+	c = mix(c, mole(uv, SCREEN_PIXEL_SIZE, lente), camera);
 	vec3 perto = textureLod(tela, uv, 1.6).rgb;
 	vec3 longe = textureLod(tela, uv, 4.5).rgb;
 
 	float l = luma(c);
 	float lp = luma(perto);
 	float ll = luma(longe);
-	float claro = l + (l - lp) * 0.55 + (lp - ll) * 0.28;
+	float claro = l + ((l - lp) * 0.30 + (lp - ll) * 0.22) * (1.0 - camera);
 	claro = max(claro, 0.0) + max(ll - 0.30, 0.0) * 0.35;
 	// a cor vem da versão borrada, como em imagem comprimida
 	vec3 cor = mix(c, perto, 0.75);
@@ -59,6 +73,10 @@ void fragment() {
 	cor *= mix(vec3(0.84, 0.95, 1.16), mix(vec3(1.03, 1.0, 0.94), vec3(0.96, 1.02, 0.98), camera), smoothstep(0.02, 0.38, claro));
 
 	claro = pow(max(claro - negro, 0.0) / (1.0 - negro), claridade);
+	// a câmera: joelho macio nas luzes e sombras fechadas
+	float foto = pow(claro, escuridao) * 1.75;
+	foto = teto * (1.0 - exp(-foto / teto));
+	claro = mix(claro, foto, camera);
 	float n = r(floor(FRAGCOORD.xy / 1.5) + t * 3.0) - 0.5;
 	float raiz = sqrt(claro);
 	raiz = floor(raiz * tons + 0.5 + n * 0.9) / tons;
@@ -71,6 +89,10 @@ void fragment() {
 	c += faixa * 0.022 * camera;
 	float risco = r(vec2(floor(FRAGCOORD.x / 5.0), floor(FRAGCOORD.y / 1.6)) + t * 5.0); // chiado deitado, de fita
 	c += (risco - 0.5) * camera * 0.045 * (0.6 + 0.8 * r(vec2(t, 3.0)));
+	// véu de estática: ganho alto de câmera no escuro. Soma no preto e quase some no claro
+	float ve = r(floor(FRAGCOORD.xy / vec2(3.0, 2.0)) + t * 11.0);
+	float onda = 0.65 + 0.35 * sin(TIME * 1.7) * sin(TIME * 0.61 + 1.0);
+	c += vec3(0.90, 1.0, 0.95) * ve * ve * estatica * onda * camera * (1.0 - smoothstep(0.0, 0.5, claro) * 0.7);
 	c = mix(c, vec3(r(floor(FRAGCOORD.xy / vec2(3.5, 2.0)) + t * 5.0)) * 0.6, clamp(chiado, 0.0, 1.0));
 	// sem sinal: tela morta, com chuvisco fraco, umas linhas claras e uma barra subindo
 	float fita = r(vec2(floor(FRAGCOORD.x / 9.0), floor(FRAGCOORD.y / 2.0)) + t * 7.0);

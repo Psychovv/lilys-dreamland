@@ -8,6 +8,7 @@ uniform float tamanho = 1.0;      // 1 = normal, 0.4 = íris pequena (susto)
 uniform float pupila = 1.0;       // 1 = normal, menor = alfinete, maior = dilatada
 uniform float brilho = 0.0;       // olhos acesos no escuro
 uniform vec3 cor_brilho : source_color = vec3(1.0, 0.95, 0.85);
+uniform float apagado = 0.0;      // 1 = visto pela câmera: o globo some no escuro e fica o ponto de luz
 uniform float velho = 0.0;        // 0 = limpo, 1 = amarelado e cheio de veias
 varying vec3 dir;
 varying vec3 olhar; // direção da câmera, nas coordenadas do olho
@@ -48,14 +49,15 @@ void fragment() {
 	vec3 c = mix(ir, branco, smoothstep(0.62 - w, 0.62 + w * 1.6, a));
 	float furo = 1.0 - smoothstep(0.26 * pupila - w, 0.26 * pupila + w, a);
 	c = mix(c, vec3(0.003), furo);
+	c *= mix(1.0, 0.42, apagado);
 	ALBEDO = c;
 	ROUGHNESS = 0.06;
-	SPECULAR = 0.75;
+	SPECULAR = mix(0.75, 0.3, apagado);
 	// reflexos fixos, para o olho nunca ficar "morto" no escuro: uma janela em cima e um ponto embaixo
 	float k = mix(0.75, 1.0, tamanho);
 	vec2 q = (d.xy - vec2(-0.20, 0.25) * k) / vec2(0.095, 0.080);
 	float ponto = (1.0 - smoothstep(0.75, 1.0, length(q))) * step(0.0, d.z);
 	vec2 q2 = (d.xy - vec2(0.17, -0.19) * k) / 0.040;
 	ponto += 0.35 * (1.0 - smoothstep(0.5, 1.0, length(q2))) * step(0.0, d.z);
-	EMISSION = c * 0.035 + vec3(0.92, 0.95, 1.0) * ponto * 0.5 + cor_brilho * brilho * (1.0 - smoothstep(0.0, 1.0, abs(a - 0.36) / 0.34)) * (1.0 - furo);
+	EMISSION = c * 0.035 * (1.0 - apagado) + vec3(0.92, 0.95, 1.0) * ponto * 0.5 + cor_brilho * brilho * (1.0 - smoothstep(0.0, 1.0, abs(a - 0.36) / 0.34)) * (1.0 - furo);
 }

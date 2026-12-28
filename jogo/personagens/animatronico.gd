@@ -5,6 +5,8 @@ extends Node3D
 
 const PX := 0.00252 ## metros por unidade de modelagem
 const OLHO := preload("res://efeitos/olho.gdshader")
+const PELE := preload("res://efeitos/boneco.gdshader")
+const SUJEIRA := preload("res://efeitos/sujeira.png")
 
 @export var id := ""
 @export var cor_iris := Color(0.15, 0.5, 0.85)
@@ -50,6 +52,7 @@ var _tique_giro := Vector3.ZERO
 # rosto
 var _vivo := false ## o modelo tem sobrancelha, pálpebra e boca que se mexem
 var _malhas: Array[MeshInstance3D] = []
+var _pele_pronta: ShaderMaterial
 var _cara := {} ## como o rosto está agora
 var _cara_alvo := {}
 var _roteiro: Array = []
@@ -87,9 +90,7 @@ func _ready() -> void:
 			else:
 				if n.get_blend_shape_count() > 0:
 					_malhas.append(n)
-				var mat: StandardMaterial3D = n.mesh.surface_get_material(0)
-				mat.metallic_specular = 0.32
-				mat.ao_light_affect = 0.75
+				n.material_override = _pele(n.mesh.surface_get_material(0))
 		else:
 			juntas[String(n.name)] = n
 			_repouso[String(n.name)] = n.position
@@ -97,6 +98,28 @@ func _ready() -> void:
 	if _vivo:
 		_cara = Expressoes.cara(id, &"neutro")
 		_cara_alvo = _cara
+
+
+## O modelo inteiro usa um material só. O GLB não liga a sombra das dobras (canal R da textura orm); aqui ela entra.
+func _pele(m: StandardMaterial3D) -> ShaderMaterial:
+	if _pele_pronta == null:
+		_pele_pronta = ShaderMaterial.new()
+		_pele_pronta.shader = PELE
+		_pele_pronta.set_shader_parameter("cor_tex", m.albedo_texture)
+		_pele_pronta.set_shader_parameter("orm_tex", m.roughness_texture)
+		_pele_pronta.set_shader_parameter("normal_tex", m.normal_texture)
+		_pele_pronta.set_shader_parameter("sujeira", SUJEIRA)
+	return _pele_pronta
+
+
+## Para a sala desenhar a sombra dele na parede e no chão: [pés e raio, cabeça e força, lugar da luz].
+func vulto() -> Array[Vector4]:
+	if _chave == null or not _chave.visible or not visible:
+		return []
+	var pe := ((juntas["peE"] as Node3D).global_position + (juntas["peD"] as Node3D).global_position) * 0.5
+	var topo := rosto() + (juntas["cabeca"] as Node3D).global_basis.y.normalized() * 0.08
+	var l := _chave.global_position
+	return [Vector4(pe.x, pe.y, pe.z, 0.21 * scale.y), Vector4(topo.x, topo.y, topo.z, luz), Vector4(l.x, l.y, l.z, 0.0)]
 
 
 ## Graus no padrão do Blender (Z para cima) -> rotação do Godot (Y para cima).
@@ -143,8 +166,8 @@ func encarar(alvo: Vector3, quanto := 1.0) -> void:
 
 
 ## Uma luz dura só dele, com sombra. `de` é: graus para o lado (0 = de onde a câmera está, positivo = direita da tela),
-## graus para cima e força. Força 0 apaga.
-func iluminar(camera: Vector3, de: Vector3, cor: Color, camada: int) -> void:
+## graus para cima e força. Força 0 apaga. `foco` é a abertura do facho: estreito, acende o rosto e larga as pernas no escuro.
+func iluminar(camera: Vector3, de: Vector3, cor: Color, camada: int, foco := 34.0) -> void:
 	_chave_forca = de.z
 	if de.z <= 0.0:
 		luz = 0.0
@@ -153,9 +176,8 @@ func iluminar(camera: Vector3, de: Vector3, cor: Color, camada: int) -> void:
 		_chave = SpotLight3D.new()
 		_chave.top_level = true
 		_chave.shadow_enabled = true
-		_chave.shadow_blur = 0.5
+		_chave.shadow_blur = 2.0
 		_chave.shadow_bias = 0.04
-		_chave.spot_angle = 34.0
 		_chave.spot_attenuation = 0.6
 		_chave.light_specular = 0.8
 		add_child(_chave)
@@ -164,6 +186,8 @@ func iluminar(camera: Vector3, de: Vector3, cor: Color, camada: int) -> void:
 	v = Basis(Vector3.UP, deg_to_rad(de.x)) * v.normalized()
 	v = (v * cos(deg_to_rad(de.y)) + Vector3.UP * sin(deg_to_rad(de.y))) * 2.2 * porte
 	_chave.light_cull_mask = camada
+	_chave.spot_angle = foco
+	_chave.spot_angle_attenuation = 1.0 if foco > 30.0 else 0.6
 	_chave.light_color = cor
 	luz = luz
 	_chave.spot_range = 6.0 * porte
