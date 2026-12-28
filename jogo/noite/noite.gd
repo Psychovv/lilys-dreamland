@@ -622,7 +622,7 @@ func _animar_cantiga() -> void:
 func _ao_arranhar(lado: String) -> void:
 	Som.tocar("batida", -1 if lado == "E" else 1, -5, 1.45)
 	_treme = 0.5
-	hud.legenda("A coruja arranhou a porta e levou %d%% da energia." % int((turno.get_node("Coruja") as IAEspreita).custo), 3.0)
+	hud.legenda("Alguma coisa arranhou a porta e levou %d%% da energia." % int((turno.get_node("Coruja") as IAEspreita).custo), 3.0)
 	hud.atualizar()
 
 

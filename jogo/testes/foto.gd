@@ -86,10 +86,12 @@ func _virar_tela() -> void:
 		get_window().size = Vector2i(1080, 2400)
 
 
-## A tela da noite personalizada, a noite e o fim dela. Aceita "em_pe" no fim. Não salva o progresso.
+## A tela da noite personalizada, a noite e o fim dela. Aceita "em_pe" no fim. O progresso volta ao que era.
 func personalizada() -> void:
 	_virar_tela()
+	var guardado := [Estado.venceu_tudo, Estado.niveis.duplicate(), Estado.recorde]
 	Estado.venceu_tudo = true
+	Estado.niveis = NoiteConfig.NOITE_5.duplicate()
 	Estado.recorde = 58
 	var m := await abrir("res://ui/menu/menu.tscn")
 	m._relogio = 99.0
@@ -106,10 +108,18 @@ func personalizada() -> void:
 	await foto("personalizada_abertura")
 	await esperar(3.0)
 	await foto("personalizada_noite")
-	Resultado.guardar(true, n.turno, "")
+	Resultado.guardar(false, n.turno, "coruja")
+	await abrir("res://ui/resultado/resultado.tscn")
+	await esperar(2.0)
+	await foto("personalizada_derrota")
+	Resultado.venceu = true
 	await abrir("res://ui/resultado/resultado.tscn")
 	await esperar(5.0)
 	await foto("personalizada_vitoria")
+	Estado.venceu_tudo = guardado[0]
+	Estado.niveis = guardado[1]
+	Estado.recorde = guardado[2]
+	Estado.salvar()
 
 
 ## Os extras: cada um, as poses, o zoom e o susto. Aceita nomes e "em_pe": -- extras /tmp lily,ed em_pe

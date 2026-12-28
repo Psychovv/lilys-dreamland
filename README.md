@@ -84,6 +84,7 @@ Quem entra em cada noite: Lola e Kiki na 1, Robby na 2, Lily e Ed na 3, a coruja
 | Dificuldade e recados de uma noite | `jogo/dados/noites/noite_N.tres` |
 | Noite personalizada: força do Ed e da coruja (`ESCALA`), energia no nível alto (`GASTO_MINIMO`) e o atalho da noite 5 | `jogo/dados/noite_config.gd` |
 | Outros atalhos da noite personalizada (`PRONTOS`) | `jogo/ui/personalizada/personalizada.gd` |
+| Nome em caracteres quebrados: quem tem (`nome_ilegivel`, na ficha) e quais caracteres | `jogo/dados/personagens/*.tres` e `jogo/ui/nome.gd` |
 | Poses, zoom e botões dos extras | `jogo/ui/extras/extras.gd` |
 | Animal, estreia e som de cada um nos extras | `jogo/dados/personagens/*.tres` |
 | Falas das ligações, voz, ritmo e chiado | `ferramentas/ligacoes.py` (veja abaixo) |

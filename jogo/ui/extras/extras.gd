@@ -104,7 +104,7 @@ func _mudar(d: int) -> void:
 	pose = 0
 	zoom = 1.0
 	_por_no_lugar()
-	lista.get_node("Nome").text = f.nome
+	(lista.get_node("Nome") as Nome).mostrar(f)
 	lista.get_node("Ficha").text = "%d/%d  ·  %s  ·  %s" % [indice + 1, Elenco.ORDEM.size(), f.animal, f.estreia]
 	lista.get_node("Descricao").text = f.descricao
 	lista.get_node("Sustos/Susto2").visible = Sustos.DURACAO.has(f.id + "2")

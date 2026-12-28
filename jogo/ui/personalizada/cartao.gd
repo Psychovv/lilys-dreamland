@@ -28,7 +28,7 @@ func _ready() -> void:
 func montar(quem: String) -> void:
 	id = quem
 	foto.texture = load(RETRATO % id)
-	$Lista/Nome.text = Elenco.ficha(id).nome
+	($Lista/Nome as Nome).mostrar(Elenco.ficha(id))
 	por(Estado.niveis[id])
 
 
