@@ -268,12 +268,12 @@ func _percorrer_liberado() -> void:
 	_conferir(n is Noite and n.turno.numero == Estado.PERSONALIZADA, "tenta a personalizada de novo")
 	n.turno.tempo = n.turno.segundos_por_hora * 6.0 - 0.1
 	n.turno.hora = 5
-	await _esperar(11.0)
+	await _esperar_carta()
 	f = get_tree().current_scene
 	_conferir(f.has_node("Carta"), "vencer a personalizada mostra o desligamento")
-	await _tocar(f.get_node("Carta"))
+	await _tecla(KEY_ESCAPE)
 	await _esperar(2.0)
-	_conferir(not f.has_node("Carta"), "um toque fecha a carta")
+	_conferir(not f.has_node("Carta"), "Esc pula a carta")
 	_conferir(f is Resultado and Resultado.venceu and Estado.recorde == 20 and Estado.noite_atual == 1, "vence, guarda o recorde e não mexe na noite atual")
 	for b: Control in f.botoes.get_children():
 		_conferir(Rect2(Vector2.ZERO, Tela.area()).encloses(b.get_global_rect()), "%s do fim dentro da tela" % b.name)
@@ -284,7 +284,23 @@ func _percorrer_liberado() -> void:
 	await _tocar(f.get_node("Centro/Lista/Botoes/Niveis"))
 	await _esperar(1.6)
 	_conferir(get_tree().current_scene.name == "Personalizada", "volta para os níveis")
+	Resultado.venceu = true
+	Resultado.noite = Estado.TOTAL_NOITES
+	get_tree().change_scene_to_file("res://ui/resultado/resultado.tscn")
+	await _esperar_carta()
+	f = get_tree().current_scene
+	_conferir(f.has_node("Carta"), "a noite 5 mostra o envelope")
+	await _esperar(8.0)
+	_conferir(not f.has_node("Carta") and f.botoes.modulate.a > 0.9, "a carta sai sozinha e aparecem os botões")
 	Estado.venceu_tudo = false
+
+
+func _esperar_carta() -> void:
+	for i in 60:
+		await _esperar(0.25)
+		if get_tree().current_scene is Resultado and get_tree().current_scene.has_node("Carta"):
+			break
+	await _esperar(1.0)
 
 
 func _conferir(ok: bool, nome: String) -> void:
