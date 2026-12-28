@@ -9,7 +9,7 @@ class_name Sustos
 ##   pose: juntas, em graus, como em Poses
 
 const QUADROS := 30.0 ## por segundo. Os trancos entre um quadro e outro fazem parte
-const DURACAO := {"lily": 0.95, "lola": 0.80, "kiki": 0.90, "cao": 1.15, "ed": 1.0, "coruja": 1.05}
+const DURACAO := {"lily": 0.95, "lily2": 1.10, "lola": 0.80, "kiki": 0.90, "cao": 1.15, "ed": 1.0, "coruja": 1.05}
 const AVANCO := {"lily": 56.0, "lola": 50.0, "cao": 60.0, "kiki": 40.0, "coruja": 0.0} ## a cabeça vem para a frente, para o queixo não bater no peito
 const BOCA := {"coruja": 0.8, "kiki": 0.65, "lily": 0.8, "lola": 0.9, "cao": 0.9}
 
@@ -18,6 +18,7 @@ static func quadro(id: String, tempo: float) -> Dictionary:
 	var t := floorf(tempo * QUADROS + 0.01) / QUADROS
 	match id:
 		"lily": return _lily(t)
+		"lily2": return _lily2(t)
 		"lola": return _lola(t)
 		"kiki": return _kiki(t)
 		"cao": return _cao(t)
@@ -58,6 +59,18 @@ static func _lily(t: float) -> Dictionary:
 	return {"dist": lerpf(0.80, 0.36, morde), "lugar": Vector2(sin(t * 21.0) * 0.12 * (1.0 - morde), lerpf(2.3, 0.05, cai) - 0.47 * morde), "giro": 180.0 + balanco,
 		"luz": 1.0, "treme": 0.4 + 0.6 * morde,
 		"pose": _pose("lily", 4.0 if t < 0.17 else _bate(t, 0.133), 6.0, Vector3(4.0 * morde, 0, 0), Vector3(-150, -48, 0), Vector3(-135, 56, 0), -18.0)}
+
+
+## O segundo susto dela: espia por baixo, só orelha e olho, tomba a cabeça e pula para cima da câmera.
+static func _lily2(t: float) -> Dictionary:
+	var espia := _ate(t, 0.0, 0.14)
+	var tomba := 0.0 if t < 0.28 else 17.0
+	var pula := _ate(t, 0.44, 0.56)
+	var morde := _ate(t, 0.76, 0.88)
+	var k := _tranco(t, 0.066) * pula
+	return {"dist": lerpf(lerpf(0.62, 0.50, pula), 0.34, morde), "lugar": Vector2(0.05 * k, lerpf(lerpf(-2.2, -0.86, espia), 0.16, pula) + 0.28 * morde), "giro": tomba * (1.0 - pula) + 11.0 * k,
+		"luz": lerpf(0.55, 1.0, pula), "treme": pula,
+		"pose": _pose("lily", 0.0 if t < 0.44 else _bate(t - 0.44, 0.133), 10.0, Vector3(6.0 * pula, -6.0 * k, 0), Vector3(-60, 52, 0), Vector3(-60, -52, 0), -30.0)}
 
 
 ## Invade pelo lado com a cabeça tombada, e a cabeça estala para o outro.
