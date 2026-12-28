@@ -114,7 +114,7 @@ func personalizada() -> void:
 	await foto("personalizada_derrota")
 	Resultado.venceu = true
 	await abrir("res://ui/resultado/resultado.tscn")
-	await esperar(9.0)
+	await esperar(6.0)
 	await foto("personalizada_desligamento")
 	var r := get_tree().current_scene
 	r._fechar_carta()
@@ -122,7 +122,7 @@ func personalizada() -> void:
 	await foto("personalizada_vitoria")
 	Resultado.noite = Estado.TOTAL_NOITES
 	r = await abrir("res://ui/resultado/resultado.tscn")
-	await esperar(9.0)
+	await esperar(6.0)
 	await foto("noite5_carta")
 	r._fechar_carta()
 	await esperar(2.0)

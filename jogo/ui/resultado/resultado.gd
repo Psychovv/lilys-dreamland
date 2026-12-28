@@ -8,6 +8,8 @@ const CARTAS := {
 	Estado.PERSONALIZADA: ["res://ui/resultado/desligamento.webp", "desligamento", Rect2(560, 0, 850, 941)],
 }
 
+const SEGUNDOS_CARTA := 5.0
+
 signal _carta_lida
 
 static var venceu := true
@@ -18,7 +20,8 @@ static var quem := ""
 static var no_escuro := false
 
 var _papel: TextureRect ## a carta na tela; null quando não há
-var _pode_fechar := false
+var _lendo := false
+var _musica: AudioStreamPlayer ## a da carta, que segue tocando na tela dos botões
 
 
 static func guardar(v: bool, t: Turno, id: String) -> void:
@@ -66,6 +69,10 @@ func _ready() -> void:
 
 func _exit_tree() -> void:
 	Som.parar_tudo()
+	if is_instance_valid(_musica):
+		var t := Som.create_tween() # no Som, que continua vivo depois desta tela
+		t.tween_property(_musica, "volume_db", -60.0, 0.4)
+		t.tween_callback(_musica.queue_free)
 
 
 static func _h(h: int) -> String:
@@ -104,7 +111,7 @@ func _seis_horas() -> void:
 	await get_tree().create_timer(0.8).timeout
 
 
-## Cobre a tela com a carta até o jogador tocar ou apertar Enter.
+## A carta em tela cheia, com a música, por SEGUNDOS_CARTA. Esc passa direto para os botões.
 func _mostrar_carta() -> void:
 	var dados: Array = CARTAS[noite]
 	var carta := ColorRect.new()
@@ -112,57 +119,39 @@ func _mostrar_carta() -> void:
 	carta.color = Color.BLACK
 	carta.set_anchors_preset(Control.PRESET_FULL_RECT)
 	carta.modulate.a = 0.0
-	carta.gui_input.connect(func(e: InputEvent) -> void:
-		if e is InputEventMouseButton and e.pressed and e.button_index == MOUSE_BUTTON_LEFT:
-			_fechar_carta())
 	_papel = TextureRect.new()
 	_papel.set_anchors_preset(Control.PRESET_FULL_RECT)
 	_papel.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
-	_papel.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
 	_papel.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
-	_papel.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	var recorte := AtlasTexture.new()
 	recorte.atlas = load(dados[0])
 	_papel.texture = recorte
 	carta.add_child(_papel)
-	var aviso := Label.new()
-	aviso.text = "Toque para continuar"
-	aviso.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	aviso.set_anchors_preset(Control.PRESET_BOTTOM_WIDE)
-	aviso.grow_vertical = Control.GROW_DIRECTION_BEGIN
-	aviso.offset_bottom = -18.0
-	aviso.modulate.a = 0.0
-	carta.add_child(aviso)
 	add_child(carta)
 	_arrumar()
-	var musica := Som.tocar(dados[1])
+	_musica = Som.tocar(dados[1])
+	_lendo = true
 	var t := create_tween()
-	t.tween_property(carta, "modulate:a", 1.0, 1.2)
-	t.tween_interval(1.3) # sem isto, um toque dado sem querer pula a carta
-	t.tween_callback(func() -> void: _pode_fechar = true)
-	t.tween_property(aviso, "modulate:a", 0.7, 0.6)
+	t.tween_property(carta, "modulate:a", 1.0, 0.8)
+	t.tween_interval(SEGUNDOS_CARTA)
+	t.tween_callback(_fechar_carta)
 	await _carta_lida
 	t.kill()
-	Som.tocar("ui_ok")
 	_papel = null
-	t = create_tween().set_parallel()
+	t = create_tween()
 	t.tween_property(carta, "modulate:a", 0.0, 0.6)
-	if is_instance_valid(musica):
-		t.tween_property(musica, "volume_db", -60.0, 0.6)
 	await t.finished
-	if is_instance_valid(musica):
-		musica.queue_free()
 	carta.queue_free()
 
 
 func _fechar_carta() -> void:
-	if _pode_fechar:
-		_pode_fechar = false
+	if _lendo:
+		_lendo = false
 		_carta_lida.emit()
 
 
 func _unhandled_input(e: InputEvent) -> void:
-	if _pode_fechar and (e.is_action_pressed("ui_accept") or e.is_action_pressed("ui_cancel")):
+	if _lendo and e.is_action_pressed("ui_cancel"):
 		get_viewport().set_input_as_handled()
 		_fechar_carta()
 
@@ -180,3 +169,6 @@ func _arrumar() -> void:
 	if _papel:
 		var recorte: AtlasTexture = _papel.texture
 		recorte.region = CARTAS[noite][2] if Tela.em_pe else Rect2(Vector2.ZERO, recorte.atlas.get_size())
+		# deitado, cobre a tela toda; em pé ou numa tela quase quadrada isso cortaria o texto, então aparece inteira
+		var cobre := Tela.area().aspect() >= 1.55
+		_papel.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_COVERED if cobre else TextureRect.STRETCH_KEEP_ASPECT_CENTERED

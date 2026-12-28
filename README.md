@@ -34,7 +34,7 @@ No celular, use os botões e arraste para virar a cabeça. Funciona deitado ou e
 
 ## Depois da noite 5
 
-Ao passar da noite 5, o vigia recebe o envelope de agradecimento da Starlight, com uma música. Ao vencer a noite personalizada, em qualquer nível, chega o comunicado de desligamento. As imagens e as músicas ficam em `jogo/ui/resultado/` (`carta.webp` e `desligamento.webp`) e em `ferramentas/sons.py`.
+Ao passar da noite 5, o vigia recebe o envelope de agradecimento da Starlight, com uma música. A carta fica 5 segundos em tela cheia (Esc pula) e depois vêm os botões. Ao vencer a noite personalizada, em qualquer nível, chega o comunicado de desligamento. As imagens e as músicas ficam em `jogo/ui/resultado/` (`carta.webp` e `desligamento.webp`) e em `ferramentas/sons.py`.
 
 Quem passa da noite 5 também ganha dois itens no menu:
 
