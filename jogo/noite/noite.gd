@@ -51,6 +51,7 @@ var _fundo := 12.0 ## segundos até o próximo barulho de fundo
 var _fundo_antes := ""
 var _oco := false ## nesta olhada, os olhos são só dois pontos brancos
 var _raro := false ## nesta olhada, quem está no palco encara o jogador
+var segredos := Segredos.new()
 
 @onready var turno: Turno = $Turno
 @onready var camera: Camera3D = $Camera
@@ -108,6 +109,7 @@ func _ready() -> void:
 	hud.sair.connect(func() -> void: Tela.ir("res://ui/menu/menu.tscn"))
 	Tela.formato_mudou.connect(_ao_girar_tela)
 	turno.comecar(Estado.noite_escolhida)
+	add_child(segredos)
 	_mostrar()
 	_ajustar_lente()
 	hud.comecar(turno)
@@ -151,7 +153,7 @@ func _process(delta: float) -> void:
 		turno.tique(delta)
 	_chiado = maxf(0.0, _chiado - delta * 2.2)
 	_treme = maxf(0.0, _treme - delta)
-	if not _fim:
+	if not _fim and not segredos.assustando:
 		_mover_camera(delta)
 		_animar_ed(delta)
 		_animar_coruja(delta)
@@ -194,6 +196,8 @@ func _mostrar() -> void:
 	camera.global_transform = c.global_transform
 	_ajustar_lente()
 	_vira_alvo = _vira.get(atual, 0.0) if atual != _vista else _vira_alvo
+	if _vista != atual:
+		segredos.trocou(_vista, atual)
 	_vista = atual
 
 
@@ -358,6 +362,8 @@ func _unhandled_input(ev: InputEvent) -> void:
 		if ev is InputEventScreenDrag:
 			_arrastar_camera(ev.relative.x)
 		return
+	if ev is InputEventMouseButton and ev.pressed and ev.button_index == MOUSE_BUTTON_LEFT and _pode_agir():
+		segredos.clicar(ev.position)
 	if ev is InputEventScreenDrag:
 		_alvo_giro = clampf(_alvo_giro - ev.relative.x / Tela.area().x * 2.6 * Estado.sensibilidade, -1, 1)
 	elif ev is InputEventMouseMotion and ev.device != InputEvent.DEVICE_ID_EMULATION:
@@ -474,6 +480,9 @@ func _virar_costas() -> void:
 	turno.virar(not turno.costas)
 	if turno.costas:
 		_mexer_nos_cartazes()
+		segredos.trocou(&"escritorio", &"tras")
+	else:
+		segredos.trocou(&"tras", &"escritorio")
 	Som.tocar("virar", 0, -4)
 	_atualizar_luz()
 	hud.atualizar()
@@ -821,6 +830,9 @@ func _quebrar_vidro() -> void:
 
 
 func _ao_terminar_susto() -> void:
+	if segredos.assustando:
+		segredos.acordar()
+		return
 	pos.set_shader_parameter("escuro", 1.0)
 	Tela.ir("res://ui/resultado/resultado.tscn")
 

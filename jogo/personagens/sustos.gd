@@ -11,7 +11,7 @@ class_name Sustos
 ## A diferença entre um quadro e o anterior vira borrão (Susto._borrar), então giro grande já sai borrado.
 
 const QUADROS := 30.0 ## por segundo. Os trancos entre um quadro e outro fazem parte
-const DURACAO := {"lily": 1.0, "lily2": 1.15, "lola": 0.95, "kiki": 1.20, "cao": 1.20, "ed": 1.05, "coruja": 1.15}
+const DURACAO := {"lily": 1.0, "lily2": 1.15, "lola": 0.95, "kiki": 1.20, "cao": 1.20, "ed": 1.05, "coruja": 1.15, "ouro": 1.9}
 const AVANCO := {"lily": 56.0, "lola": 50.0, "cao": 60.0, "kiki": 40.0, "coruja": 0.0} ## a cabeça vem para a frente, para o queixo não bater no peito
 const BOCA := {"coruja": 0.8, "kiki": 0.65, "lily": 0.8, "lola": 0.9, "cao": 0.9}
 
@@ -25,6 +25,7 @@ static func quadro(id: String, tempo: float) -> Dictionary:
 		"kiki": return _kiki(t)
 		"cao": return _cao(t)
 		"ed": return _ed(t)
+		"ouro": return _ouro(t)
 	return _coruja(t)
 
 
@@ -85,6 +86,15 @@ static func _lily2(t: float) -> Dictionary:
 	return {"dist": lerpf(lerpf(0.62, 0.42, pula), 0.29, morde), "lugar": Vector2(0, lerpf(lerpf(-2.2, -0.86, espia), 0.0, pula)) + _boca(gira, 0.22 * pula + 0.42 * morde), "giro": gira,
 		"luz": lerpf(0.55, 1.0, pula), "treme": pula,
 		"pose": _pose("lily", 0.0 if t < 0.44 else _bate(t - 0.44, 0.166, 46.0, 10.0), 10.0, Vector3(-0.25 * absf(gira) * pula, 0, 0), Vector3(-60, 52, 0), Vector3(-60, -52, 0), -30.0)}
+
+
+## A dourada não ataca. Ela só está mais perto a cada vez que a luz volta, sem mexer nada, com a boca aberta.
+static func _ouro(t: float) -> Dictionary:
+	var passo := int(t / 0.38)
+	var aceso := fposmod(t, 0.38) > 0.09
+	return {"dist": [1.25, 0.86, 0.58, 0.40, 0.27][mini(passo, 4)], "lugar": Vector2(0, 0.10 * passo), "giro": [0.0, -9.0, 6.0, -14.0, 0.0][mini(passo, 4)],
+		"luz": (0.8 if aceso else 0.0), "treme": 1.0 if passo >= 4 else 0.0, "olho": 0.0,
+		"pose": _pose("lily", 8.0 + 9.0 * passo, 4.0, Vector3(0, 0, 0), Vector3(-4, 6, 0), Vector3(-4, -6, 0), -4.0)}
 
 
 ## Invade pelo lado e a cabeça é jogada para trás, de um ombro para o outro: o olho some e sobra a boca.

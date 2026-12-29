@@ -716,3 +716,70 @@ func _sem_desenhar(s: float) -> void:
 	RenderingServer.render_loop_enabled = true
 	for i in 5:
 		await get_tree().process_frame
+
+
+## Os easter eggs. Terceiro argumento: quais (nariz, corredor, pelucia, dourada).
+func segredos() -> void:
+	var a := OS.get_cmdline_user_args()
+	var quais: PackedStringArray = a[2].split(",") if a.size() > 2 else PackedStringArray(["nariz", "corredor", "pelucia", "dourada"])
+	var n := await _noite()
+	var s := n.segredos
+	var e: Escritorio = n.salas[&"escritorio"]
+	n.hud.visible = false
+	n.turno.set_meta("pausado", true)
+	if "nariz" in quais:
+		n._alvo_giro = -0.5
+		await _sem_desenhar(1.0)
+		await foto("nariz_antes")
+		for i in Segredos.CANSOU:
+			s._nariz("p4", "p4")
+		await _sem_desenhar(0.3)
+		await foto("nariz_depois")
+		print("nariz em ", n.camera.unproject_position(e.ponto_do_cartaz("p4", Segredos.DONOS["p4"][1])))
+		e.por_cartaz("p4", "p4", "vazio")
+		await _sem_desenhar(0.3)
+		await foto("cartaz_vazio")
+		e.por_cartaz("p4", "p4")
+		n._alvo_giro = 0.5
+		await _sem_desenhar(1.0)
+		await foto("brinquedos")
+		for b: Array in Segredos.BRINQUEDOS:
+			print("brinquedo em ", n.camera.unproject_position(e.to_global(b[0])))
+	if "corredor" in quais:
+		n.turno.monitor = true
+		for l: StringName in [&"corredor_e", &"corredor_d"]:
+			n.turno.sala = l
+			n._mostrar()
+			for j: String in ["", "torto", "chao", "encostado", "porta"]:
+				s.por_no_corredor(n.salas[l], "p3" if l == &"corredor_e" else "p2", j)
+				await _sem_desenhar(1.0)
+				n._chiado = 0.0
+				await foto("%s_%s" % [l, j if j else "normal"])
+	if "pelucia" in quais:
+		n.turno.monitor = true
+		n.turno.sala = &"salao"
+		n._mostrar()
+		for i in Segredos.PASSOS.size():
+			s.andar_pelucia()
+			await _sem_desenhar(1.0)
+			n._chiado = 0.0
+			await foto("pelucia%d" % i)
+		n.turno.monitor = false
+		s._por_na_mesa()
+		n._mostrar()
+		n._alvo_giro = -0.4
+		await _sem_desenhar(1.0)
+		await foto("pelucia_mesa")
+	if "dourada" in quais:
+		n.turno.monitor = false
+		n._alvo_giro = 0.0
+		n._mostrar()
+		s.aparecer()
+		await _sem_desenhar(1.0)
+		await foto("dourada")
+		s._assustar()
+		for i in 4:
+			await esperar(0.38)
+			await foto("dourada_susto%d" % i)
+		await esperar(1.5)
+		await foto("dourada_depois")

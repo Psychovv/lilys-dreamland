@@ -187,6 +187,7 @@ func _percorrer() -> void:
 	await _tocar(h.costas)
 	await _esperar(0.6)
 	_conferir(not n.turno.costas and h.botoes.pE.visible, "volta para a frente")
+	await _segredos(n)
 	if not toque:
 		await _passar_o_mouse(n, h)
 	await _tocar(h.get_node("Raiz/Pausar"))
@@ -234,6 +235,77 @@ func _percorrer() -> void:
 	_conferir(get_tree().current_scene is Resultado and Resultado.no_escuro, "apagão termina em derrota")
 	Estado.noite_atual = 1
 	Estado.salvar()
+
+
+## Os easter eggs, um por um, com o dedo ou o mouse de verdade.
+func _segredos(n: Noite) -> void:
+	var s := n.segredos
+	n.sorteia = false # nada de sorte: só o que o teste pedir
+	var e: Escritorio = n.salas[&"escritorio"]
+	e.por_cartaz("p4", "p4")
+	s._vazio.clear()
+	for i in Segredos.CANSOU:
+		await _no_mundo(n, e.ponto_do_cartaz("p4", Segredos.DONOS["p4"][1]))
+	_conferir(s._apertos == Segredos.CANSOU, "aperta o nariz da Lily")
+	_conferir((e.cartazes["p4"].get_shader_parameter("cor_tex") as Texture2D).resource_path.ends_with("p4_encara.png"), "de tanto apertar, o cartaz encara")
+	var portas := n.turno.portas.duplicate()
+	for nota: int in Segredos.CANTIGA:
+		for b: Array in Segredos.BRINQUEDOS:
+			if b[1] == nota:
+				await _no_mundo(n, e.to_global(b[0]))
+	_conferir(s._vem, "os brinquedos na ordem certa tocam a cantiga")
+	_conferir(n.turno.portas == portas and n.turno.luz == "", "os cliques não mexem nos botões")
+	n._monitor()
+	n._monitor()
+	await _quadros(2)
+	_conferir(s.dourada.visible and not s._vem, "a dourada aparece quando as câmeras fecham")
+	n._monitor()
+	_conferir(not s.dourada.visible, "e some quando abrem de novo")
+	n._monitor()
+	_conferir(not s.dourada.visible, "ela não volta sozinha")
+	s.aparecer()
+	await _esperar(Segredos.TEMPO_DOURADA + 0.3)
+	_conferir(s.assustando and not n.hud.visible, "olhar demais dá o susto dela")
+	var tempo := n.turno.tempo
+	await _esperar(2.6)
+	_conferir(not s.assustando and n.hud.visible and n.turno.ativo and not n.turno.has_meta("pausado"), "a noite continua depois do susto dela")
+	_conferir(n.turno.tempo - tempo < 1.5, "o turno espera o susto")
+	for i in Segredos.PASSOS.size() + 2:
+		s.andar_pelucia()
+	_conferir(s.passo == Segredos.PASSOS.size() - 1 and s.pelucia.get_parent() == n.salas[&"salao"], "a pelúcia chega na câmera do salão")
+	s._por_na_mesa()
+	_conferir(s.pelucia.get_parent() == e, "e depois aparece na mesa")
+	for c: Array in [[&"corredor_e", "p3"], [&"corredor_d", "p2"]]:
+		var sala: Sala = n.salas[c[0]]
+		var casa: Vector3 = sala.soltar_cartaz(c[1]).get_meta("parede")
+		for j: String in ["torto", "chao", "encostado", "porta", "sumiu", "outro"]:
+			s.por_no_corredor(sala, c[1], j)
+			var f := sala.soltar_cartaz(c[1])
+			_conferir(not f.visible or f.position != casa or sala.cartaz(c[1]) != c[1], "cartaz %s no %s" % [j, c[0]])
+		s.por_no_corredor(sala, c[1], "")
+		_conferir(sala.soltar_cartaz(c[1]).position == casa and sala.cartaz(c[1]) == c[1], "o cartaz volta para a parede do %s" % c[0])
+	var lola: IA = n.turno.ias.filter(func(i: IA) -> bool: return i.id == "lola")[0]
+	var onde: int = lola.indice
+	lola.indice = 1
+	for i in 60:
+		s._esvaziar(n.salas[&"corredor_e"])
+	_conferir(s._vazio[n.salas[&"corredor_e"].name + "p3"], "a Lola some do cartaz quando está andando")
+	lola.indice = 0
+	s._esvaziar(n.salas[&"corredor_e"])
+	_conferir(not s._vazio[n.salas[&"corredor_e"].name + "p3"], "e volta para ele quando volta para o palco")
+	lola.indice = onde
+	n.sorteia = true
+
+
+## Vira a cabeça até este ponto aparecer e clica nele.
+func _no_mundo(n: Noite, onde: Vector3) -> void:
+	for g: float in [n._alvo_giro, 0.0, -0.5, 0.5, -1.0, 1.0]:
+		n._alvo_giro = g
+		await _esperar(0.02 if g == n._giro else 0.9)
+		var p := n.camera.unproject_position(onde)
+		if Rect2(Vector2.ZERO, Tela.area()).grow(-40).has_point(p):
+			await _ponto(p)
+			return
 
 
 ## O que só existe para quem passou da noite 5.

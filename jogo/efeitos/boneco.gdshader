@@ -14,6 +14,7 @@ uniform float encardido = 0.55; // 0 é novo de fábrica
 uniform float claro = 0.72;   // teto do branco: nada no corpo é mais claro que isto
 
 uniform float desbota = 0.0;   // 1 tira toda a cor viva
+uniform float ouro = 0.0;      // 1 troca toda a cor por dourado velho
 uniform vec4 furos[3];        // rasgos: centro (na peça) e raio. O metal de dentro não é cortado
 
 varying vec3 p;
@@ -51,6 +52,7 @@ void fragment() {
 	float cinza = dot(c, vec3(0.35, 0.5, 0.15));
 	float viva = max(c.r, max(c.g, c.b)) - min(c.r, min(c.g, c.b));
 	c = mix(c, vec3(cinza) * vec3(1.05, 0.97, 0.86), clamp(desbota * (0.7 + viva * 1.6), 0.0, 0.85));
+	c = mix(c, vec3(0.92, 0.60, 0.15) * (0.10 + 0.95 * cinza) * (0.55 + 0.45 * s), ouro);
 	c *= mix(1.0, mix(0.12, 1.0, smoothstep(0.0, 0.016, corte)), couro);
 	if (!FRONT_FACING) {
 		c = vec3(0.045, 0.038, 0.034) * (0.4 + s);

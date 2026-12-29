@@ -32,11 +32,11 @@ func _ready() -> void:
 var pos: ShaderMaterial
 
 
-## Com `por_baixo`, a Lily usa o segundo susto dela. Os outros só têm um.
-func atacar(b: Animatronico, ficha: Personagem, cam: Camera3D, por_baixo := false) -> void:
+## Com `por_baixo`, a Lily usa o segundo susto dela. Os outros só têm um. Com `dourada`, é o da Lily que não existe.
+func atacar(b: Animatronico, ficha: Personagem, cam: Camera3D, por_baixo := false, dourada := false) -> void:
 	_b = b
 	b.chapa(Vector4.ZERO)
-	_id = "lily2" if por_baixo and b.id == "lily" else b.id
+	_id = "ouro" if dourada else ("lily2" if por_baixo and b.id == "lily" else b.id)
 	_cam = cam
 	_base = cam.global_transform
 	_fov = cam.fov
@@ -54,7 +54,7 @@ func atacar(b: Animatronico, ficha: Personagem, cam: Camera3D, por_baixo := fals
 	b.olho_acoes("tamanho", 0.75)
 	b.olho_acoes("brilho", 0.0)
 	b.expressao(&"susto", true)
-	_grito = Som.tocar("susto_lily2") if _id == "lily2" else Som.tocar_stream(ficha.som_susto)
+	_grito = Som.tocar("susto_lily2", 0, 0, 0.42) if dourada else Som.tocar("susto_lily2") if _id == "lily2" else Som.tocar_stream(ficha.som_susto)
 	_grito.bus = &"Master" # fora do "jogo", que é mais baixo
 	_grito.volume_db = 0.0 # o arquivo já está no teto: mais que isto só distorce
 	Input.vibrate_handheld(900)

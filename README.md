@@ -138,6 +138,7 @@ Quem entra em cada noite: Lola e Kiki na 1, Robby na 2, Lily, Ed e a coruja na 3
 | Quantas vezes o disjuntor cai | `quedas` em `jogo/dados/noites/noite_N.tres` |
 | Desafios da noite personalizada | `DESAFIOS` e `dos_niveis` em `jogo/dados/noite_config.gd` |
 | Chance de um cartaz do escritório mudar (`CHANCE_CARTAZ`) | `jogo/noite/noite.gd` |
+| Segredos da noite: chances (`CHANCE_…`), quantos apertos, notas, caminho da pelúcia | `jogo/noite/segredos.gd` (tem spoiler) |
 | Feixes de luz das lâmpadas e poeira no ar (`feixes` e `poeira`, em cada sala) | `jogo/salas/sala.gd` |
 | Relevo das paredes, brilho, reflexo e poças do piso (`relevo`, `brilho`, `reflexo` e `pocas`, em cada sala; 0 desliga) | `jogo/salas/sala.gd` |
 | Duração da hora e gasto de energia | `jogo/noite/noite.tscn`, nó `Turno` |
@@ -165,7 +166,7 @@ jogo/             projeto do Godot
   dados/          fichas dos personagens e das noites, e posições no mapa
   personagens/    modelos 3D, boneco articulado e poses
   ia/             comportamento: ia.gd (base), ia_rota.gd, ia_corredor.gd, ia_espreita.gd
-  noite/          turno.gd (regras), noite.gd (imagem e som), susto.gd
+  noite/          turno.gd (regras), noite.gd (imagem e som), segredos.gd, susto.gd
   salas/          as 12 salas em 3D e o fundo do escritório, com luz pré-calculada
   ui/             menu, HUD, manual, opções, noite personalizada, extras e telas de fim
   efeitos/        shaders
@@ -210,6 +211,7 @@ godot --path jogo --fixed-fps 60 --scene res://testes/foto.tscn -- cenario /tmp 
 
 # cada personagem em cada lugar do mapa, sozinho e sem a interface (aceita nomes e lugares)
 godot --path jogo --fixed-fps 60 --scene res://testes/foto.tscn -- lugares /tmp lola,ed
+godot --path jogo --fixed-fps 60 --scene res://testes/foto.tscn -- segredos /tmp nariz,pelucia   # os easter eggs
 
 # o susto quadro a quadro (lily2 é o segundo da Lily)
 godot --path jogo --fixed-fps 60 --scene res://testes/foto.tscn -- serie /tmp kiki,lily2

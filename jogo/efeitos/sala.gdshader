@@ -30,6 +30,7 @@ uniform bool chao = false;    // o A desta textura é lisura, e a sala reflete n
 uniform float reflexo = 0.0;  // quanto o piso reflete
 uniform float pocas = 0.0;    // quanto do piso está molhado
 uniform sampler2D espelho : source_color, filter_linear, repeat_disable, hint_default_black; // a sala vista por baixo do piso
+uniform vec3 luz_solta = vec3(0.0); // para o cartaz fora do lugar: a luz calculada dele é a da parede de onde saiu
 uniform int lampadas = 0;
 uniform vec4 lampada[4];      // lugar e força
 
@@ -111,7 +112,7 @@ void fragment() {
 		float s = manchas(pos.zy * 0.55) * p.x + manchas(pos.xz * 0.55) * p.y + manchas(pos.xy * 0.55) * p.z;
 		c *= mix(0.42, 1.12, smoothstep(0.25, 0.75, s));
 	}
-	vec3 direta = ler(luz_base, UV2);
+	vec3 direta = luz_solta.r > 0.0 ? luz_solta : ler(luz_base, UV2);
 	vec3 lustre = vec3(0.0);
 	vec3 olho = normalize(CAMERA_POSITION_WORLD - pos);
 	vec3 n = normalize(cross(dFdx(pos), dFdy(pos)));

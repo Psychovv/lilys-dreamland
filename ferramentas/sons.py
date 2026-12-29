@@ -311,5 +311,13 @@ def n_disjuntor_cai(): # a chave desarma: um estalo de mola, o zumbido da sala m
 def n_disjuntor_volta(): # a alavanca sobe, trava, e o zumbido da luz volta com um pisco
     z=np.sign(np.sin(2*np.pi*120*T(.9)))*.12+np.sin(2*np.pi*240*T(.9))*.1
     return rev(mix((0,filt(ru(.12),[400,2600],'band')*env(.12,.02,4)*.5),(.13,estala(1.8)),(.14,golpe(.3)),(.2,z*np.minimum(T(.9)/.2,1)*np.where((T(.9)*14)%1>.35,1,.2)*env(.9,.05,2.5))),SALA,.5)
-for i,(n,f,pico,sat) in enumerate((('passos',n_passos,.89,0),('isca',n_isca,.8,0),('isca_falha',n_isca_falha,.7,0),('vidro_unha',n_vidro_unha,.7,0),('vidro_trinca',n_vidro_trinca,.88,1.2),('vidro_quebra',n_vidro_quebra,.62,1.1),('virar',n_virar,.35,0),('abafado',n_abafado,.5,0),('panelas',n_panelas,.65,0),('disjuntor_cai',n_disjuntor_cai,.85,0),('disjuntor_volta',n_disjuntor_volta,.75,0))):
+def n_nariz(): # buzina de borracha: aperta e solta, duas vezes
+    def fom(d,f):
+        t=T(d);fr=f*np.interp(t/d,[0,.08,.7,1],[.86,1,.97,.80]);p=np.cumsum(fr)/SR;x=(2*(p%1)-1)+.6*np.sign(np.sin(2*np.pi*p*2));x=filt(x,[420,1500],'band')*1.4+filt(x,[220,700],'band')*.7
+        return x*np.minimum(t/.012,1)*np.minimum((d-t)/.05,1)+filt(ru(d),[900,4000],'band')*.05
+    return mix((0,fom(.19,415)),(.25,fom(.30,370)))
+def n_brinquedo():return rev(caixa(74,1.6)*.6+np.pad(filt(ru(.02),[1500,5000],'band')*.12,(0,int(SR*1.6)-int(SR*.02))),SALA,.3) # uma nota só: o jogo muda o tom
+def n_ninar(): # o resto da cantiga, com a corda acabando
+    tt=lambda b:(b-5)*.5*(1+.045*(b-5));return rev(mix(*[(tt(b),caixa(n,2.6,R.normal(0,.005+.0008*b))*.5) for b,n in CANT if 5<=b<=21],*[(tt(i*3),caixa(n,2.4)*.16) for i,(n,q) in enumerate(ACO[:7]) if i*3>=6]),SALA,.8)
+for i,(n,f,pico,sat) in enumerate((('passos',n_passos,.89,0),('isca',n_isca,.8,0),('isca_falha',n_isca_falha,.7,0),('vidro_unha',n_vidro_unha,.7,0),('vidro_trinca',n_vidro_trinca,.88,1.2),('vidro_quebra',n_vidro_quebra,.62,1.1),('virar',n_virar,.35,0),('abafado',n_abafado,.5,0),('panelas',n_panelas,.65,0),('disjuntor_cai',n_disjuntor_cai,.85,0),('disjuntor_volta',n_disjuntor_volta,.75,0),('nariz',n_nariz,.6,1.6),('brinquedo',n_brinquedo,.5,0),('ninar',n_ninar,.5,0))):
     if SO is None or n in SO:R=np.random.default_rng(1991+i);grava(n,f(),pico,sat)

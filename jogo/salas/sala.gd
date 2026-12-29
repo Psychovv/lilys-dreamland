@@ -40,6 +40,9 @@ const PASTA_FOTOS := "res://salas/fotos/"
 
 var materiais: Array[ShaderMaterial] = []
 var cartazes := {} ## textura original: material
+var _cartaz := {} ## cartaz original: o que está no lugar dele
+var _pregado := {} ## cartaz original: [malha, superfície]
+var _folhas := {} ## cartaz original: a folha solta, que sai do lugar
 var _feixes: Array[ShaderMaterial] = []
 var forca := 1.0
 var _falha := 0.0
@@ -60,7 +63,9 @@ func _ready() -> void:
 			continue
 		malha.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		for i in malha.mesh.get_surface_count():
-			malha.set_surface_override_material(i, _criar_material(malha.mesh.surface_get_material(i).resource_name))
+			var nome := malha.mesh.surface_get_material(i).resource_name
+			malha.set_surface_override_material(i, _criar_material(nome))
+			_pregado[nome.trim_prefix("tex_")] = [malha, i]
 	for l: Light3D in luzes.get_children():
 		l.light_energy *= luz_boneco
 		l.light_cull_mask = 1 # quem está colado na câmera sai desta camada e fica só com a própria luz
@@ -212,6 +217,58 @@ func _criar_material(nome: String) -> ShaderMaterial:
 		m.set_shader_parameter("emissao", 3.0)
 	materiais.append(m)
 	return m
+
+
+## O que está desenhado hoje no cartaz que nasceu como `original`.
+func cartaz(original: String) -> String:
+	return _cartaz.get(original, original)
+
+
+## Troca o desenho de um cartaz. Com `jeito`, mostra uma variação dele: "vazio" (o bicho saiu) ou "encara".
+func por_cartaz(original: String, nome: String, jeito := "") -> void:
+	_cartaz[original] = nome
+	var arq := "res://salas/texturas/%s.png" % (nome + ("_" + jeito if jeito else ""))
+	(cartazes[original] as ShaderMaterial).set_shader_parameter("cor_tex", load(arq))
+
+
+## Um ponto do cartaz no mundo. `uv` é de 0 a 1, a partir do canto de cima à esquerda.
+func ponto_do_cartaz(original: String, uv: Vector2) -> Vector3:
+	var malha: MeshInstance3D = _pregado[original][0]
+	var a := malha.mesh.surface_get_arrays(_pregado[original][1])
+	var canto := {}
+	for i in (a[Mesh.ARRAY_VERTEX] as PackedVector3Array).size():
+		canto[Vector2i((a[Mesh.ARRAY_TEX_UV][i] as Vector2).round())] = a[Mesh.ARRAY_VERTEX][i]
+	var o: Vector3 = canto[Vector2i.ZERO]
+	return malha.to_global(o + (canto[Vector2i(1, 0)] - o) * uv.x + (canto[Vector2i(0, 1)] - o) * uv.y)
+
+
+## Despega o cartaz da parede e devolve a folha, que pode ir para qualquer lugar da sala. O centro dela é a origem.
+func soltar_cartaz(original: String) -> MeshInstance3D:
+	if _folhas.has(original):
+		return _folhas[original]
+	var malha: MeshInstance3D = _pregado[original][0]
+	var s: int = _pregado[original][1]
+	var a := malha.mesh.surface_get_arrays(s)
+	var v: PackedVector3Array = a[Mesh.ARRAY_VERTEX]
+	var meio := (v[0] + v[1]) * 0.5
+	for i in v.size():
+		v[i] -= meio
+	a[Mesh.ARRAY_VERTEX] = v
+	var m := ArrayMesh.new()
+	m.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, a)
+	var folha := MeshInstance3D.new()
+	folha.mesh = m
+	folha.material_override = cartazes[original]
+	folha.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	folha.position = meio
+	folha.set_meta("parede", meio)
+	$Modelo.add_child(folha)
+	var nada := StandardMaterial3D.new()
+	nada.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	nada.albedo_color = Color(0, 0, 0, 0)
+	malha.set_surface_override_material(s, nada)
+	_folhas[original] = folha
+	return folha
 
 
 func parametro(nome: String, valor: Variant) -> void:

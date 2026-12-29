@@ -1,5 +1,5 @@
 """Desenha as texturas dos fundos: tijolo, concreto, papéis do escritório e as trincas do vidro. As de sala só nascem se faltarem.
-uso: python pinturas.py [nome,nome]      (com nomes, refaz: tijolo, concreto, cortica, calendario, tensao, p5, trincas)"""
+uso: python pinturas.py [nome,nome]      (com nomes, refaz: tijolo, concreto, cortica, calendario, tensao, p5, trincas, vazios, encara)"""
 import os,sys,math,random
 import numpy as np,cv2
 from PIL import Image,ImageDraw,ImageFont
@@ -79,17 +79,38 @@ def calendario():
     grava('calendario',suja(np.asarray(q,np.float32),rg,.35))
 def tensao():
     rg=np.random.default_rng(9);W=H=320;q=Image.new('RGB',(W,H),(196,150,36));d=ImageDraw.Draw(q);d.rectangle((8,8,W-9,H-9),outline=(20,18,18),width=8);d.polygon(((178,34),(96,150),(150,150),(128,226),(224,112),(166,112)),fill=(20,18,18));d.text((W/2,268),'PERIGO',font=fonte('RubikDirt.ttf',62),fill=(20,18,18),anchor='mm');grava('tensao',suja(np.asarray(q,np.float32),rg,.8))
-def p5():
-    """cartaz velho da coruja, de quando ela contava histórias. Alguém raspou o nome e a cara"""
+def p5(vazio=False):
+    """cartaz velho da coruja, de quando ela contava histórias. Alguém raspou o nome e a cara. `vazio`: ela saiu do cartaz"""
     rg=np.random.default_rng(17);random.seed(17);W,H=600,800;z=nuvem(rg,H,W,5,1.6);im=np.array([44,58,112],np.float32)*(.7+.7*z)[...,None];q=Image.fromarray(im.clip(0,255).astype(np.uint8));d=ImageDraw.Draw(q)
     for i in range(34):x,y,r=random.randint(0,W),random.randint(0,H),random.randint(2,6);d.ellipse((x-r,y-r,x+r,y+r),fill=(214,200,130))
     d.ellipse((410,190,540,320),fill=(226,210,140));d.ellipse((446,176,560,300),fill=(48,62,118))
-    f=np.asarray(retrato('coruja',560),np.float32);cz=f.mean(-1,keepdims=True);f=(f*.5+cz*.5)*1.5+14;b=np.asarray(q,np.float32).copy();y0=H-f.shape[0];a=cv2.morphologyEx(np.clip((cv2.GaussianBlur(cz[...,0],(0,0),2)-17)/5,0,1),cv2.MORPH_CLOSE,cv2.getStructuringElement(cv2.MORPH_ELLIPSE,(61,61)),borderType=cv2.BORDER_REPLICATE);a=cv2.GaussianBlur(a,(0,0),2.5)[...,None];b[y0:,20:20+f.shape[1]]=b[y0:,20:20+f.shape[1]]*(1-a)+f*a;q=Image.fromarray(b.clip(0,255).astype(np.uint8));d=ImageDraw.Draw(q)
+    f=np.asarray(retrato('coruja',560),np.float32);cz=f.mean(-1,keepdims=True);f=(f*.5+cz*.5)*1.5+14;b=np.asarray(q,np.float32).copy();y0=H-f.shape[0];a=cv2.morphologyEx(np.clip((cv2.GaussianBlur(cz[...,0],(0,0),2)-17)/5,0,1),cv2.MORPH_CLOSE,cv2.getStructuringElement(cv2.MORPH_ELLIPSE,(61,61)),borderType=cv2.BORDER_REPLICATE);a=cv2.GaussianBlur(a,(0,0),2.5)[...,None];a=a*(not vazio);b[y0:,20:20+f.shape[1]]=b[y0:,20:20+f.shape[1]]*(1-a)+f*a;q=Image.fromarray(b.clip(0,255).astype(np.uint8));d=ImageDraw.Draw(q)
     d.text((W/2,62),'HORA DE',font=fonte('RubikDirt.ttf',84),fill=(232,214,150),anchor='mm');d.text((W/2,138),'DORMIR',font=fonte('RubikDirt.ttf',96),fill=(232,214,150),anchor='mm')
     im=np.ascontiguousarray(np.asarray(q,np.float32))
     for i in range(70):x,y=rg.normal(330,70),rg.normal(560,36);an=rg.normal(-.5,.35);l=rg.integers(30,130);cv2.line(im,(int(x-l*math.cos(an)),int(y-l*math.sin(an))),(int(x+l*math.cos(an)),int(y+l*math.sin(an))),(196,188,170) if i%4 else (30,26,30),int(rg.integers(1,5)),cv2.LINE_AA)
     # rasgos nas beiradas
-    yy,xx=np.mgrid[0:H,0:W];bd=np.minimum(np.minimum(xx,W-xx),np.minimum(yy,H-yy))+(nuvem(rg,H,W,5,1.4,4)-.5)*60;im[bd<4]=(150,142,126);im=suja(im,rg,.75);grava('p5',im)
+    yy,xx=np.mgrid[0:H,0:W];bd=np.minimum(np.minimum(xx,W-xx),np.minimum(yy,H-yy))+(nuvem(rg,H,W,5,1.4,4)-.5)*60;im[bd<4]=(150,142,126);im=suja(im,rg,.75);grava('p5_vazio' if vazio else 'p5',im)
+def refaz_fundo(q,rg,y0,y1,cor):
+    """cobre uma faixa do cartaz com o mesmo fundo manchado, sem emenda aparente"""
+    im=np.asarray(q,np.float32);H,W=im.shape[:2];z=nuvem(rg,H,W,5,1.5,1);f=np.array(cor,np.float32)*np.clip(1.08-.72*sobe(.40,.90,z),.34,1)[...,None]
+    y=np.arange(H,dtype=np.float32)[:,None]+(nuvem(rg,H,W,3,1.5,2)-.5)*50;k=(sobe(y0-14,y0+34,y)*(1-sobe(y1-16,y1+16,y) if y1<H else 1))[...,None];return im*(1-k)+f*k
+def estrela(d,x,y,r,g,c):d.polygon([(x+(r if i%2==0 else r*.45)*math.sin(g+i*math.pi/5),y-(r if i%2==0 else r*.45)*math.cos(g+i*math.pi/5)) for i in range(10)],fill=c)
+FUNDOS=dict(p1=((160,34,40),(214,60,70),205),p2=((50,96,156),(84,140,214),215),p3=((112,56,152),(156,90,214),212),p4=((172,58,108),(200,84,136),222)) # cor do papel, das estrelas e onde o bicho começa
+def vazios():
+    """os mesmos cartazes sem o bicho: ele saiu para andar."""
+    for i,(n,(c,e,y)) in enumerate(FUNDOS.items()):
+        rg=np.random.default_rng(60+i);random.seed(60+i);o=Image.open(TEX+n+'.png').convert('RGB');W,H=o.size;im=refaz_fundo(o,rg,y,H,c)
+        q=Image.fromarray(im.clip(0,255).astype(np.uint8));d=ImageDraw.Draw(q)
+        for k in np.linspace(.62,.92,7):estrela(d,random.randint(20,W-20),random.randint(y+40,H-10),random.randint(22,46),random.random()*2,tuple(int(v*k) for v in e))
+        grava(n+'_vazio',suja(np.asarray(q,np.float32),rg,.3))
+    p5(True)
+def encara():
+    """o cartaz da Lily depois de apertarem demais o nariz dela"""
+    rg=np.random.default_rng(77);q=Image.open(TEX+'p4.png').convert('RGB');W,H=q.size;q=Image.fromarray(refaz_fundo(q,rg,133,216,FUNDOS['p4'][0]).clip(0,255).astype(np.uint8));d=ImageDraw.Draw(q)
+    d.text((W/2,172),'VÊ VOCÊ',font=fonte('RubikDirt.ttf',72),fill=(232,214,150),anchor='mm');im=np.ascontiguousarray(np.asarray(q,np.float32));yy,xx=np.mgrid[0:H,0:W]
+    for x,y in((304,343),(368,355)):
+        r=np.hypot((xx-x)/25,(yy-y)/27);im*=(1-.97*(1-sobe(.82,1.08,r)))[...,None];im+=(235*(1-sobe(2.2,4.2,np.hypot(xx-x,yy-y))))[...,None]
+    im*=(1-.45*sobe(140,430,np.hypot(xx-335,yy-380)))[...,None];grava('p4_encara',im)
 def trincas():
     """vidro de 2,6 x 1,6 m. jogo/efeitos/trincas.png: linhas da 1a, 2a e 3a pancada (R, G, B) e o buraco (A). lascas.png: um tom por pedaço de vidro em cada estágio"""
     W,H=1664,1024;rg=np.random.default_rng(12);acc=np.zeros((H,W),np.uint8);L=[];F=[];furo=np.full((H,W),255,np.uint8)
@@ -130,5 +151,5 @@ def faltam():
     for n,f in SALAS.items():
         if not os.path.exists(TEX+n+'.png'):f()
 if __name__=='__main__':
-    for n in(sys.argv[1].split(',') if len(sys.argv)>1 else []):{**SALAS,'trincas':trincas}[n]()
+    for n in(sys.argv[1].split(',') if len(sys.argv)>1 else []):{**SALAS,'trincas':trincas,'vazios':vazios,'encara':encara}[n]()
     faltam()
