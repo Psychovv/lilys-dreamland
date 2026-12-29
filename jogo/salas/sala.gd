@@ -24,7 +24,7 @@ const PASTA_FOTOS := "res://salas/fotos/"
 @export_range(0.0, 1.0) var mau_contato := 0.25
 
 ## Força dos feixes de luz das lâmpadas de cima. 0 desliga.
-@export_range(0.0, 1.0) var feixes := 0.10
+@export_range(0.0, 1.0) var feixes := 0.45
 ## Grãos de poeira no ar, na frente da câmera.
 @export var poeira := 36
 
