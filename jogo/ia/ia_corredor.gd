@@ -16,8 +16,12 @@ signal bateu(ia: IA)
 @export var custo_batida := 4.0
 ## Quanto a raiva cai por segundo quando a câmera está nele.
 @export var calma := 26.0
+## Segundos sem ninguém olhar antes de passar de um estágio para o outro, para não pular na frente da câmera.
+@export var disfarce := 8.0
 
 var raiva := 0.0
+var perto := false ## no segundo estágio, colado na câmera
+var _sozinho := 0.0 ## segundos desde a última olhada
 var corrida := 0.0
 
 
@@ -26,7 +30,7 @@ func local() -> StringName:
 		return StringName("corredor_" + lado.to_lower())
 	if corrida > 0.0:
 		return porta()
-	return StringName(casa + "2") if raiva > 50.0 else casa
+	return StringName(casa + "2") if perto else casa
 
 
 func porta() -> StringName:
@@ -50,6 +54,7 @@ func tique(delta: float) -> void:
 			corrida = 0.0
 			if turno.fechado(lado):
 				raiva = 0.0
+				perto = false
 				bateu.emit(self)
 			else:
 				atacou.emit(self)
@@ -57,6 +62,9 @@ func tique(delta: float) -> void:
 	else:
 		var visto := turno.sendo_visto(casa)
 		raiva = clampf(raiva + (-calma if visto else nivel() * 0.55) * delta, 0.0, 100.0)
+		_sozinho = 0.0 if visto else _sozinho + delta
+		if _sozinho >= disfarce:
+			perto = raiva > 50.0
 		if raiva >= 100.0 and _livre():
 			corrida = tempo_corrida
 			correu.emit(self)

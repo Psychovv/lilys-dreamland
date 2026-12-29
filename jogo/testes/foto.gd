@@ -339,6 +339,7 @@ func cameras(n: Noite = null) -> void:
 			n._trocar_sala(s)
 			if etapa == 1: # a câmera acalma os dois
 				ed.raiva = 99.0
+				ed.perto = true
 				coruja_ia.curiosidade = 90.0
 			n._mostrar()
 			await esperar(1.2)
