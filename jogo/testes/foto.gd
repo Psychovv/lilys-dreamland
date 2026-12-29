@@ -610,3 +610,33 @@ func serie() -> void:
 			n.susto._t = float(Sustos.DURACAO[id]) * (i + 0.5) / 12.0
 			n.susto._quadro()
 			await foto("s_%s_%02d" % [id, i])
+
+
+## O que substitui os avisos escritos: a lâmpada fraca com alguém do outro lado da porta fechada, e o ar abafado.
+func sinais() -> void:
+	var n := await _noite()
+	n._alvo_giro = -0.8
+	n._porta("E")
+	n._luz("E")
+	await esperar(1.2)
+	await foto("porta_fechada_vazia")
+	_por(n, "lola", 3)
+	n._mostrar()
+	for i in 2:
+		await esperar(0.5)
+		await foto("porta_fechada_lola_%d" % i)
+	n._porta("E")
+	n._luz("E")
+	n._alvo_giro = 0.0
+	n._porta("V")
+	for a: float in [40.0, 8.0]:
+		n.turno.ar = a
+		n._abafado = smoothstep(60.0, 5.0, a)
+		await esperar(0.3)
+		await foto("ar_%d" % a)
+	_por(n, "lily", 4)
+	n._porta("V")
+	n._mostrar()
+	n.turno.ar = 100.0
+	await esperar(1.5)
+	await foto("lily_grade")

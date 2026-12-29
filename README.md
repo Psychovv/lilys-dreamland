@@ -24,8 +24,10 @@ Feito em **Godot 4.7.2** com GDScript. Roda no Windows e no Android.
 | Q / E | Porta esquerda / direita |
 | A / D | Luz esquerda / direita |
 | W | Grade da ventilação |
+| S | Vira de costas, para o vidro de trás, e volta |
 | Espaço | Abre e fecha as câmeras |
-| 1 a 9 e 0 | Troca de câmera (0 é a câmera 10) |
+| 1 a 9, 0 e - | Troca de câmera (0 é a câmera 10 e - é a 11) |
+| R | Toca o áudio na câmera aberta |
 | Arrastar, A / D ou setas | Vira a câmera de lado |
 | F | Desliga o telefone |
 | Esc | Pausa |
@@ -51,6 +53,19 @@ O **Manual**, no menu, é o Manual de Sobrevivência do vigia, com 17 páginas p
 
 No começo de cada noite uma funcionária da Starlight Attractions telefona e deixa uma gravação, com legenda. São cinco, com o texto do manual. Dá para desligar no botão ou na tecla F. Os recados da noite aparecem depois da ligação.
 
+## Como o jogo dá as pistas
+
+O jogo não escreve na tela o que está acontecendo. Quem quer saber, olha:
+
+- **Passos**: o som é igual para todos, sem lado e sem distância, chegando ou indo embora. Só diz que alguém andou.
+- **Luz do corredor**: com a porta aberta, mostra quem está lá. Com a porta fechada, a lâmpada fica fraca e falhando se ainda tem alguém do outro lado.
+- **Metal**: a Lily se mexeu na ventilação, para mais perto ou para mais longe. Na grade, só dá para ver os olhos dela.
+- **Ar**: com a grade fechada o ar acaba em 22 segundos. A vista embaça e, no fim, a grade abre sozinha.
+- **Vidro de trás**: unhas no vidro são a coruja. Três pancadas e ele quebra. As trincas ficam até o fim da noite.
+- **Áudio**: toca uma cantiga no alto-falante da câmera aberta e puxa a coruja, se ela estiver na sala vizinha. Gasta 1% de energia, leva 8 segundos para recarregar e falha na terceira vez seguida no mesmo lugar. Encarar ela pelo vidro faz ela demorar mais para bater.
+
+O Ed é a exceção: a corrida dele tem som próprio e lado, porque quase não dá tempo de reagir.
+
 ## Personagens
 
 | Nome | Animal | Como ataca |
@@ -60,9 +75,9 @@ No começo de cada noite uma funcionária da Starlight Attractions telefona e de
 | Kiki | Girafa | Sai do playground e vem pelo corredor e porta da direita. |
 | Ed | Alce | Fica no depósito e corre pelo corredor direito se ninguém olhar a câmera 7. |
 | Robby | Cachorro | Começa na sala de jogos e vem pela esquerda. Só anda quando ninguém está olhando. |
-| (sem nome) | Coruja | Fica na oficina, câmera 5, onde toca uma cantiga de ninar enquanto ela está lá, e vai saindo do escuro em quatro estágios. Se ninguém olhar, ela se arrasta de sala em sala até uma das portas. Enquanto se arrasta, a câmera dali fica sem sinal e só dá para ouvir; quando a imagem volta, ela está lá, parada. Com a porta fechada, arranha e gasta energia. |
+| (sem nome) | Coruja | Fica na oficina, câmera 5, onde toca uma cantiga de ninar, e vai saindo do escuro em quatro estágios. Olhar atrasa, mas não segura. Depois se arrasta pelo corredor dos fundos até o vidro atrás do jogador. Porta não resolve: só o áudio leva ela embora, uma sala por vez, até a cozinha. Enquanto se arrasta, a câmera dali fica sem sinal. |
 
-Quem entra em cada noite: Lola e Kiki na 1, Robby na 2, Lily e Ed na 3, a coruja na 4. A noite dura 6 minutos. Sem energia, a Lily ataca em qualquer noite.
+Quem entra em cada noite: Lola e Kiki na 1, Robby na 2, Lily, Ed e a coruja na 3 (ela só acorda às 2h). A noite dura 6 minutos. Sem energia, a Lily ataca em qualquer noite.
 
 ## Mapa
 
@@ -78,6 +93,7 @@ Quem entra em cada noite: Lola e Kiki na 1, Robby na 2, Lily e Ed na 3, a coruja
 | 8 | Sala de jogos | Robby |
 | 9 | Playground | Kiki |
 | 10 | Cozinha | |
+| 11 | Corredor dos fundos, atrás do escritório | |
 
 ## Onde mexer
 
@@ -116,7 +132,9 @@ Quem entra em cada noite: Lola e Kiki na 1, Robby na 2, Lily e Ed na 3, a coruja
 | Sujeira e sombra das dobras dos bonecos | `jogo/efeitos/boneco.gdshader` |
 | Quanto cada câmera vira | `jogo/salas/*.tscn`, propriedade `vira` (graus para a esquerda e para a direita) |
 | Estágios da coruja | `ESTAGIOS` em `jogo/ia/ia_espreita.gd` |
-| Caminho da coruja e tempo sem sinal | `CAMINHOS`, `tempo_arrasto` e `parada` em `jogo/ia/ia_espreita.gd` |
+| Caminho da coruja, tempo em cada parada e pancadas que o vidro aguenta | `ROTA`, `parada`, `paciencia`, `TRINCAS` em `jogo/ia/ia_espreita.gd` |
+| Preço, recarga e repetições do áudio, e tempo de ar | `custo_audio`, `recarga_audio`, `repeticoes`, `folego` e `respiro` no nó `Turno` |
+| Hora em que a coruja acorda | `coruja_acorda` em `jogo/dados/noites/noite_N.tres` |
 | Volume da cantiga da coruja | `_animar_cantiga` em `jogo/noite/noite.gd` |
 | Nitidez do 3D | `LINHAS_3D` em `jogo/nucleo/tela.gd` |
 
@@ -131,7 +149,7 @@ jogo/             projeto do Godot
   personagens/    modelos 3D, boneco articulado e poses
   ia/             comportamento: ia.gd (base), ia_rota.gd, ia_corredor.gd, ia_espreita.gd
   noite/          turno.gd (regras), noite.gd (imagem e som), susto.gd
-  salas/          as 11 salas em 3D, com luz pré-calculada
+  salas/          as 12 salas em 3D e o fundo do escritório, com luz pré-calculada
   ui/             menu, HUD, manual, opções, noite personalizada, extras e telas de fim
   efeitos/        shaders
   testes/         simulador de partidas e fotos automáticas
@@ -158,6 +176,9 @@ godot --headless --path jogo --fixed-fps 60 --scene res://testes/fluxo.tscn
 
 # salva fotos das telas em /tmp (noite, cameras, menu, manual, ligacao, susto ou apagao)
 godot --path jogo --fixed-fps 60 --scene res://testes/foto.tscn -- noite /tmp
+
+# a luz fraca com alguém atrás da porta, o ar abafado e a Lily na grade
+godot --path jogo --fixed-fps 60 --scene res://testes/foto.tscn -- sinais /tmp
 
 # menu liberado, noite personalizada e extras (aceita em_pe no fim)
 godot --path jogo --fixed-fps 60 --scene res://testes/foto.tscn -- personalizada /tmp
