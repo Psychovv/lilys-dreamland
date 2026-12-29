@@ -199,11 +199,16 @@ def volume(x,sr):
     """100 medidas por segundo."""
     h=sr//100;return np.sqrt(np.maximum(np.convolve(x**2,np.ones(h*2)/(h*2),'same')[::h],1e-12))
 def silencio(e,a,b):
-    """O silêncio em volta do ponto mais baixo entre a e b, em segundos. `e` vem de volume()."""
-    i0=max(0,int(a*100));i1=min(len(e),int(b*100)+1);i=i0+int(e[i0:i1].argmin());lim=max(.0035,e[i]*2.5);c=d=i
-    while c>0 and e[c-1]<lim and i-c<300:c-=1
-    while d<len(e)-1 and e[d+1]<lim and d-i<300:d+=1
-    return c/100,d/100
+    """O maior silêncio entre a e b (ou, se não houver, o ponto mais baixo), em segundos. `e` vem de volume()."""
+    i0=max(0,int(a*100));i1=min(len(e),int(b*100)+1);i=i0+int(e[i0:i1].argmin());lim=max(.0035,e[i]*2.5);maior=(0,i,i);q=i0
+    while q<i1:
+        if e[q]<lim:
+            c=d=q
+            while c>0 and e[c-1]<lim and q-c<300:c-=1
+            while d<len(e)-1 and e[d+1]<lim and d-q<300:d+=1
+            maior=max(maior,(d-c,c,d));q=d
+        q+=1
+    return maior[1]/100,maior[2]/100
 
 def cortar(arquivo,noites):
     """Ouve a gravação, casa as palavras com o TEXTO e guarda cada noite limpa, com os tempos de cada frase e legenda."""
@@ -221,7 +226,7 @@ def cortar(arquivo,noites):
         falta=[f for (f,_),p in zip(F,P) if len(p)<.6*len([w for w in f.split() if letras(w)])]
         if falta:print(f'noite {n}: não achei',falta);continue
         ini=P[0][0][1][0];fim=P[-1][-1][1][1];s=[silencio(e,ini-.45,ini+.05)]
-        for a,b in zip(P,P[1:]):s.append(silencio(e,a[-1][1][1]-.12,b[0][1][0]+.22))
+        for a,b in zip(P,P[1:]):s.append(silencio(e,a[-1][1][1]-.12,max(b[0][1][0]+.22,b[0][1][1]-.1))) # a transcrição costuma pôr a pausa dentro da palavra seguinte
         s.append(silencio(e,fim,fim+.45));z=max(0,s[0][1]-.06);dados=[]
         for (f,_),p,a,b in zip(F,P,s,s[1:]):
             leg=[a[1]];pal=0
