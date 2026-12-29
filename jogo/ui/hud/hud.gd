@@ -32,7 +32,7 @@ var _vira := 0.0 ## -1 a 1: para onde a câmera está virada
 @onready var mapa: Mapa = $Raiz/Mapa
 @onready var barra: BarraMonitor = $Raiz/Barra
 @onready var grade: BotaoPainel = $Raiz/Grade
-@onready var costas: BotaoPainel = $Raiz/Costas ## virar para o vidro de trás
+@onready var costas: BarraMonitor = $Raiz/Costas ## virar para o vidro de trás
 @onready var som: BotaoPainel = $Raiz/Audio
 @onready var ar: Label = $Raiz/Ar
 @onready var botoes := {"pE": $Raiz/PortaE, "lE": $Raiz/LuzE, "pD": $Raiz/PortaD, "lD": $Raiz/LuzD}
@@ -45,8 +45,10 @@ func _ready() -> void:
 	botoes.lE.pressed.connect(func() -> void: luz.emit("E"))
 	botoes.lD.pressed.connect(func() -> void: luz.emit("D"))
 	grade.pressed.connect(func() -> void: porta.emit("V"))
-	barra.pressed.connect(monitor.emit)
-	costas.pressed.connect(virar.emit)
+	for b: Array in [[barra, monitor], [costas, virar]]:
+		(b[0] as BarraMonitor).pressed.connect(func() -> void:
+			if (b[0] as BarraMonitor).clique_vale():
+				(b[1] as Signal).emit())
 	som.pressed.connect(audio.emit)
 	mapa.escolheu.connect(sala.emit)
 	uso.draw.connect(_desenhar_uso)
@@ -87,13 +89,14 @@ func _arrumar() -> void:
 	if Tela.em_pe:
 		var b := Vector2((t.x - 2 * m - 3 * 12) / 4.0, 138)
 		var y := t.y - m - 92 - 14 - b.y
-		_por(barra, Vector2(m, t.y - m - 92), Vector2(t.x - 2 * m, 92))
+		var meia := (t.x - 2 * m - 12) / 2.0
+		_por(barra, Vector2(m, t.y - m - 92), Vector2(t.x - 2 * m if mapa.visible else meia, 92))
+		_por(costas, Vector2(m + meia + 12, t.y - m - 92), Vector2(meia, 92))
 		_por(botoes.pE, Vector2(m, y), b)
 		_por(botoes.lE, Vector2(m + b.x + 12, y), b)
 		_por(botoes.lD, Vector2(m + (b.x + 12) * 2, y), b)
 		_por(botoes.pD, Vector2(m + (b.x + 12) * 3, y), b)
-		_por(grade, Vector2(t.x / 2 - 186, y - 12 - 116), Vector2(180, 116))
-		_por(costas, Vector2(t.x / 2 + 6, y - 12 - 116), Vector2(180, 116))
+		_por(grade, Vector2(t.x / 2 - 90, y - 12 - 116), Vector2(180, 116))
 		_por(mapa, Vector2(m + 10, t.y - m - 92 - 30 - (t.x - 2 * m) * Mapa.PROPORCAO), Vector2(t.x - 2 * m - 20, (t.x - 2 * m) * Mapa.PROPORCAO))
 		_por(som, Vector2(t.x - m - 10 - 150, mapa.position.y - 112), Vector2(150, 104))
 		_por(recado, Vector2(m, topo + 130), Vector2(t.x - 2 * m, 120))
@@ -106,8 +109,11 @@ func _arrumar() -> void:
 		_por(botoes.lE, Vector2(esq, y + b.y + 12), b)
 		_por(botoes.pD, Vector2(t.x - esq - b.x, y), b)
 		_por(botoes.lD, Vector2(t.x - esq - b.x, y + b.y + 12), b)
-		_por(grade, Vector2(t.x / 2 - 260 - 16 - 128, t.y - m - 96), Vector2(128, 96))
-		_por(costas, Vector2(t.x / 2 + 260 + 16, t.y - m - 96), Vector2(128, 96))
+		# a grade e as duas barras, lado a lado no meio
+		var w := minf(480.0, (t.x - 2 * esq - 128 - 2 * 16) / 2.0)
+		var x := t.x / 2 - (128 + 16 + w + 16 + w) / 2.0
+		_por(grade, Vector2(x, t.y - m - 96), Vector2(128, 96))
+		_por(costas, Vector2(x + 128 + 16 + w + 16, t.y - m - 66), Vector2(w, 66))
 		var l := minf(500.0, t.x * 0.42)
 		_por(mapa, Vector2(t.x - esq - l, t.y - m - l * Mapa.PROPORCAO), Vector2(l, l * Mapa.PROPORCAO))
 		if mapa.visible:
@@ -116,12 +122,14 @@ func _arrumar() -> void:
 			_por(som, Vector2(t.x - esq - l - 24 - 128, t.y - m - 96), Vector2(128, 96))
 			_por(recado, Vector2(esq, t.y - m - 66 - 112), Vector2(t.x - 2 * esq - l - 24 - 144, 96))
 		else:
-			_por(barra, Vector2(t.x / 2 - 260, t.y - m - 66), Vector2(520, 66))
+			_por(barra, Vector2(x + 128 + 16, t.y - m - 66), Vector2(w, 66))
 			_por(recado, Vector2(t.x / 2 - 330, t.y - m - 66 - 112), Vector2(660, 96))
 		_por($Raiz/Pausar, Vector2(esq, topo + 78), Vector2(56, 48))
 		_por($Raiz/Desligar, Vector2(esq + 68, topo + 78), Vector2(210, 48))
 	_por($Raiz/SemSinal, Vector2(0, t.y * (0.24 if Tela.em_pe else 0.32)), Vector2(t.x, 60))
 	_por(nome_sala, mapa.position - Vector2(0, 54), Vector2(mapa.size.x, 48))
+	for b: BarraMonitor in [barra, costas]:
+		b.armada = false # a barra pode ter ido parar debaixo do mouse
 
 
 func _por(c: Control, p: Vector2, s: Vector2) -> void:
@@ -142,8 +150,7 @@ func atualizar() -> void:
 	grade.ligado = turno.fechado("V")
 	grade.visible = not no_monitor and not turno.costas
 	costas.visible = not no_monitor
-	costas.ligado = turno.costas
-	costas.texto = "Voltar" if turno.costas else "Virar"
+	costas.aberto = turno.costas
 	som.visible = no_monitor
 	if mapa.visible != no_monitor:
 		mapa.visible = no_monitor
@@ -269,6 +276,19 @@ func pausar() -> void:
 func _notification(o: int) -> void:
 	if (o == NOTIFICATION_APPLICATION_PAUSED or o == NOTIFICATION_WM_GO_BACK_REQUEST) and is_inside_tree() and visible and not get_tree().paused:
 		pausar()
+
+
+## Como no FNaF: passar o mouse na barra já abre as câmeras ou vira. O toque do celular não conta, nem quem está arrastando a câmera.
+func _input(ev: InputEvent) -> void:
+	if not ev is InputEventMouseMotion or ev.device == InputEvent.DEVICE_ID_EMULATION or turno == null:
+		return
+	for b: Array in [[barra, monitor], [costas, virar]]:
+		var c: BarraMonitor = b[0]
+		if not c.is_visible_in_tree() or not visible or get_tree().paused or ev.button_mask:
+			c.armada = false
+		elif c.passar(c.get_global_rect().has_point(ev.position)):
+			(b[1] as Signal).emit()
+			return
 
 
 func _unhandled_input(ev: InputEvent) -> void:
