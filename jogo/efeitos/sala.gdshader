@@ -49,6 +49,9 @@ float sombra_do_vulto(vec3 q, vec4 pe, vec4 cabeca, vec3 luz) {
 	return 1.0 - max(direta * 0.80, encosta * 0.55) * cabeca.w;
 }
 
+// a textura de sujeira não emenda: espelhada a cada volta, a emenda some
+float manchas(vec2 q) { return texture(sujeira, 1.0 - abs(mod(q, 2.0) - 1.0)).r; }
+
 void vertex() {
 	pos = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz;
 }
@@ -67,7 +70,7 @@ void fragment() {
 	} else {
 		vec3 p = pow(abs(normalize(cross(dFdx(pos), dFdy(pos)))) + 0.001, vec3(4.0));
 		p /= p.x + p.y + p.z;
-		float s = texture(sujeira, pos.zy * 0.55).r * p.x + texture(sujeira, pos.xz * 0.55).r * p.y + texture(sujeira, pos.xy * 0.55).r * p.z;
+		float s = manchas(pos.zy * 0.55) * p.x + manchas(pos.xz * 0.55) * p.y + manchas(pos.xy * 0.55) * p.z;
 		c *= mix(0.42, 1.12, smoothstep(0.25, 0.75, s));
 	}
 	vec3 l = ler(luz_base, UV2) * forca_base + vec3(0.35, 0.4, 0.6) * ambiente;
