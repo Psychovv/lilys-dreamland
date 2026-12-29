@@ -55,8 +55,8 @@ const POSES := {
 		# cara colada na câmera do duto, metade no escuro
 		&"duto2": {"engatinha": true, "luz": Vector3(104, 12, 4.5), "pose": {
 			"antebracoE": Vector3(-20, 0, 0), "antebracoD": Vector3(-55, 0, 0), "cabeca": Vector3(6, -15, 0), "boca": Vector3(6, 0, 0), "palp": Vector3(6, 0, 0)}},
-		# espia pelo canto da ventilação, com metade do rosto. O corpo fica no escuro
-		&"grade": {"luz": Vector3(-70, 4, 0.7), "cor": Color(1, 0.86, 0.70), "brilho": 0.15, "pose": {
+		# espia pelo canto da ventilação: os olhos acesos e um fio de contorno. O corpo fica no escuro
+		&"grade": {"escuro": true, "luz": Vector3(-128, 20, 0.7), "cor": Color(1, 0.86, 0.70), "brilho": 1.3, "pose": {
 			"quadril": Vector3(80, 0, 0), "pescoco": Vector3(-16, 0, 0), "cabeca": Vector3(3, 26, 0), "boca": Vector3(8, 0, 0),
 			"bracoE": Vector3(-14, 0, 0), "antebracoE": Vector3(-20, 0, 0), "bracoD": Vector3(-14, 0, 0), "antebracoD": Vector3(-20, 0, 0)}},
 		# no escuro do duto, só os olhos acesos
@@ -176,16 +176,14 @@ const POSES := {
 			"bracoE": Vector3(-34, 14, 0), "antebracoE": Vector3(-50, 0, 8), "bracoD": Vector3(-70, 0, 0), "antebracoD": Vector3(-36, 0, 0)}},
 		# largada no chão onde a imagem voltou, com a cabeça deitada demais
 		&"cozinha": {"rasteja": true, "brilho": 0.25, "luz": Vector3(-40, 68, 3.6), "pose": {"cabeca": Vector3(0, 84, 0), "boca": Vector3(10, 0, 0)}},
-		&"salao": {"rasteja": true, "brilho": 0.25, "luz": Vector3(-40, 50, 5.4), "pose": {"cabeca": Vector3(-8, 104, 0)}},
-		&"corredor_e": {"rasteja": true, "brilho": 0.25, "luz": Vector3(-60, 60, 4.0), "pose": {"cabeca": Vector3(0, 70, 0), "boca": Vector3(14, 0, 0)}},
-		&"corredor_d": {"rasteja": true, "brilho": 0.25, "luz": Vector3(60, 60, 4.0), "pose": {"cabeca": Vector3(0, -110, 0), "boca": Vector3(14, 0, 0)}},
-		# nas portas só aparece um pedaço
-		# esquerda: ainda no chão, metade da cara encostada no piso e a garra já do lado de dentro
-		&"porta_e": {"rasteja": true, "brilho": 0.2, "luz": Vector3(70, 40, 3.0), "pose": {"cabeca": Vector3(0, 80, 0), "boca": Vector3(12, 0, 0)}},
-		# direita: subiu no batente, a cabeça desce de ponta-cabeça
-		&"porta_d": {"baixa": 0.052, "agacha": true, "brilho": 0.2, "luz": Vector3(-70, 20, 3.0), "pose": {
-			"tronco": Vector3(16, -30, 0), "pescoco": Vector3(0, -24, 0), "cabeca": Vector3(3, -158, 0), "boca": Vector3(12, 0, 0),
-			"bracoE": Vector3(-46, 16, 0), "antebracoE": Vector3(-44, 0, 0), "bracoD": Vector3(4, 0, 0), "antebracoD": Vector3(-14, 0, 0)}},
+		&"corredor_f": {"rasteja": true, "brilho": 0.25, "luz": Vector3(-60, 60, 4.0), "pose": {"cabeca": Vector3(0, 78, 0), "boca": Vector3(14, 0, 0)}},
+		# atrás do vidro, de pé: só o contorno, os olhos e a garra encostada
+		&"vidro": {"escuro": true, "brilho": 1.2, "luz": Vector3(-142, 40, 12.0), "agacha": true, "pose": {
+			"tronco": Vector3(14, -6, 0), "cabeca": Vector3(4, 24, 0), "boca": Vector3(10, 0, 0),
+			"bracoE": Vector3(-128, -10, 0), "antebracoE": Vector3(-30, 0, 0), "maoE": Vector3(-30, 0, 0), "bracoD": Vector3(-20, -10, 0), "antebracoD": Vector3(-40, 0, 0)}},
+		# desce por cima da vidraça, de ponta-cabeça
+		&"vidro.b": {"escuro": true, "brilho": 1.2, "luz": Vector3(140, 24, 12.0), "pose": {
+			"cabeca": Vector3(4, -14, 0), "boca": Vector3(16, 0, 0), "bracoE": Vector3(-10, 30, 0), "bracoD": Vector3(-92, 24, 0), "antebracoD": Vector3(-34, 0, 0)}},
 	},
 }
 
