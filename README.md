@@ -44,7 +44,7 @@ Ao passar da noite 5, o vigia recebe o envelope de agradecimento da Starlight, c
 Quem passa da noite 5 também ganha dois itens no menu:
 
 - **Noite personalizada**: escolha o nível de cada personagem, de 0 (fora) a 20, ou use os atalhos. Segurar o + ou o − corre os números. O jogo guarda os níveis e a maior dificuldade vencida, e vencer com todos no 20 dá mais uma estrela no menu. Sem energia, a Lily vem mesmo no 0.
-- **Desafios** da noite personalizada: bateria velha (começa com 80% de energia), fiação ruim (o disjuntor cai 4 vezes) e alto-falante gasto (o áudio demora o dobro para voltar).
+- **Desafios** da noite personalizada: bateria velha (começa com 92% de energia), fiação ruim (o disjuntor cai 4 vezes) e alto-falante gasto (o áudio demora 12 segundos para voltar).
 - **Extras**: os bonecos de perto. Arraste para girar, use a roda do mouse ou dois dedos para aproximar, troque a pose, ouça o som de cada um e veja os sustos (a Lily tem dois).
 
 | | |

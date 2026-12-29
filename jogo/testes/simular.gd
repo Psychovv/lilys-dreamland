@@ -28,6 +28,7 @@ func _ready() -> void:
 			print("%s noite %d: %d/%d vitórias, sobra %d%% de energia, a coruja bate %.1f vezes no vidro, derrotas %s" % [modo, n, vitorias, vezes, energia / maxi(1, vitorias), float(batidas) / vezes, causas])
 			falhou = falhou or (modo == "atento" and n == 1 and vitorias < vezes * 0.8) or (modo in ["parado", "so_ouve"] and n > 1 and vitorias > vezes * 0.25)
 	falhou = not _conferir_personalizada(vezes) or falhou
+	falhou = not _conferir_desafios(vezes) or falhou
 	print("FALHOU" if falhou else "OK")
 	get_tree().quit(1 if falhou else 0)
 
@@ -36,6 +37,9 @@ func _ready() -> void:
 func _conferir_personalizada(vezes: int) -> bool:
 	var certo := true
 	var guardados := Estado.niveis.duplicate()
+	var ligados := Estado.desafios.duplicate()
+	for d: String in ligados:
+		Estado.desafios[d] = false
 	for nivel: int in [0, 5, 10, 15, 20]:
 		for id: String in Estado.niveis:
 			Estado.niveis[id] = nivel
@@ -52,6 +56,30 @@ func _conferir_personalizada(vezes: int) -> bool:
 			print("%s personalizada, todos no %d: %d/%d vitórias, sobra %d%% de energia, derrotas %s" % [modo, nivel, vitorias, vezes, energia / maxi(1, vitorias), causas])
 			certo = certo and (vitorias > 0 if nivel == 0 or modo == "atento" else vitorias == 0) # o 20 em todos tem que ser possível
 	Estado.niveis = guardados
+	Estado.desafios = ligados
+	return certo
+
+
+## Cada desafio sozinho e os três juntos, com os níveis da noite 5 e com todos no 20. Na noite 5, todos têm que dar para vencer.
+func _conferir_desafios(vezes: int) -> bool:
+	var certo := true
+	var guardados := [Estado.niveis, Estado.desafios]
+	for niveis: Dictionary in [NoiteConfig.NOITE_5, {"lily": 20, "lola": 20, "kiki": 20, "ed": 20, "cao": 20, "coruja": 20}]:
+		Estado.niveis = niveis.duplicate()
+		for quais: Array in [["bateria"], ["fiacao"], ["alto_falante"], ["bateria", "fiacao", "alto_falante"]]:
+			Estado.desafios = {"bateria": false, "fiacao": false, "alto_falante": false}
+			for d: String in quais:
+				Estado.desafios[d] = true
+			var vitorias := 0
+			var energia := 0.0
+			for i in vezes:
+				var r := _jogar(Estado.PERSONALIZADA, "atento")
+				vitorias += int(r.venceu)
+				energia += r.energia if r.venceu else 0.0
+			print("desafios %s, dificuldade %d: %d/%d vitórias, sobra %d%%" % [quais, Estado.soma_niveis(), vitorias, vezes, energia / maxi(1, vitorias)])
+			certo = certo and (vitorias > 0 or niveis != NoiteConfig.NOITE_5)
+	Estado.niveis = guardados[0]
+	Estado.desafios = guardados[1]
 	return certo
 
 
