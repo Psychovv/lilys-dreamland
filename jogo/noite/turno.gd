@@ -8,9 +8,12 @@ signal energia_acabou
 signal alguem_moveu(id: String, de: StringName, para: StringName)
 signal ed_correu
 signal ed_bateu
-signal coruja_saiu(lado: String)
+signal coruja_saiu
 signal coruja_arrastou(lugar: StringName)
-signal coruja_arranhou(lado: String)
+signal coruja_bateu(trincas: int)
+signal audio_tocou(sala: StringName, atraiu: bool)
+signal audio_falhou(sala: StringName)
+signal ar_acabou
 signal atacado(id: String)
 signal venceu
 
@@ -19,6 +22,14 @@ const HORAS := 6
 @export var segundos_por_hora := 60.0
 ## Porcentagem de energia gasta por segundo para cada ponto de uso.
 @export var gasto := 0.095
+## Energia que cada áudio gasta, e segundos até poder tocar outro.
+@export var custo_audio := 1.0
+@export var recarga_audio := 8.0
+## Vezes seguidas que o áudio funciona na mesma sala. Depois falha, até tocar em outra.
+@export var repeticoes := 2
+## Segundos de grade fechada até faltar ar, e de grade aberta até ele voltar todo.
+@export var folego := 22.0
+@export var respiro := 16.0
 
 var numero := 1
 var config: NoiteConfig
@@ -28,10 +39,15 @@ var energia := 100.0
 var portas := {"E": false, "D": false, "V": false}
 var luz := ""              ## "", "E" ou "D"
 var monitor := false
+var costas := false        ## virado para o vidro de trás
+var recarga := 0.0         ## segundos até o áudio poder tocar de novo
+var ar := 100.0
 var sala: StringName = &"palco"
 var ativo := false
 var sem_energia := false
 var ias: Array[IA] = []
+var _ultima_isca: StringName
+var _seguidas := 0
 
 
 func comecar(n: int) -> void:
@@ -43,6 +59,11 @@ func comecar(n: int) -> void:
 	portas = {"E": false, "D": false, "V": false}
 	luz = ""
 	monitor = false
+	costas = false
+	recarga = 0.0
+	ar = 100.0
+	_ultima_isca = &""
+	_seguidas = 0
 	sem_energia = false
 	ias.clear()
 	for ia: IA in get_children():
@@ -55,9 +76,9 @@ func comecar(n: int) -> void:
 				ia.correu.connect(func(_i: IA) -> void: ed_correu.emit())
 				ia.bateu.connect(_ao_bater)
 			elif ia is IAEspreita:
-				ia.saiu.connect(func(_i: IA, lado: String) -> void: coruja_saiu.emit(lado))
+				ia.saiu.connect(func(_i: IA) -> void: coruja_saiu.emit())
 				ia.arrastou.connect(func(_i: IA, lugar: StringName) -> void: coruja_arrastou.emit(lugar))
-				ia.arranhou.connect(_ao_arranhar)
+				ia.bateu.connect(func(_i: IA, trincas: int) -> void: coruja_bateu.emit(trincas))
 	ativo = true
 
 
@@ -76,22 +97,17 @@ func _ao_bater(ia: IA) -> void:
 	ed_bateu.emit()
 
 
-func _ao_arranhar(ia: IA, lado: String) -> void:
-	energia = maxf(1.0, energia - (ia as IAEspreita).custo)
-	coruja_arranhou.emit(lado)
-
-
 func fechado(lado: String) -> bool:
 	return portas[lado]
 
 
 func alternar_porta(lado: String) -> void:
-	if ativo and not sem_energia:
+	if ativo and not sem_energia and not costas:
 		portas[lado] = not portas[lado]
 
 
 func alternar_luz(lado: String) -> void:
-	if ativo and not sem_energia:
+	if ativo and not sem_energia and not costas:
 		luz = "" if luz == lado else lado
 
 
@@ -100,6 +116,33 @@ func abrir_monitor(valor: bool) -> void:
 		monitor = valor
 		if valor:
 			luz = ""
+			costas = false
+
+
+## De costas não dá para mexer em porta, luz nem grade.
+func virar(valor: bool) -> void:
+	if ativo and not sem_energia and not monitor:
+		costas = valor
+		if valor:
+			luz = ""
+
+
+## Toca a cantiga no alto-falante da câmera aberta, para chamar a coruja.
+func tocar_audio() -> void:
+	if not ativo or sem_energia or not monitor or recarga > 0.0:
+		return
+	recarga = recarga_audio
+	energia = maxf(0.1, energia - custo_audio)
+	_seguidas = _seguidas + 1 if sala == _ultima_isca else 1
+	_ultima_isca = sala
+	if _seguidas > repeticoes:
+		audio_falhou.emit(sala)
+		return
+	var atraiu := false
+	for ia in ias:
+		if ia is IAEspreita:
+			atraiu = ia.ouvir(sala) or atraiu
+	audio_tocou.emit(sala, atraiu)
 
 
 func uso() -> int:
@@ -163,12 +206,18 @@ func tique(delta: float) -> void:
 	if sem_energia:
 		return
 	energia -= gasto * config.gasto * uso() * delta
+	recarga = maxf(0.0, recarga - delta)
+	ar = clampf(ar + (-100.0 / folego if portas["V"] else 100.0 / respiro) * delta, 0.0, 100.0)
+	if ar <= 0.0:
+		portas["V"] = false
+		ar_acabou.emit()
 	if energia <= 0.0:
 		energia = 0.0
 		sem_energia = true
 		portas = {"E": false, "D": false, "V": false}
 		luz = ""
 		monitor = false
+		costas = false
 		energia_acabou.emit()
 		return
 	for ia in ias:

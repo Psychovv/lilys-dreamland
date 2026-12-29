@@ -26,6 +26,12 @@ mouse_filter = 2
 theme_type_variation = &"Mono"
 horizontal_alignment = 0
 
+[node name="Ar" type="Label" parent="Raiz"]
+visible = false
+layout_mode = 0
+mouse_filter = 2
+theme_type_variation = &"Mono"
+
 [node name="Hora" type="Label" parent="Raiz"]
 layout_mode = 0
 mouse_filter = 2
@@ -121,6 +127,21 @@ script = ExtResource("3")
 texto = "Grade"
 tecla = "W"
 cor = Color(0.95, 0.18, 0.16, 1)
+
+[node name="Costas" type="TextureButton" parent="Raiz"]
+layout_mode = 0
+script = ExtResource("3")
+texto = "Virar"
+tecla = "S"
+cor = Color(0.55, 0.75, 1, 1)
+
+[node name="Audio" type="TextureButton" parent="Raiz"]
+visible = false
+layout_mode = 0
+script = ExtResource("3")
+texto = "Áudio"
+tecla = "R"
+cor = Color(0.52, 0.72, 0.06, 1)
 
 [node name="Barra" type="TextureButton" parent="Raiz"]
 layout_mode = 0

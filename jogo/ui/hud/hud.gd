@@ -8,11 +8,13 @@ signal luz(lado: String)
 signal monitor
 signal sala(id: StringName)
 signal desligar
+signal virar
+signal audio
 signal sair
 
 var turno: Turno
 var _fila: PackedStringArray = []
-var _tempo_legenda := 0.0
+var _tempo_recado := 0.0
 var _fala := "" ## legenda da ligação
 var _em_chamada := false
 var _letras := 0.0
@@ -30,6 +32,9 @@ var _vira := 0.0 ## -1 a 1: para onde a câmera está virada
 @onready var mapa: Mapa = $Raiz/Mapa
 @onready var barra: BarraMonitor = $Raiz/Barra
 @onready var grade: BotaoPainel = $Raiz/Grade
+@onready var costas: BotaoPainel = $Raiz/Costas ## virar para o vidro de trás
+@onready var som: BotaoPainel = $Raiz/Audio
+@onready var ar: Label = $Raiz/Ar
 @onready var botoes := {"pE": $Raiz/PortaE, "lE": $Raiz/LuzE, "pD": $Raiz/PortaD, "lD": $Raiz/LuzD}
 @onready var pausa: Control = $Pausa
 
@@ -41,6 +46,8 @@ func _ready() -> void:
 	botoes.lD.pressed.connect(func() -> void: luz.emit("D"))
 	grade.pressed.connect(func() -> void: porta.emit("V"))
 	barra.pressed.connect(monitor.emit)
+	costas.pressed.connect(virar.emit)
+	som.pressed.connect(audio.emit)
 	mapa.escolheu.connect(sala.emit)
 	uso.draw.connect(_desenhar_uso)
 	vira.draw.connect(_desenhar_vira)
@@ -72,6 +79,7 @@ func _arrumar() -> void:
 	energia.position = Vector2(esq, topo)
 	uso.position = Vector2(esq, topo + 40)
 	uso.size = Vector2(230, 30)
+	ar.position = Vector2(esq + 178, topo + 42)
 	_por(hora, Vector2(t.x - esq - 220, topo - 8), Vector2(220, 54))
 	_por(noite, Vector2(t.x - esq - 220, topo + 42), Vector2(220, 34))
 	_por(rec, Vector2(t.x / 2 - 60, topo), Vector2(120, 34))
@@ -84,8 +92,10 @@ func _arrumar() -> void:
 		_por(botoes.lE, Vector2(m + b.x + 12, y), b)
 		_por(botoes.lD, Vector2(m + (b.x + 12) * 2, y), b)
 		_por(botoes.pD, Vector2(m + (b.x + 12) * 3, y), b)
-		_por(grade, Vector2(t.x / 2 - 90, y - 12 - 116), Vector2(180, 116))
+		_por(grade, Vector2(t.x / 2 - 186, y - 12 - 116), Vector2(180, 116))
+		_por(costas, Vector2(t.x / 2 + 6, y - 12 - 116), Vector2(180, 116))
 		_por(mapa, Vector2(m + 10, t.y - m - 92 - 30 - (t.x - 2 * m) * Mapa.PROPORCAO), Vector2(t.x - 2 * m - 20, (t.x - 2 * m) * Mapa.PROPORCAO))
+		_por(som, Vector2(t.x - m - 10 - 150, mapa.position.y - 112), Vector2(150, 104))
 		_por(recado, Vector2(m, topo + 130), Vector2(t.x - 2 * m, 120))
 		_por($Raiz/Pausar, Vector2(t.x / 2 - 32, topo + 38), Vector2(64, 56))
 		_por($Raiz/Desligar, Vector2(esq, topo + 78), Vector2(210, 48))
@@ -97,12 +107,14 @@ func _arrumar() -> void:
 		_por(botoes.pD, Vector2(t.x - esq - b.x, y), b)
 		_por(botoes.lD, Vector2(t.x - esq - b.x, y + b.y + 12), b)
 		_por(grade, Vector2(t.x / 2 - 260 - 16 - 128, t.y - m - 96), Vector2(128, 96))
-		var l := minf(440.0, t.x * 0.40)
+		_por(costas, Vector2(t.x / 2 + 260 + 16, t.y - m - 96), Vector2(128, 96))
+		var l := minf(500.0, t.x * 0.42)
 		_por(mapa, Vector2(t.x - esq - l, t.y - m - l * Mapa.PROPORCAO), Vector2(l, l * Mapa.PROPORCAO))
 		if mapa.visible:
 			# com o monitor aberto, a barra e os recados saem de baixo do mapa
-			_por(barra, Vector2(esq, t.y - m - 66), Vector2(t.x - 2 * esq - l - 24, 66))
-			_por(recado, Vector2(esq, t.y - m - 66 - 112), Vector2(t.x - 2 * esq - l - 24, 96))
+			_por(barra, Vector2(esq, t.y - m - 66), Vector2(t.x - 2 * esq - l - 24 - 144, 66))
+			_por(som, Vector2(t.x - esq - l - 24 - 128, t.y - m - 96), Vector2(128, 96))
+			_por(recado, Vector2(esq, t.y - m - 66 - 112), Vector2(t.x - 2 * esq - l - 24 - 144, 96))
 		else:
 			_por(barra, Vector2(t.x / 2 - 260, t.y - m - 66), Vector2(520, 66))
 			_por(recado, Vector2(t.x / 2 - 330, t.y - m - 66 - 112), Vector2(660, 96))
@@ -122,13 +134,17 @@ func atualizar() -> void:
 		return
 	var no_monitor := turno.monitor
 	for b: String in botoes:
-		botoes[b].visible = not no_monitor
+		botoes[b].visible = not no_monitor and not turno.costas
 	botoes.pE.ligado = turno.fechado("E")
 	botoes.pD.ligado = turno.fechado("D")
 	botoes.lE.ligado = turno.luz == "E"
 	botoes.lD.ligado = turno.luz == "D"
 	grade.ligado = turno.fechado("V")
-	grade.visible = not no_monitor
+	grade.visible = not no_monitor and not turno.costas
+	costas.visible = not no_monitor
+	costas.ligado = turno.costas
+	costas.texto = "Voltar" if turno.costas else "Virar"
+	som.visible = no_monitor
 	if mapa.visible != no_monitor:
 		mapa.visible = no_monitor
 		_arrumar()
@@ -151,7 +167,7 @@ func apagar() -> void:
 
 func recados(lista: PackedStringArray) -> void:
 	_fila = lista.duplicate()
-	_tempo_legenda = 0.8
+	_tempo_recado = 0.8
 
 
 ## Começo e fim da ligação: mostra o botão de desligar e segura os recados.
@@ -160,10 +176,10 @@ func chamada(ativa: bool) -> void:
 	$Raiz/Desligar.visible = ativa
 
 
-## O que ela está dizendo agora. Avisos do jogo passam na frente e depois a legenda volta.
+## O que ela está dizendo agora.
 func fala(texto: String) -> void:
 	_fala = texto
-	if _tempo_legenda <= 0.0:
+	if _tempo_recado <= 0.0:
 		_mostrar_fala()
 
 
@@ -173,11 +189,9 @@ func _mostrar_fala() -> void:
 	_letras = -1.0
 
 
-func legenda(texto: String, tempo: float) -> void:
-	recado.text = texto
-	recado.visible_characters = -1
-	_letras = -1.0
-	_tempo_legenda = tempo
+## A lâmpada do botão acompanha a do corredor.
+func fraca(lado: String, valor: bool) -> void:
+	botoes["l" + lado].fraco = valor
 
 
 func _process(delta: float) -> void:
@@ -187,11 +201,15 @@ func _process(delta: float) -> void:
 	energia.modulate = Color(1, 0.4, 0.35) if turno.energia < 20.0 else Color.WHITE
 	rec.visible = turno.monitor and fmod(Time.get_ticks_msec() / 1000.0, 1.2) < 0.7
 	uso.queue_redraw()
+	som.carga = 1.0 - turno.recarga / turno.recarga_audio
+	ar.visible = turno.ar < 97.0
+	ar.text = "Ar %d%%" % ceili(turno.ar)
+	ar.modulate = Color(1, 0.4, 0.35) if turno.ar < 45.0 else Color.WHITE
 	if _letras >= 0.0 and recado.text != "":
 		_letras += delta * 34.0
 		recado.visible_characters = int(_letras)
-	_tempo_legenda -= delta
-	if _tempo_legenda <= 0.0:
+	_tempo_recado -= delta
+	if _tempo_recado <= 0.0:
 		if _em_chamada:
 			if recado.text != _fala:
 				_mostrar_fala()
@@ -202,7 +220,7 @@ func _process(delta: float) -> void:
 			_fila.remove_at(0)
 			_letras = 0.0
 			recado.visible_characters = 0
-			_tempo_legenda = 2.6 + recado.text.length() * 0.062
+			_tempo_recado = 2.6 + recado.text.length() * 0.062
 
 
 func _desenhar_uso() -> void:

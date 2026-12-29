@@ -11,4 +11,5 @@ ed = 3.5
 cao = 5.0
 coruja = 3.0
 folga = 0.0
+gasto = 0.85
 recados = PackedStringArray("Última noite.", "Ela perguntou o seu nome.")

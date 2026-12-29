@@ -14,6 +14,7 @@ uniform float falha = 0.0; // 1: a câmera ficou sem sinal
 uniform float chiado = 0.0;    // 0 a 1
 uniform float escuro = 0.0;    // 0 a 1
 uniform float vermelho = 0.0;
+uniform float abafado = 0.0;   // 0 a 1: falta de ar. A vista embaça, ondula e fecha nas bordas
 uniform float panorama = 0.16; // 0 desliga
 uniform float saturacao = 0.62;
 uniform float grao = 0.05;
@@ -66,6 +67,8 @@ void fragment() {
 	float pulo = step(0.985, r(vec2(linha, t))) * (0.25 * chiado + 0.008 * camera);
 	uv.x += pulo * (r(vec2(t, linha)) - 0.5);
 
+	uv += abafado * vec2(sin(uv.y * 7.0 + TIME * 1.1), cos(uv.x * 6.0 + TIME * 0.9)) * 0.006;
+
 	// caindo, a imagem rasga em faixas e escorrega antes de sumir
 	uv.x += falha * (r(vec2(floor(uv.y * 14.0), t)) - 0.5) * 0.5;
 	uv.y = mix(uv.y, fract(uv.y + falha * 0.7), step(0.02, falha));
@@ -75,6 +78,7 @@ void fragment() {
 	c.r = textureLod(tela, uv + d * k, 0.0).r;
 	c.b = textureLod(tela, uv - d * k, 0.0).b;
 	c = mix(c, mole(uv, SCREEN_PIXEL_SIZE, lente), camera);
+	c = mix(c, mole(uv, SCREEN_PIXEL_SIZE, 9.0) * 0.5 + textureLod(tela, uv, 3.0).rgb * 0.5, abafado * 0.9);
 	vec3 perto = textureLod(tela, uv, 1.6).rgb;
 	if (abs(borra_giro) + abs(borra_zoom) + abs(borra_anda.x) + abs(borra_anda.y) > 0.004) {
 		c = em_movimento(uv, SCREEN_PIXEL_SIZE);
@@ -126,6 +130,7 @@ void fragment() {
 	c += n * grao;
 	c = mix(c, c * vec3(1.35, 0.35, 0.35), vermelho);
 	c *= 1.0 - smoothstep(0.16, 0.92, length(d * vec2(1.0, 0.92)) * 1.28) * vinheta;
+	c *= 1.0 - abafado * (0.25 + 0.12 * sin(TIME * 2.1)) * smoothstep(0.05, 0.6, length(d)) * 2.2;
 	c *= 1.0 - escuro;
 	COLOR = vec4(max(c, vec3(0.0)), 1.0);
 }

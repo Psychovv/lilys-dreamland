@@ -10,4 +10,4 @@ kiki = 1.0
 ed = -10.0
 cao = -10.0
 folga = 40.0
-recados = PackedStringArray("Abra as câmeras e veja onde cada um está. Arraste a imagem para virar elas de lado.", "A luz do corredor mostra quem está na porta. Se tiver alguém, feche.", "Porta, luz, grade e câmera gastam energia. Não deixe acabar.")
+recados = PackedStringArray("Abra as câmeras e veja onde cada um está. Arraste a imagem para virar elas de lado.", "Ouviu passos? Pode ser alguém chegando ou indo embora, de qualquer lado. Olhe os dois.", "A luz do corredor mostra quem está na porta. Se tiver alguém, feche.", "Com a porta fechada, acenda a luz de novo. Se ela ficar fraca e falhando, ainda tem alguém ali.", "Porta, luz, grade e câmera gastam energia. Não deixe acabar.")

@@ -1,8 +1,8 @@
 extends Node
 ## Joga noites inteiras só com as regras (sem imagem) para medir a dificuldade.
 ##   godot --headless --scene res://testes/simular.tscn -- [partidas]
-## "atento" usa só o que um jogador percebe; "ignora_coruja" faz tudo menos
-## abrir a câmera 5. "parado" não faz nada.
+## "atento" usa só o que um jogador percebe; "ignora_coruja" faz tudo menos tocar o áudio;
+## "so_ouve" nunca olha: ouviu passos, fecha as duas portas por um tempo, ouviu metal, fecha a grade. "parado" não faz nada.
 
 const PASSO := 0.05
 
@@ -11,22 +11,22 @@ func _ready() -> void:
 	var a := OS.get_cmdline_user_args()
 	var vezes := int(a[0]) if a.size() > 0 else 20
 	var falhou := not _conferir_coruja()
-	for modo: String in ["atento", "ignora_coruja", "parado"]:
+	for modo: String in ["atento", "ignora_coruja", "so_ouve", "parado"]:
 		for n in range(1, Estado.TOTAL_NOITES + 1):
 			var vitorias := 0
 			var energia := 0.0
 			var causas := {}
-			var saidas := 0
+			var batidas := 0
 			for i in vezes:
 				var r := _jogar(n, modo)
-				saidas += r.saidas
+				batidas += r.batidas
 				if r.venceu:
 					vitorias += 1
 					energia += r.energia
 				else:
 					causas[r.quem] = causas.get(r.quem, 0) + 1
-			print("%s noite %d: %d/%d vitórias, sobra %d%% de energia, a coruja sai %.1f vezes, derrotas %s" % [modo, n, vitorias, vezes, energia / maxi(1, vitorias), float(saidas) / vezes, causas])
-			falhou = falhou or (modo == "atento" and n == 1 and vitorias < vezes * 0.8) or (modo == "parado" and vitorias > 0)
+			print("%s noite %d: %d/%d vitórias, sobra %d%% de energia, a coruja bate %.1f vezes no vidro, derrotas %s" % [modo, n, vitorias, vezes, energia / maxi(1, vitorias), float(batidas) / vezes, causas])
+			falhou = falhou or (modo == "atento" and n == 1 and vitorias < vezes * 0.8) or (modo in ["parado", "so_ouve"] and n > 1 and vitorias > vezes * 0.1)
 	falhou = not _conferir_personalizada(vezes) or falhou
 	print("FALHOU" if falhou else "OK")
 	get_tree().quit(1 if falhou else 0)
@@ -55,34 +55,36 @@ func _conferir_personalizada(vezes: int) -> bool:
 	return certo
 
 
-## Sozinha na noite, sem ninguém olhar: ela sai, passa por todas as salas do caminho, com a câmera de cada uma sem sinal só enquanto se arrasta, e chega na porta.
-## Com a porta fechada volta para a oficina; com a porta aberta, ataca.
+## Sozinha na noite: sem áudio, ela vai e volta entre o corredor e o vidro, bate três vezes e entra. A câmera de cada sala fica sem sinal só
+## enquanto ela se arrasta. Com áudio na sala vizinha toda vez que ela chega no vidro, nunca bate.
 func _conferir_coruja() -> bool:
 	var certo := true
-	for fechada: bool in [true, false]:
+	for chama: bool in [true, false]:
 		var t := Turno.new()
 		var c := IAEspreita.new()
 		c.id = "coruja"
 		t.add_child(c)
 		add_child(t)
-		var visto := {"lado": "", "porta": false, "voltou": false, "atacou": false, "passou": [], "sinal": true}
-		t.coruja_saiu.connect(func(l: String) -> void:
-			visto.lado = l
-			if fechada:
-				t.portas[l] = true)
-		t.alguem_moveu.connect(func(_id: String, de: StringName, para: StringName) -> void:
-			if de != para and c.lado != "":
-				visto.passou.append(para)
-			visto.porta = visto.porta or para == IAEspreita.PORTAS.get(visto.lado)
-			visto.voltou = visto.voltou or (de in IAEspreita.PORTAS.values() and para == &"oficina"))
+		var visto := {"trincas": 0, "atacou": false, "passou": [], "sinal": true, "vidro": 0, "pulou": false}
+		t.coruja_bateu.connect(func(n: int) -> void: visto.trincas = n)
+		t.coruja_arrastou.connect(func(l: StringName) -> void:
+			var antes: StringName = visto.passou.back() if visto.passou else &"oficina"
+			visto.pulou = visto.pulou or absi(IAEspreita.ROTA.find(l) - IAEspreita.ROTA.find(antes)) != 1
+			visto.passou.append(l)
+			visto.vidro += int(l == &"vidro"))
 		t.atacado.connect(func(_id: String) -> void: visto.atacou = true)
-		t.comecar(4)
-		while t.ativo and not visto.voltou:
+		t.comecar(5)
+		while t.ativo:
+			t.energia = 100.0
 			t.tique(PASSO)
-			var sala := Turno.sala_de(c.local())
-			visto.sinal = visto.sinal and t.sem_sinal(sala) == (c.arrasto > 0.0) and not t.sem_sinal(&"estoque") and not t.sem_sinal(&"sala_jogos")
-		var ok: bool = visto.sinal and visto.passou == Array(IAEspreita.CAMINHOS.get(visto.lado, [])) and visto.lado != "" and visto.porta and visto.voltou == fechada and visto.atacou != fechada
-		print("coruja com a porta %s: %s" % ["fechada" if fechada else "aberta", "ok" if ok else "ERRO %s" % visto])
+			visto.sinal = visto.sinal and t.sem_sinal(IAEspreita.ROTA[c.indice]) == (c.arrasto > 0.0) and not t.sem_sinal(&"estoque") and not t.sem_sinal(&"sala_jogos")
+			if chama and (c.no_vidro() or c.indice == 2) and t.recarga <= 0.0:
+				t.abrir_monitor(true)
+				t.sala = IAEspreita.ROTA[c.indice - 1]
+				t.tocar_audio()
+				t.abrir_monitor(false)
+		var ok: bool = visto.sinal and not visto.pulou and visto.vidro > 0 and visto.atacou != chama and (visto.trincas == 0 if chama else visto.trincas == IAEspreita.TRINCAS - 1)
+		print("coruja %s: %s" % ["com áudio" if chama else "sem áudio", "ok" if ok else "ERRO %s" % visto])
 		certo = certo and ok
 		t.free()
 	return certo
@@ -94,8 +96,16 @@ func _jogar(n: int, modo: String) -> Dictionary:
 	noite.remove_child(t)
 	noite.free()
 	add_child(t)
-	var r := {"venceu": false, "quem": "", "energia": 0.0, "saidas": 0}
-	t.coruja_saiu.connect(func(_l: String) -> void: r.saidas += 1)
+	var r := {"venceu": false, "quem": "", "energia": 0.0, "batidas": 0}
+	t.coruja_bateu.connect(func(_n: int) -> void: r.batidas += 1)
+	var ouvido := {"P": 0.0, "V": 0.0} # quanto falta para reabrir, no "so_ouve"
+	if modo == "so_ouve":
+		t.alguem_moveu.connect(func(id: String, de: StringName, para: StringName) -> void:
+			if de in Noite.DUTO or para in Noite.DUTO:
+				ouvido.V = 9.0
+			elif id not in ["ed", "coruja"]:
+				ouvido.P = 9.0)
+		t.ed_correu.connect(func() -> void: ouvido.P = 9.0)
 	t.atacado.connect(func(id: String) -> void: r.quem = id)
 	t.venceu.connect(func() -> void: r.venceu = true)
 	t.energia_acabou.connect(func() -> void:
@@ -105,7 +115,13 @@ func _jogar(n: int, modo: String) -> Dictionary:
 	var espera := 0.0
 	var fase := 0
 	while t.ativo:
-		if modo != "parado":
+		if modo == "so_ouve":
+			for l: String in t.portas:
+				var k := "V" if l == "V" else "P"
+				t.portas[l] = ouvido[k] > 0.0 and ouvido[k] < 8.2 # quase um segundo para reagir
+			ouvido.P -= PASSO
+			ouvido.V -= PASSO
+		elif modo != "parado":
 			espera -= PASSO
 			if espera <= 0.0:
 				espera = 0.7
@@ -117,31 +133,32 @@ func _jogar(n: int, modo: String) -> Dictionary:
 	return r
 
 
-func _agir(t: Turno, fase: int, olha_oficina: bool) -> void:
+func _agir(t: Turno, fase: int, usa_audio: bool) -> void:
 	var ed: IACorredor = t.get_node("Ed")
 	if ed.corrida > 0.0: # dá para ouvir a corrida
 		t.abrir_monitor(false)
 		t.portas[ed.lado] = true
 		return
 	var coruja: IAEspreita = t.get_node("Coruja")
-	if coruja.na_porta(): # dá para ouvir ela se arrastando até a porta
-		t.portas[coruja.lado] = true
-	if t.monitor and fase == 1 and olha_oficina:
-		t.sala = &"oficina"
+	if usa_audio and t.recarga <= 0.0 and coruja.indice >= IAEspreita.CASA and coruja.arrasto <= 0.0 and coruja.acordada() and (coruja.no_vidro() or coruja.indice == 2 or coruja.curiosidade > 60.0) and t.quem_esta(&"porta_e") == "" and t.quem_esta(&"porta_d") == "":
+		t.abrir_monitor(true) # ouviu as unhas no vidro ou viu a câmera voltar com ela lá
+		t.sala = IAEspreita.ROTA[coruja.indice - 1]
+		t.tocar_audio()
+		return
 	if t.monitor and fase >= 3:
 		t.abrir_monitor(false)
 	if t.monitor:
 		return
-	t.portas["V"] = t.quem_esta(&"grade") != "" # aparece na frente do jogador
+	t.portas["V"] = t.quem_esta(&"grade") != "" and (t.portas["V"] or t.ar > 20.0) # os olhos aparecem na frente do jogador
 	match fase:
 		0:
 			t.sala = &"estoque"
 			t.abrir_monitor(true)
 		4, 7:
 			t.luz = "E"
-			t.portas["E"] = t.quem_esta(&"porta_e") != "" or (coruja.na_porta() and coruja.lado == "E")
+			t.portas["E"] = t.quem_esta(&"porta_e") != ""
 		5, 8:
 			t.luz = "D"
-			t.portas["D"] = t.quem_esta(&"porta_d") != "" or (coruja.na_porta() and coruja.lado == "D")
+			t.portas["D"] = t.quem_esta(&"porta_d") != ""
 		_:
 			t.luz = ""

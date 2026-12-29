@@ -11,4 +11,5 @@ ed = 2.5
 cao = 3.0
 coruja = 2.0
 folga = 6.0
-recados = PackedStringArray("Arrombaram a passagem da oficina. Olhe a câmera 5.", "Se uma câmera ficar sem sinal, ela está se arrastando ali. Escute de que lado vem.", "Tem alguém trocando os cartazes de lugar. Não sou eu.", "Economize energia. Hoje vai fazer falta.")
+gasto = 0.93
+recados = PackedStringArray("O vidro de trás só aguenta duas pancadas.", "Se uma câmera ficar sem sinal, ela está se arrastando ali.", "O áudio repetido no mesmo lugar para de funcionar. Leve ela para longe, uma sala por vez.", "Tem alguém trocando os cartazes de lugar. Não sou eu.", "Economize energia. Hoje vai fazer falta.")

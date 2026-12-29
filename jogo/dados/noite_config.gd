@@ -9,16 +9,18 @@ const ESCALA := {"ed": 0.3, "coruja": 0.25}
 const FORA := -10.0
 ## A noite 5 em níveis de 0 a 20.
 const NOITE_5 := {"lily": 7, "lola": 9, "kiki": 8, "ed": 12, "cao": 5, "coruja": 12}
-## Gasto de energia com todos no 20. Com o normal, nem quem nunca erra chega às 6h.
-const GASTO_MINIMO := 0.78
+## Gasto de energia na personalizada: vai do normal, com todos no 0, até isto, com todos perto do 20.
+const GASTO_MINIMO := 0.74
 
 @export_range(-10, 20) var lily := 0.0
 @export_range(-10, 20) var lola := 0.0
 @export_range(-10, 20) var kiki := 0.0
 @export_range(-10, 20) var ed := 0.0
 @export_range(-10, 20) var cao := 0.0
-## 0 = fica só olhando, sem sair do depósito.
+## 0 = ainda não acordou.
 @export_range(-10, 20) var coruja := 0.0
+## Hora em que ela começa a se mexer.
+@export_range(0, 5) var coruja_acorda := 0
 ## Segundos antes de alguém se mexer.
 @export var folga := 0.0
 ## Multiplica o gasto de energia do Turno.
@@ -36,8 +38,6 @@ static func dos_niveis(niveis: Dictionary) -> NoiteConfig:
 	var c := NoiteConfig.new()
 	for id: String in niveis:
 		c.set(id, float(niveis[id]) * float(ESCALA.get(id, 1.0)) if niveis[id] > 0 else FORA)
-	# até a soma da noite 5 a energia gasta o normal; daí para cima rende um pouco mais
-	var soma := func(a: int, b: int) -> int: return a + b
-	var peso := inverse_lerp(float(NOITE_5.values().reduce(soma)), float(Estado.NIVEL_MAXIMO * niveis.size()), float(niveis.values().reduce(soma)))
-	c.gasto = lerpf(1.0, GASTO_MINIMO, clampf(peso, 0.0, 1.0))
+	var soma: int = niveis.values().reduce(func(a: int, b: int) -> int: return a + b)
+	c.gasto = lerpf(1.0, GASTO_MINIMO, minf(1.3 * soma / float(Estado.NIVEL_MAXIMO * niveis.size()), 1.0))
 	return c

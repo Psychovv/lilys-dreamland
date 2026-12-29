@@ -1,123 +1,135 @@
 class_name IAEspreita
 extends IA
-## A coruja: fica na oficina e vai saindo da passagem enquanto ninguém olha.
-## Quando sai, se arrasta de sala em sala até uma das portas. Enquanto se arrasta, a câmera dali fica sem sinal
-## e só dá para ouvir; quando a imagem volta, ela está lá, parada.
+## A coruja: vem por trás. Sai da oficina, se arrasta pelo corredor dos fundos e bate no vidro atrás do jogador.
+## Na terceira pancada o vidro quebra. Porta não segura: o que leva ela embora é o áudio, tocado na câmera do lado de onde ela está.
+## Enquanto se arrasta, a câmera dali fica sem sinal e só dá para ouvir; quando a imagem volta, ela está lá, parada.
 
-signal saiu(ia: IA, lado: String)
+signal saiu(ia: IA)
 signal arrastou(ia: IA, lugar: StringName)
-signal arranhou(ia: IA, lado: String)
+signal bateu(ia: IA, trincas: int)
 
 ## Segundos que ela leva se arrastando de um lugar para o outro. A câmera fica sem sinal esse tempo.
 @export var tempo_arrasto := 3.6
-## Segundos que ela fica parada em cada sala, à vista.
-@export var parada := 3.2
-## Segundos que ela espera na porta antes de decidir.
-@export var espera := 4.0
-## Energia perdida quando ela acha a porta fechada.
-@export var custo := 4.0
-## Quanto a curiosidade dela sobe por segundo para cada ponto de nível.
-@export var ritmo := 0.50
-## Quanto cai por segundo quando a câmera está nela.
-@export var recuo := 6.0
+## Segundos que ela fica no corredor dos fundos antes de seguir para o vidro, no nível 0.
+@export var parada := 15.0
+## Segundos que ela espera no vidro antes de bater, no nível 0.
+@export var paciencia := 17.0
+## Quanto o tempo no vidro anda enquanto o jogador encara ela. Dá para esperar o áudio recarregar.
+@export var encarada := 0.35
+## A cozinha distrai: ela demora isto a mais por lá, mexendo nas panelas.
+@export var distracao := 2.2
+## Quanto a curiosidade dela sobe por segundo para cada ponto de nível, na oficina.
+@export var ritmo := 0.95
+## E quanto disso sobra com a câmera nela. Olhar atrasa, mas não segura.
+@export var olhada := 0.4
+## Curiosidade com que ela volta para a oficina quando é chamada de lá.
+@export var volta := 30.0
 
+const TRINCAS := 3 ## pancadas que o vidro aguenta
+## Um lugar é vizinho do outro. O áudio só puxa ela para o do lado.
+const ROTA: Array[StringName] = [&"cozinha", &"oficina", &"corredor_f", &"vidro"]
+const CASA := 1
+const VIDRO := 3
 ## Curiosidade a partir da qual ela passa para cada estágio na oficina: longe da vista, um olho no escuro, metade da cara, meio corpo.
 const ESTAGIOS := [[74.0, &"oficina4"], [48.0, &"oficina3"], [22.0, &"oficina2"], [-1.0, &"oficina"]]
-const PORTAS := {"E": &"porta_e", "D": &"porta_d"}
-## Por onde ela passa para cada lado. Fica longe da sala de jogos e do depósito: lá a câmera é o que segura o Robby e o Ed.
-const CAMINHOS := {
-	"E": [&"cozinha", &"salao", &"corredor_e", &"porta_e"],
-	"D": [&"corredor_d", &"porta_d"],
-}
 
 var curiosidade := 0.0 ## 0 a 100
-var lado := ""         ## "" em casa, "E" ou "D" depois que sai
-var indice := -1       ## em que ponto do caminho está; -1 é a oficina
+var indice := CASA
 var arrasto := 0.0     ## segundos que faltam para terminar de se arrastar
+var trincas := 0
+var _antes := CASA
 var _tempo := 0.0
 
 
 func preparar(t: Turno, valor: float, folga: float) -> void:
 	super(t, valor, folga)
-	_voltar()
+	curiosidade = 0.0
+	indice = CASA
+	_antes = CASA
+	arrasto = 0.0
+	trincas = 0
+
+
+## Já está solta nesta noite?
+func acordada() -> bool:
+	return agressividade > 0.0 and turno.tempo >= turno.config.coruja_acorda * turno.segundos_por_hora
 
 
 func local() -> StringName:
-	if indice < 0:
+	if indice == CASA:
 		for e: Array in ESTAGIOS:
 			if curiosidade > e[0]:
 				return e[1]
-	return CAMINHOS[lado][indice]
+	return ROTA[indice]
 
 
-func na_porta() -> bool:
-	return lado != "" and local() == PORTAS[lado]
+## Parada do outro lado do vidro?
+func no_vidro() -> bool:
+	return indice == VIDRO and arrasto <= 0.0
 
 
 ## A câmera desta sala está sem sinal porque ela se arrasta por ali? Vale para a sala de onde sai e para a que entra.
 func atrapalha(sala: StringName) -> bool:
-	if arrasto <= 0.0:
-		return false
-	var antes: StringName = CAMINHOS[lado][indice - 1] if indice > 0 else &"oficina"
-	return sala == antes or sala == local()
+	return arrasto > 0.0 and sala in [ROTA[_antes], ROTA[indice]]
 
 
 func nivel() -> float:
 	return agressividade + 0.4 * maxf(0.0, turno.hora - 1)
 
 
+## Tocou áudio nesta sala. Devolve se ela foi atrás.
+func ouvir(sala: StringName) -> bool:
+	if not acordada() or arrasto > 0.0 or absi(ROTA.find(sala) - indice) != 1 or sala not in ROTA:
+		return false
+	_ir(ROTA.find(sala))
+	return true
+
+
 func tique(delta: float) -> void:
-	if agressividade <= 0.0: # ainda não acordou nesta noite
+	if not acordada():
 		return
-	var de := local()
-	if lado == "":
-		_espreitar(delta)
-	elif arrasto > 0.0:
+	if arrasto > 0.0:
 		arrasto -= delta
+	elif indice == CASA:
+		_espreitar(delta)
 	else:
-		_tempo -= delta
-		if _tempo <= 0.0:
-			if not na_porta():
-				_avancar()
-			elif not turno.fechado(lado):
-				atacou.emit(self)
-				return
-			else:
-				arranhou.emit(self, lado)
-				_voltar()
-	if local() != de:
-		moveu.emit(self, de, local())
+		_tempo -= delta * (encarada if indice == VIDRO and turno.costas else 1.0)
+		if _tempo > 0.0:
+			return
+		if indice == VIDRO:
+			_bater()
+		else:
+			_ir(indice + 1)
 
 
 func _espreitar(delta: float) -> void:
-	var visto := turno.sendo_visto(&"oficina")
-	curiosidade = clampf(curiosidade + (-recuo if visto else nivel() * ritmo) * delta, 0.0, 100.0)
-	if curiosidade < 100.0:
+	var de := local()
+	curiosidade = minf(curiosidade + nivel() * ritmo * (olhada if turno.sendo_visto(&"oficina") else 1.0) * delta, 100.0)
+	if curiosidade >= 100.0:
+		_ir(CASA + 1)
+		saiu.emit(self)
+	elif local() != de:
+		moveu.emit(self, de, local())
+
+
+func _bater() -> void:
+	trincas += 1
+	if trincas >= TRINCAS:
+		atacou.emit(self)
 		return
-	var livres: Array = PORTAS.keys().filter(func(l: String) -> bool: return _cabe(CAMINHOS[l][0]))
-	if livres.is_empty():
-		return
-	lado = livres.pick_random()
-	_avancar()
-	saiu.emit(self, lado)
+	bateu.emit(self, trincas)
+	_ir(indice - 1) # toma distância para a próxima
 
 
-func _cabe(lugar: StringName) -> bool:
-	return not Turno.so_cabe_um(lugar) or not turno.ocupado(lugar)
-
-
-## Vai para o próximo ponto do caminho, se tiver lugar; senão espera onde está.
-func _avancar() -> void:
-	if not _cabe(CAMINHOS[lado][indice + 1]):
-		return
-	indice += 1
+func _ir(novo: int) -> void:
+	var de := local()
+	_antes = indice
+	indice = novo
 	arrasto = tempo_arrasto
-	_tempo = espera if na_porta() else parada
-	arrastou.emit(self, local())
-
-
-func _voltar() -> void:
-	curiosidade = 0.0
-	lado = ""
-	indice = -1
-	arrasto = 0.0
+	_tempo = (paciencia if novo == VIDRO else parada) / (1.0 + 0.22 * nivel())
+	if novo < CASA:
+		_tempo *= distracao
+	elif novo == CASA:
+		curiosidade = volta
+	arrastou.emit(self, ROTA[novo])
+	moveu.emit(self, de, local())
