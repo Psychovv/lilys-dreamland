@@ -249,6 +249,7 @@ cd ferramentas
 python modelar.py                 # forma dos personagens (ou: python modelar.py lily,ed)
 python modelar_coruja.py          # as três versões da coruja (com "a" no fim, só a do jogo)
 python previa.py lily foto.png    # foto rápida da forma, sem exportar (rosto, perfil, corpo ou costas)
+python pinturas.py cortica         # quadros e placas pintados do fundo do escritório (sem nome, faz todos)
 python exportar_personagens.py    # texturas e .glb (ou: python exportar_personagens.py lily,ed)
 python salas.py 64 1024           # salas e iluminação (uma só: python salas.py 64 1024 cozinha)
 python gerar_cenas_salas.py       # cenas das salas; apaga ajustes feitos no editor
