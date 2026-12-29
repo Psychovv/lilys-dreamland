@@ -1,0 +1,64 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://salas/sala.gd" id="1"]
+[ext_resource type="PackedScene" path="res://salas/modelos/escritorio_tras.glb" id="2"]
+[ext_resource type="Texture2D" path="res://salas/modelos/escritorio_tras_luz.png" id="3"]
+[ext_resource type="Texture2D" path="res://salas/modelos/escritorio_tras_luzV.png" id="4"]
+[ext_resource type="Shader" path="res://efeitos/vidro.gdshader" id="5"]
+[ext_resource type="Texture2D" path="res://efeitos/trincas.png" id="6"]
+[ext_resource type="Texture2D" path="res://efeitos/lascas.png" id="7"]
+[ext_resource type="Texture2D" path="res://efeitos/sujeira.png" id="8"]
+
+[sub_resource type="ShaderMaterial" id="vidro"]
+shader = ExtResource("5")
+shader_parameter/linhas = ExtResource("6")
+shader_parameter/lascas = ExtResource("7")
+shader_parameter/sujeira = ExtResource("8")
+
+[sub_resource type="QuadMesh" id="pano"]
+size = Vector2(2.6, 1.6)
+
+[node name="EscritorioTras" type="Node3D"]
+script = ExtResource("1")
+luz_base = ExtResource("3")
+mau_contato = 0.0
+luz_e = ExtResource("4")
+
+[node name="Modelo" parent="." instance=ExtResource("2")]
+
+[node name="Camera" type="Camera3D" parent="."]
+transform = Transform3D(-1, 0, 0, 0, 0.99731, 0.073365, 0, 0.073365, -0.99731, 0, 1.6, 1.75)
+fov = 51.8
+near = 0.03
+far = 60.0
+
+[node name="Luzes" type="Node3D" parent="."]
+
+[node name="Luz0" type="OmniLight3D" parent="Luzes"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 1.25, 2.09, 5.9)
+light_color = Color(1.000, 0.690, 0.376, 1)
+light_energy = 0.17
+light_specular = 0.6
+omni_range = 9.0
+
+[node name="Luz1" type="OmniLight3D" parent="Luzes"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 1.9, 1.95, 3.65)
+light_color = Color(1.000, 0.808, 0.549, 1)
+light_energy = 0.16
+light_specular = 0.6
+omni_range = 9.0
+
+[node name="Vidro" type="MeshInstance3D" parent="."]
+transform = Transform3D(-1, 0, 0, 0, 1, 0, 0, 0, -1, 0, 1.55, 4.28)
+material_override = SubResource("vidro")
+cast_shadow = 0
+mesh = SubResource("pano")
+
+[node name="LuzVidro" type="OmniLight3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.1, 1.5, 6.05)
+visible = false
+light_color = Color(0.769, 0.839, 0.745, 1)
+light_energy = 2.4
+light_specular = 0.6
+shadow_enabled = true
+omni_range = 5.0
