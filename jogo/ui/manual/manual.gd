@@ -2,7 +2,7 @@ extends Control
 ## O manual de sobrevivência: um livro para folhear.
 ## Tela deitada mostra duas páginas abertas; em pé, uma. Tocar na página aproxima, e aí dá para arrastar.
 
-const TOTAL := 17
+const TOTAL := 21
 const PAGINA := "res://ui/manual/paginas/%02d.webp"
 const PROPORCAO := 1755.0 / 1241.0 ## altura de uma página para cada 1 de largura
 const PERTO_DEITADO := 0.72 ## largura da página aproximada, em proporção da tela

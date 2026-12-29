@@ -53,7 +53,7 @@ Quem passa da noite 5 também ganha dois itens no menu:
 
 ## História e ligações
 
-O **Manual**, no menu, é o Manual de Sobrevivência do vigia, com 17 páginas para folhear. Toque em uma página para aproximar.
+O **Manual**, no menu, é o Manual de Sobrevivência do vigia, com 21 páginas para folhear. Toque em uma página para aproximar.
 
 No começo de cada noite uma funcionária da Starlight Attractions telefona e deixa uma gravação, com legenda. São cinco, com o texto do manual. Dá para desligar no botão ou na tecla F. Os recados da noite aparecem depois da ligação.
 
@@ -267,6 +267,7 @@ python modelar_coruja.py          # as três versões da coruja (com "a" no fim,
 python previa.py lily foto.png    # foto rápida da forma, sem exportar (rosto, perfil, corpo ou costas)
 python pinturas.py cortica         # quadros e placas pintados do fundo do escritório (sem nome, faz os que faltam)
 python texturas_salas.py papel     # papel de parede, reboco, forro, madeira e ladrilhos (sem nome, faz todas)
+python manual.py                   # páginas 13 a 16 do manual (as outras são artes prontas)
 python exportar_personagens.py    # texturas e .glb (ou: python exportar_personagens.py lily,ed)
 python salas.py 64 1024           # salas e iluminação (uma só: python salas.py 64 1024 cozinha)
                                   # as detalhadas pedem mais: 24 2048 salao; 24 1536 corredor_e,corredor_d,escritorio,escritorio_tras
