@@ -47,6 +47,7 @@ id = "cao"
 caminho = Array[StringName]([&"sala_jogos", &"salao", &"corredor_e", &"porta_e"])
 passo = 3.6
 timido = true
+outra_volta = &"festas"
 
 [node name="Ed" type="Node" parent="Turno"]
 script = ExtResource("4")

@@ -7,7 +7,7 @@ const CENAS_SALAS := {
 	&"corredor_e": "res://salas/corredor_e.tscn", &"corredor_d": "res://salas/corredor_d.tscn",
 	&"oficina": "res://salas/oficina.tscn", &"duto": "res://salas/duto.tscn", &"estoque": "res://salas/estoque.tscn",
 	&"sala_jogos": "res://salas/sala_jogos.tscn", &"playground": "res://salas/playground.tscn", &"cozinha": "res://salas/cozinha.tscn",
-	&"corredor_f": "res://salas/corredor_f.tscn"}
+	&"corredor_f": "res://salas/corredor_f.tscn", &"festas": "res://salas/festas.tscn"}
 const CHANCE_CARTAZ := 0.10 ## de um cartaz do escritório mudar, a cada vez que o jogador para de olhar
 const DUTO: Array[StringName] = [&"duto", &"duto2", &"grade"]
 const AMBIENTE_FOTO := preload("res://efeitos/ambiente_foto.tres") ## sem mexer nos tons: a foto já vem pronta

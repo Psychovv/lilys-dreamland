@@ -1,4 +1,4 @@
-"""Monta as 11 salas no Blender, calcula a iluminação (lightmap) e exporta para o Godot.
+"""Monta as salas no Blender, calcula a iluminação (lightmap) e exporta para o Godot.
 Saída: jogo/salas/modelos/<sala>.glb + <sala>_luz*.png + saida/salas.json
 uso: python salas.py [amostras] [tamanho] [sala,sala]"""
 import bpy,bmesh,math,sys,os,random,json,time
@@ -460,7 +460,61 @@ def pecas_escr():
         o=box(0,2.6,2.11+i*.078,1.08,.05,.05,mat((120,122,128),.35,.8));o.rotation_euler.x=.5;o['din']='grade'
     for k in range(3):
         a=k*2.094+.4;v=box(.42+.09*math.cos(a),1.45,1.2+.09*math.sin(a),.17,.012,.1,mat((190,150,60),.3,.7));v.rotation_euler=(.4,-a,0);v['din']='helice'
-ROOMS=dict(palco=palco,salao=salao,corredor_e=corredor(-1),corredor_d=corredor(1),oficina=oficina,duto=duto,estoque=estoque,sala_jogos=sala_jogos,playground=playground,cozinha=cozinha,escritorio=escr)
+def pelucia(x,y,z,ang,c,orelha=0):
+    """bicho de pelúcia sentado, com a cabeça caída"""
+    n=len(S.objects);m=mat(c,.95);e=mat((16,14,18),.3);cl=mat(tuple(min(255,int(v*1.3+18)) for v in c),.95)
+    sph(0,0,.17,.15,m,1.15);sph(0,-.11,.17,.09,cl,1.2);sph(.03,-.03,.42,.13,m,.95);sph(.03,-.14,.39,.055,cl,.8)
+    for q in(-1,1):
+        sph(.03+q*.05,-.145,.45,.018,e);cyl((q*.13,-.02,.26),(q*.2,-.12,.1),.045,m,12);cyl((q*.07,-.08,.06),(q*.1,-.26,.05),.055,m,12)
+        if orelha:cyl((.03+q*.05,0,.52),(.03+q*.09,.02,.74),.035,m,12)
+        else:sph(.03+q*.1,0,.53,.045,m)
+    gira(n,x,y,ang)
+    for o in list(S.objects)[n:]:o.location.z+=z
+def festas():
+    """sala de aniversário: mesa posta para uma festa que ninguém veio buscar"""
+    cam((-3.15,-2.35,2.5),(.75,.75,.72),76,roll=2)
+    X,Y,Z=3.7,2.9,3.0;floor(-X,-2.8,X,Y,.42,(168,150,140),(52,26,40));wallq((-X,-2.8),(-X,Y),0,Z);ceil(-X,-2.8,X,Y,Z);wallq((X,-2.8),(-X,-2.8),0,Z,flipu=.4)
+    parede((-X,Y),(X,Y),Z,vaos=((.7,2.0,2.3),));parede((X,Y),(X,-2.8),Z,.3,vaos=((3.4,4.8,2.3),))
+    letreiro('FELIZ ANIVERSÁRIO',(.55,Y-.07,2.08),2.7,0,(250,206,90));post('p1.png',(2.95,Y-.05,1.5),.8,0,roll=4);post('p3.png',(X-.06,.9,1.65),.85,-90,roll=-3)
+    cs=[(196,44,48),(46,90,170),(220,170,50),(120,60,160),(60,150,90)]
+    # mesa comprida, com bolo, pratos e chapéus
+    to=mat((206,190,176),.6);pn=mat((132,40,58),.75);box(.7,.55,.75,3.4,.95,.05,to);box(.7,.55,.58,3.42,.97,.3,pn)
+    for x in(-.7,2.1):
+        for y in(.2,.9):cyl((x,y,0),(x,y,.6),.04,mat((90,90,96),.3,.8),10)
+    cr=mat((226,206,196),.6);ro=mat((186,84,110),.6);cyl((.7,.55,.775),(.7,.55,.79),.36,mat((150,150,156),.3),28);cyl((.7,.55,.79),(.7,.55,1.0),.29,cr,32);cyl((.7,.55,1.0),(.7,.55,1.17),.19,ro,32)
+    for i in range(16):a=i*math.pi/8;sph(.7+.27*math.cos(a),.55+.27*math.sin(a),1.0,.035,ro,.8,10,6)
+    for i in range(6):
+        a=i*math.pi/3;p=(.7+.12*math.cos(a),.55+.12*math.sin(a));cyl((*p,1.17),(*p,1.28),.011,mat(cs[i%5]),8)
+        if i in(1,4):sph(*p,1.31,.016,mat((255,190,90),e=26),1.9,10,6)
+    light('POINT',(.7,.5,1.42),16,(255,170,80),.05)
+    cd=mat((150,40,40),.45);pr=mat((214,210,204),.4);pe=mat((110,110,116),.3,.9);ti=0
+    for q in(-1,1):
+        for i in range(4):
+            x=-.6+i*.87;y=.55+q*.3;cyl((x,y,.775),(x,y,.787),.105,pr,20)
+            if (i+q)%3:cyl((x+.16,y,.775),(x+.16,y,1.02),.08,mat(cs[ti%5],.5),20,.004)
+            ti+=1;r=random.uniform(-.2,.2);y=.55+q*.82;cai=q<0 and i==1
+            if cai:box(x-.1,-.75,.2,.4,.42,.04,cd,.7);o=box(x-.35,-.9,.22,.38,.03,.46,cd,.7);o.rotation_euler.x=1.2;continue
+            box(x,y,.42,.38,.36,.04,cd,r);box(x,y+q*.17,.66,.38,.03,.46,cd,r)
+            for a in(-.15,.15):
+                for b in(-.13,.13):cyl((x+a,y+b,0),(x+a,y+b,.4),.012,pe,8)
+    # os convidados que ficaram
+    pelucia(-.6,1.35,.44,0,(120,92,70));pelucia(1.14,1.35,.44,8,(150,120,140),1);pelucia(2.01,1.35,.44,-14,(84,96,120));pelucia(2.75,-1.6,0,-60,(140,108,64),1)
+    # pinhata de estrela, aberta, balançando em cima da mesa
+    px,py,pz=2.2,-.55,2.05;cyl((px,py,Z),(px,py,pz+.3),.007,mat((160,150,130)),6);sph(px,py,pz,.2,mat((190,70,120),.8))
+    for i in range(6):
+        a=i*math.pi/3+.3;c=mat(cs[i%5],.8);cyl((px+.15*math.cos(a),py,pz+.15*math.sin(a)),(px+.45*math.cos(a),py,pz+.45*math.sin(a)),.12,c,16,.01)
+    for i in range(16):box(px+random.uniform(-.6,.6),py+random.uniform(-.5,.5),.015,.05,.035,.025,mat(cs[i%5],.6),random.random()*3,0)
+    # bandeirinhas de um canto ao outro
+    for k,(a,b) in enumerate((((-X,.6),(X,1.9)),((-1.6,Y),(X,-1.2)))):
+        for i in range(17):
+            t=(i+.5)/17;x=a[0]+(b[0]-a[0])*t;y=a[1]+(b[1]-a[1])*t;z=2.93-.3*4*t*(1-t);h=math.atan2(b[1]-a[1],b[0]-a[0]);u=(math.cos(h)*.1,math.sin(h)*.1);mesh([(x-u[0],y-u[1],z),(x+u[0],y+u[1],z),(x,y,z-.24)],[(0,1,2)],mat(cs[(i+k)%5],.8))
+    # presentes no canto, balões e papel picado
+    for g in((3.1,2.3,0,.6,(170,60,50),(230,190,80),.3),(2.45,2.45,0,.42,(60,70,150),(220,220,230),-.2),(3.05,2.25,.6,.36,(60,140,90),(230,210,120),.7),(3.2,1.6,0,.34,(120,40,130),(220,190,90),.1)):gift(*g)
+    balloons(-2.9,2.3,0,5);balloons(3.2,-2.2,0,4)
+    for i in range(3):sph(-1.6+i*1.5,-1.4+.5*(i%2),.13,.14,mat(cs[i],.3),1.1)
+    for i in range(70):box(random.uniform(-3,3.2),random.uniform(-2.2,2.6),.004,.045,.03,.003,mat(cs[i%5],.8),random.random()*3,0)
+    bulb(.7,.6,Z,.55,48,(255,196,130));light('POINT',(-2.4,1.5,2.6),26,(150,150,240),.3);light('POINT',(2.7,-1.5,2.7),24,(230,110,170),.25)
+ROOMS=dict(palco=palco,salao=salao,corredor_e=corredor(-1),corredor_d=corredor(1),festas=festas,oficina=oficina,duto=duto,estoque=estoque,sala_jogos=sala_jogos,playground=playground,cozinha=cozinha,escritorio=escr)
 def limpa(obs):
     """aplica modificadores, acerta normais (planos olham para a câmera) e põe a cor nos vértices"""
     dg=bpy.context.evaluated_depsgraph_get();cam_=Vector(CAM['pos'])

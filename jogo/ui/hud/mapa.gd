@@ -21,6 +21,7 @@ const SALAS := {
 	&"salao": [2, "Salão", Rect2(0.106, 0.432, 0.396, 0.412), Vector2(0.186, 0.511)],
 	&"sala_jogos": [8, "Sala de jogos", Rect2(0.106, 0.849, 0.396, 0.151), Vector2(0.134, 0.914)],
 	&"corredor_e": [3, "Corredor esquerdo", Rect2(0.505, 0.741, 0.356, 0.103), Vector2(0.846, 0.788)],
+	&"festas": [12, "Sala de festas", Rect2(0.505, 0.849, 0.356, 0.151), Vector2(0.810, 0.914)],
 	&"playground": [9, "Playground", Rect2(0.505, 0.435, 0.242, 0.304), Vector2(0.622, 0.461)],
 	&"duto": [6, "Ventilação", Rect2(0.505, 0.576, 0.224, 0.046), Vector2(0.738, 0.597)],
 	&"corredor_d": [4, "Corredor direito", Rect2(0.505, 0.304, 0.356, 0.126), Vector2(0.843, 0.365)],
@@ -72,11 +73,11 @@ func _sala_em(p: Vector2) -> StringName:
 	return achou
 
 
-## Teclas 1 a 9, 0 para a câmera 10 e - para a 11.
+## Teclas 1 a 9, 0 para a câmera 10, - para a 11 e = para a 12.
 func _unhandled_key_input(ev: InputEvent) -> void:
 	if not is_visible_in_tree() or not ev.is_pressed() or ev.is_echo():
 		return
-	var n: int = 11 if ev.physical_keycode == KEY_MINUS or ev.keycode in [KEY_MINUS, KEY_KP_SUBTRACT] else (10 if ev.keycode == KEY_0 else ev.keycode - KEY_0)
+	var n: int = 12 if ev.physical_keycode == KEY_EQUAL or ev.keycode == KEY_EQUAL else 11 if ev.physical_keycode == KEY_MINUS or ev.keycode in [KEY_MINUS, KEY_KP_SUBTRACT] else (10 if ev.keycode == KEY_0 else ev.keycode - KEY_0)
 	for id: StringName in SALAS:
 		if SALAS[id][0] == n:
 			escolheu.emit(id)

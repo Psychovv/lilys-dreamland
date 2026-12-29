@@ -141,6 +141,11 @@ const POSES := {
 		# entre as mesas, no escuro: o contorno e os dois olhos
 		&"salao": {"escuro": true, "brilho": 4.0, "luz": Vector3(160, 30, 2.2), "pose": {
 			"bracoE": Vector3(-3, 6, 0), "bracoD": Vector3(-3, -6, 0), "cabeca": Vector3(4, 12, 0)}},
+		# de pé atrás do bolo, com a luz das velas por baixo e as mãos quase juntas, no meio de uma palma
+		&"festas": {"luz": Vector3(-24, -34, 5.4), "cor": Color(1.0, 0.62, 0.30), "pose": {
+			"tronco": Vector3(10, 0, 0), "bracoE": Vector3(-44, -6, 0), "antebracoE": Vector3(-58, -26, 0), "bracoD": Vector3(-44, 6, 0), "antebracoD": Vector3(-58, 26, 0), "cabeca": Vector3(4, 0, 14)}},
+		&"festas.b": {"luz": Vector3(112, 14, 5.0), "pose": {
+			"bracoE": Vector3(-3, 6, 0), "bracoD": Vector3(-3, -6, 0), "cabeca": Vector3(2, 12, -6), "palp": Vector3(4, 0, 0)}},
 		&"corredor_e": {"luz": Vector3(110, 26, 4.8), "pose": {
 			"tronco": Vector3(8, 0, 0), "bracoE": Vector3(-3, 6, 0), "bracoD": Vector3(-3, -6, 0), "cabeca": Vector3(4, 22, 0), "boca": Vector3(8, 0, 0)}},
 		# de frente, no meio da porta, sem disfarçar

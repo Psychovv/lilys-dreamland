@@ -24,6 +24,10 @@ extends IA
 ## Chance de desviar cada vez que passa.
 @export_range(0.0, 1.0) var chance_desvio := 0.35
 
+## Sala que às vezes usa no lugar da segunda do caminho. Vazio: vai sempre pela mesma.
+@export var outra_volta: StringName
+## Chance de ir por ela, a cada passagem.
+@export_range(0.0, 1.0) var chance_outra := 0.5
 ## Gosta de música: o áudio na sala vizinha chama (a Lola). Só não larga a porta por isso.
 @export var musical := false
 
@@ -34,6 +38,7 @@ var indice := 0
 var tempo := 0.0
 var desviado := false
 var _pode_desviar := true
+var _por_fora := false ## está usando a outra sala nesta passagem
 
 
 func preparar(t: Turno, valor: float, folga: float) -> void:
@@ -45,7 +50,9 @@ func preparar(t: Turno, valor: float, folga: float) -> void:
 
 
 func local() -> StringName:
-	return desvio if desviado else caminho[indice]
+	if desviado:
+		return desvio
+	return outra_volta if _por_fora and indice == VOLTA else caminho[indice]
 
 
 func nivel() -> float:
@@ -136,6 +143,7 @@ func _ir(novo: int) -> void:
 	indice = novo
 	if novo == VOLTA:
 		_pode_desviar = true
+		_por_fora = outra_volta != &"" and randf() < chance_outra
 	# tempo que o jogador tem para reagir quando ele chega na porta: 10 s na noite 1, 6 s na noite 5 e na personalizada
 	tempo = 11.0 - mini(turno.numero, Estado.TOTAL_NOITES) if na_porta() else minimo()
 	moveu.emit(self, de, local())

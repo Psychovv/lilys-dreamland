@@ -11,7 +11,7 @@ def tr(b,o):
 I=np.eye(3);K=.05
 import sys
 # graus que o jogador vira a câmera para a esquerda e para a direita, sem mostrar o lado que não tem parede
-VIRA={'palco':(14,14),'salao':(8,19),'sala_jogos':(32,8),'playground':(36,30),'estoque':(26,18),'oficina':(26,28),'cozinha':(32,4),'corredor_e':(5,14),'corredor_d':(14,5),'duto':(8,8)}
+VIRA={'palco':(14,14),'salao':(8,19),'sala_jogos':(32,8),'playground':(36,30),'estoque':(26,18),'oficina':(26,28),'festas':(16,22),'cozinha':(32,4),'corredor_e':(5,14),'corredor_d':(14,5),'duto':(8,8)}
 for n,d in J.items():
     if len(sys.argv)>1 and n not in sys.argv[1].split(','):continue
     es=n=='escritorio';c=d['cam'];fv=2*math.degrees(math.atan(math.tan(math.radians(c['fov']/2))/c['asp']))
