@@ -245,3 +245,67 @@ def f_vento(): # o ar passa pelo prédio e quase vira uma voz
 for n,f in dict(passos_teto=f_passos_teto,passos_salao=f_passos_salao,cano=f_cano,rangido=f_rangido,queda=f_queda,porta=f_porta,brinquedo=f_brinquedo,louca=f_louca,vento=f_vento).items():
     if SO is None or 'fundo_'+n in SO:
         x=f();a=np.abs(x).max(1);x=x[:np.nonzero(a>a.max()*.004)[0][-1]];k=int(SR*.3);x[-k:]*=np.linspace(1,0,k)[:,None];grava('fundo_'+n,x,.8)
+# ---- sala de trás, isca e passos sem pista. Cada som tem a sua semente: fazer um só ou todos dá o mesmo resultado
+def corta(x,d,some=.3):x=st(x)[:int(SR*d)].copy();k=int(SR*some);x[-k:]*=(np.linspace(1,0,k)**1.5)[:,None];return x
+def meio(x):return np.repeat(st(x).mean(1)[:,None],2,1)
+def n_passos(): # alguém pesado anda em algum lugar do prédio: nem perto nem longe, sem crescer nem sumir
+    t=0;L=[]
+    for i in range(4):L+=[(t,passo(R.uniform(.9,1.05))),(t,sweep(64,31,.34)*env(.34,.004,5)*.7),(t,filt(ru(.14),[260,1300],'band')*env(.14,.002,6)*.7),(t+.03,servo(120,95,.2)*.10)];t+=.5+R.uniform(-.03,.03)
+    x=mix(*L);return meio(corta(filt((rev(x,SALA,.5)[:int(SR*3)]+rev(x,NAVE,1.1)[:int(SR*3)]).T,1700).T,2.55,.5))
+def chuvisco(d,v=1.):return filt((R.random(int(SR*d))>.9993)*R.uniform(8,30,int(SR*d)),[500,4200],'band')*v # estalos soltos de contato ruim
+def estala(v=1.):return mix((0,filt(ru(.04),[300,3800],'band')*env(.04,.0005,6)*v),(.004,sweep(170,70,.09)*env(.09,.001,5)*v*.8))[:,0]
+def corneta(x,g):x=filt(x,[380,3100],'band',3);x=x/np.abs(x).max()*g;x=np.where(x>0,np.tanh(x),np.tanh(x*.7)/.7*.8);return filt(x,[340,3300],'band',3) # alto-falante barato: um lado do cone estoura antes
+def n_isca(): # o alto-falante velho liga estalando e toca o começo da cantiga da coruja, um tico devagar, até alguém desligar
+    p=.5;m=st(mix(*[(b*p,caixa(n,2.4,R.normal(0,.005))*.5) for b,n in CANT if b<9],*[((i*3+j)*p,caixa(n+k,2,R.normal(0,.005))*.16) for i,(n,q) in enumerate(ACO[:3]) for j,k in enumerate((0,7,q))])).mean(1)
+    d=4.;t=T(d);v=np.interp(t,[0,.2],[.68,.92])*(1+.010*np.sin(2*np.pi*.9*t)+.004*np.sin(2*np.pi*6.3*t));m=np.interp(np.cumsum(v),np.arange(len(m)),m) # a rotação pega embalo e oscila
+    m=m/np.abs(m).max()+filt(ru(d),[400,4000],'band')*.035+chuvisco(d,.10)+.05*sum(np.sin(2*np.pi*60*k*t)/k for k in(6,8,10));m[-220:]*=np.linspace(1,0,220)
+    x=mix((0,estala(1.25)),(.09,filt(ru(.36),[600,3800],'band')*env(.36,.004,4)*.55+chuvisco(.36,.9)),(.42,corneta(m,2.6)*.95),(4.42,estala(1.25)),(4.53,estala(.7)))
+    return corta(rev(x,NAVE,.45),5.2,.5)
+def n_isca_falha(): # liga, apita, chia aos pedaços e morre
+    d=.62;t=T(d);p=2*np.pi*np.cumsum(np.interp(t/d,[0,.15,.7,1],[980,1240,1290,1180])*(1+.006*np.sin(2*np.pi*11*t)))/SR;a=np.interp(t/d,[0,.55,.93,1],[.02,1,.9,0]);ap=corneta(np.sin(p)*a+filt(ru(d),[500,3000],'band')*.12+np.sin(p*.5)*.25*a,1.6)*.5
+    d=.72;c=(R.random(int(d*34)+1)<.6).repeat(SR//34+1)[:int(SR*d)].astype(float);e=(filt(ru(d),[500,3900],'band')*.7*filt(c,300)+chuvisco(d,.5))*np.linspace(1,.15,int(SR*d))**1.4
+    return corta(rev(mix((0,estala()*.9),(.08,ap),(.68,estala()*.7),(.69,e*.8),(.95,sweep(210,38,.42)*env(.42,.01,3)*.35),(1.36,estala()*.3)),SALA,.35),1.6,.2)
+def arranha(d,f0,f1): # a garra agarra e solta no vidro, e a vidraça geme numa nota que escorrega
+    n=int(SR*d);N=int(n*1.3);D=N/SR;g=np.zeros(N);q=0.
+    while q<D-.01:g[int(q*SR)]=R.uniform(.4,1);q+=1/(np.interp(q/D,[0,.4,1],[f0,(f0+f1)*.6,f1])*R.uniform(.82,1.2))
+    t=T(d);w=np.interp(t/d,[0,.45,.75,1],[.86,1.2,1.1,1.24])*(1+.025*np.sin(2*np.pi*2.7*t));o=np.zeros(N)
+    for f,k,v in((690,30,.7),(1230,38,1),(1910,50,.8),(2870,80,.4)):
+        r=T(.12);o+=v*fftconvolve(g,np.sin(2*np.pi*f*r)*np.exp(-k*r))[:N]
+    o=np.interp(np.cumsum(w),np.arange(N),o);return (o/np.abs(o).max()+filt(ru(d),[900,3400],'band')*.10*(.4+filt(np.abs(ru(d)),12)))*np.sin(np.pi*t/d)**.6
+def toc(v=1.):s=R.uniform(.95,1.05);return (sum(np.sin(2*np.pi*f*s*T(.22))*np.exp(-k*T(.22))*a for f,k,a in((330,34,.8),(870,42,.6),(1560,55,.5),(2740,80,.3)))+filt(ru(.22),[700,4000],'band')*env(.22,.0004,40)*.8)*np.minimum(T(.22)/.0006,1)*v
+def n_vidro_unha(): # as garras escorrem no vidro atrás de você: tamborila, risca devagar, para e risca de novo
+    x=mix(*[(q,toc(v)) for q,v in((0,.5),(.11,.6),(.21,.45),(.33,.8))],(.55,arranha(1.15,46,95)*.62),(1.78,toc(.7)),(1.9,toc(.45)),(2.05,arranha(.85,70,38)*.5),(2.82,toc(.55)))
+    return corta(filt(rev(x,SALA,.6).T,2300).T,3.25,.35)
+def caco(f,k,v):d=.35;t=T(d);return sum(np.sin(2*np.pi*min(f*m,17000)*t)*np.exp(-k*(1+i*.5)*t)*a for i,(m,a) in enumerate(((1,1),(1.58,.6),(2.31,.35))))*np.minimum(t/.0004,1)*v
+def golpe(v=1.):return mix((0,sweep(98,29,.55)*env(.55,.0015,5)*1.5*v),(0,filt(ru(.2),1500)*env(.2,.0008,8)*1.1*v),*[(0,np.sin(2*np.pi*f*T(.7))*env(.7,.001,k)*a*v) for f,k,a in((187,6,.34),(342,8,.26),(611,10,.18),(1090,14,.10))])
+def n_vidro_trinca(): # um golpe só no vidro grosso; ele segura, e a rachadura corre em estalos, cada vez mais espaçados
+    L=[(0,golpe())];q=.05
+    while q<1.45:v=R.uniform(.3,1)*(1-q/2.1);L.append((q,mix((0,filt(ru(.03),[1800,9000],'band')*env(.03,.0003,7)*v*1.1),(0,caco(R.uniform(2300,5200),R.uniform(40,90),v*.16))),R.uniform(-.5,.5)));q+=R.uniform(.008,.03)*(1+(q*2.3)**2)
+    L+=[(.62,mix((0,filt(ru(.05),[900,7000],'band')*env(.05,.0004,6)*1.3),(0,golpe(.18))),.2)]
+    return corta(rev(mix(*[(t,st(x.mean(1)/1.2 if x.ndim>1 else x,p[0] if p else 0)) for t,x,*p in L]),SALA,.55),1.9,.3)
+def n_vidro_quebra(): # a vidraça estoura e os cacos chovem no piso
+    d=.7;L=[(0,st(golpe(.8)))]+[(0,larg(filt(ru(d),[1700,11000],'band')*env(d,.0008,6)*1.0,5)),(.03,larg(filt(ru(d),[600,3500],'band')*env(d,.004,8)*.6,9))]
+    for i in range(150): # primeiro o estouro, depois a chuva no chão, que rareia
+        q=R.exponential(.05) if i<30 else .25+1.35*R.beta(1.5,2.4);v=R.uniform(.15,1)**1.5*(.45 if i<30 else .9)*np.exp(-.8*q);L.append((q,st(caco(R.uniform(2100,6800),R.uniform(16,50),v*.6)+np.pad(filt(ru(.02),[2500,10000],'band')*env(.02,.0003,7)*v,(0,int(SR*.35)-int(SR*.02))),R.uniform(-.8,.8))))
+    return corta(rev(mix(*L),SALA,.4),2.15,.35)
+def n_virar(): # o corpo vira na cadeira: pano, ar e uma mola que range
+    d=.44;t=T(d);e=np.sin(np.pi*(t/d)**.75)**1.7;pano=filt(ru(d),[260,1500],'band')*e+filt(ru(d),[1500,5200],'band')*e**2*.35*(.6+.4*filt(np.abs(ru(d)),40))
+    g=np.maximum(0,np.diff(np.floor(np.cumsum(np.interp(t/d,[0,.5,1],[45,88,52]))/SR),prepend=0))*R.uniform(.6,1,len(t));r=sum(filt(g,[f*.93,f*1.07],'band')*a for f,a in((520,1),(930,.8),(1480,.5)));r=r/np.abs(r).max()*np.sin(np.pi*t/d)**.8
+    return corta(rev(mix((0,pano),(.02,r[:len(r)-int(SR*.02)]*.30)),SALA,.12),.5,.08)
+def n_abafado(): # dentro do visor: ar parado, um ronco grave e alguém respirando com esforço. Os tons fecham a conta em 6 s; só o chiado leva emenda cruzada
+    d=6;t=T(d);h=T(d+1)%d;hz=lambda f:round(f*d)/d
+    ronco=sum(v*np.sin(2*np.pi*hz(f)*t+1.5*np.sin(2*np.pi*(1+i%2)*t/d+i))*(.8+.2*np.sin(2*np.pi*t/d*(1+i%3)+i*2)) for i,(f,v) in enumerate(((44,.9),(58.5,.7),(88,.4),(131,.22),(176,.10))))
+    sopra=lambda a,b,f,p:filt(ru(d+1),f,'band')*np.where((h>a)&(h<b),np.sin(np.pi*np.clip((h-a)/(b-a),0,1)**p)**1.6,0)
+    ar=0
+    for q,v in((.25,1.),(3.2,.85)):ar=ar+sopra(q,q+1.05,[420,1300],1.3)*.55*v+sopra(q+1.2,q+2.65,[200,720],.7)*1.0*v*(1+.35*np.sign(np.sin(2*np.pi*23*T(d+1)+2*np.sin(2*np.pi*3*T(d+1))))*(h>q+1.5))
+    fundo=np.stack([filt(ru(d+1),[70,330],'band') for _ in(0,1)],1)*.30
+    y=loop(fundo+st(filt(ar,1100))/1.2*1.9,1.);return y+st(ronco)*.22
+def n_panelas(): # na cozinha lá longe alguma coisa revira as panelas: empurra, derruba uma tampa, que gira até parar
+    def c(s,v):return (sum(np.sin(2*np.pi*f*s*T(.7))*np.exp(-k*T(.7))*a for f,k,a in((610,14,.5),(1130,16,.5),(1870,20,.4),(2960,26,.25)))+filt(ru(.7),[600,4000],'band')*env(.7,.0006,30)*.6)*np.minimum(T(.7)/.0008,1)*v
+    L=[(q+R.uniform(0,.03),c(R.uniform(.7,1.4),v)) for q,v in((0,.55),(.09,.35),(.31,.7),(.38,.5),(.52,.3),(.95,1.),(1.03,.6),(1.12,.7),(1.27,.35))]
+    L+=[(q,filt(ru(z),[700,2600],'band')*np.sin(np.pi*T(z)/z)*(.5+.5*filt(np.abs(ru(z)),30))*.35) for q,z in((.12,.3),(.6,.33))]
+    q=1.45;dt=.17
+    while dt>.022:L.append((q,c(1.22+R.uniform(-.02,.02),.30+dt*1.6)));q+=dt;dt*=.88
+    L.append((q+.12,c(.8,.6)));return corta(longe(mix(*L),2300,.4),3.4,.5)
+for i,(n,f,pico,sat) in enumerate((('passos',n_passos,.89,0),('isca',n_isca,.8,0),('isca_falha',n_isca_falha,.7,0),('vidro_unha',n_vidro_unha,.7,0),('vidro_trinca',n_vidro_trinca,.88,1.2),('vidro_quebra',n_vidro_quebra,.62,1.1),('virar',n_virar,.35,0),('abafado',n_abafado,.5,0),('panelas',n_panelas,.65,0))):
+    if SO is None or n in SO:R=np.random.default_rng(1991+i);grava(n,f(),pico,sat)
