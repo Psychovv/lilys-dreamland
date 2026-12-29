@@ -130,10 +130,9 @@ cor = Color(0.95, 0.18, 0.16, 1)
 
 [node name="Costas" type="TextureButton" parent="Raiz"]
 layout_mode = 0
-script = ExtResource("3")
+script = ExtResource("4")
 texto = "Virar"
-tecla = "S"
-cor = Color(0.55, 0.75, 1, 1)
+texto_aberto = "Voltar"
 
 [node name="Disjuntor" type="TextureButton" parent="Raiz"]
 visible = false

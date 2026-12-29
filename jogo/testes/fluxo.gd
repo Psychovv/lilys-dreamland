@@ -187,6 +187,8 @@ func _percorrer() -> void:
 	await _tocar(h.costas)
 	await _esperar(0.6)
 	_conferir(not n.turno.costas and h.botoes.pE.visible, "volta para a frente")
+	if not toque:
+		await _passar_o_mouse(n, h)
 	await _tocar(h.get_node("Raiz/Pausar"))
 	_conferir(get_tree().paused, "pausa")
 	await _tocar(h.get_node("Pausa/Centro/Painel/Lista/Continuar"))
@@ -388,6 +390,44 @@ func _ponto(p: Vector2) -> void:
 		e.global_position = tela
 		Input.parse_input_event(e)
 		await _quadros(2)
+
+
+## Move o mouse até um ponto, sem clicar.
+func _mouse(p: Vector2) -> void:
+	var e := InputEventMouseMotion.new()
+	e.position = get_tree().root.get_final_transform() * p
+	e.global_position = e.position
+	Input.parse_input_event(e)
+	await _quadros(2)
+
+
+func _passar_o_mouse(n: Noite, h: Hud) -> void:
+	var fora := Tela.area() * Vector2(0.5, 0.4)
+	await _mouse(fora)
+	await _mouse(h.barra.get_global_rect().get_center())
+	_conferir(n.turno.monitor, "passar o mouse na barra abre as câmeras")
+	await _tocar(h.barra)
+	_conferir(n.turno.monitor, "o clique logo depois não fecha")
+	await _mouse(h.barra.get_global_rect().get_center() + Vector2(9, 0))
+	_conferir(n.turno.monitor, "mexer dentro da barra não fecha")
+	await _mouse(fora)
+	await _mouse(h.barra.get_global_rect().get_center())
+	_conferir(not n.turno.monitor, "sair e voltar fecha")
+	await _mouse(fora)
+	await _mouse(h.costas.get_global_rect().get_center())
+	_conferir(n.turno.costas, "passar o mouse na outra barra vira de costas")
+	await _mouse(fora)
+	await _mouse(h.costas.get_global_rect().get_center())
+	_conferir(not n.turno.costas, "e passar de novo volta")
+	# as câmeras abrem pelo teclado com o mouse onde a barra de virar vai reaparecer
+	await _mouse(fora)
+	await _tecla(KEY_SPACE)
+	await _mouse(Tela.area() * Vector2(0.75, 0.95))
+	await _tecla(KEY_SPACE)
+	await _mouse(h.costas.get_global_rect().get_center())
+	_conferir(not n.turno.costas and not n.turno.monitor, "a barra que aparece debaixo do mouse não dispara")
+	await _mouse(fora)
+	await _esperar(0.6)
 
 
 ## Arrasta o dedo entre dois pontos, em proporção da tela.
