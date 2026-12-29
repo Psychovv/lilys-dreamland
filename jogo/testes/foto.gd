@@ -641,3 +641,37 @@ func sinais() -> void:
 	n.turno.ar = 100.0
 	await esperar(1.5)
 	await foto("lily_grade")
+
+
+## O que a parte 2 trouxe: o Robby na sala de festas, o disjuntor caído, o bafo no vidro, os desafios e o relatório.
+func novidades() -> void:
+	var n := await _noite()
+	n._monitor()
+	n._trocar_sala(&"festas")
+	for l: StringName in [&"fora", &"festas", &"festas.b"]:
+		n.sozinho = ["cao", l]
+		n._mostrar()
+		await esperar(1.2)
+		await foto("festas_" + String(l).replace(".", "_"))
+	n.sozinho = []
+	n._monitor()
+	n.turno.numero = 3
+	n._virar_costas()
+	var ia: IAEspreita = n.turno.get_node("Coruja")
+	ia.indice = 3
+	await esperar(9.0)
+	await foto("vidro_bafo")
+	ia.indice = 1
+	n.turno._quedas.assign([0.0])
+	await esperar(1.5)
+	await foto("disjuntor_tras")
+	n._virar_costas()
+	await esperar(1.0)
+	await foto("disjuntor_frente")
+	Resultado.guardar(true, n.turno, "")
+	n.get_tree().change_scene_to_file("res://ui/personalizada/personalizada.tscn")
+	await esperar(1.0)
+	await foto("desafios")
+	get_tree().change_scene_to_file("res://ui/resultado/resultado.tscn")
+	await esperar(6.0)
+	await foto("relatorio")

@@ -580,6 +580,8 @@ func _animar_coruja(delta: float) -> void:
 		_unha = 0.4
 		_por_boneco("coruja")
 		(salas[&"escritorio"] as Escritorio).quem_atras(_no_vidro)
+	if _no_vidro and turno.costas:
+		(salas[&"escritorio"] as Escritorio).respirar((bonecos["coruja"].juntas["boca"] as Node3D).global_position)
 	if not turno.ativo or turno.has_meta("pausado"):
 		return
 	_unha -= delta
