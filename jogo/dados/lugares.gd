@@ -86,9 +86,9 @@ static func base(lugar: StringName) -> StringName:
 	return StringName(String(lugar).get_slice(".", 0))
 
 
-## Um dos jeitos de `id` aparecer em `lugar`, menos o de `menos`, para não repetir.
-static func sortear(id: String, lugar: StringName, menos: StringName = &"") -> StringName:
-	var jeitos: Array = LUGARES[id].keys().filter(func(l: StringName) -> bool: return base(l) == lugar and l != menos)
+## Um dos jeitos de `id` aparecer em `lugar`.
+static func sortear(id: String, lugar: StringName) -> StringName:
+	var jeitos: Array = LUGARES[id].keys().filter(func(l: StringName) -> bool: return base(l) == lugar)
 	return jeitos.pick_random() if jeitos else lugar
 
 

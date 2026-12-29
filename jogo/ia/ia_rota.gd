@@ -7,8 +7,14 @@ extends IA
 @export var caminho: Array[StringName] = []
 ## Segundos entre uma tentativa de andar e outra.
 @export var passo := 4.6
+## Segundos que fica em cada lugar antes de poder sair, na noite 5 e na personalizada.
+@export var permanencia := 6.0
+## Segundos a mais em cada lugar por noite antes da 5: com 2, são 14 s na noite 1.
+@export var sossego := 2.0
 ## Só anda quando ninguém está vendo (o Robby).
 @export var timido := false
+## Segundos que o tímido ainda espera depois que param de olhar.
+@export var disfarce := 2.5
 ## Quanto a agressividade cresce por hora, a partir das 2h.
 @export var pressa := 1.0
 ## Horas em que ela cresce. Depois para de subir.
@@ -32,7 +38,7 @@ func preparar(t: Turno, valor: float, folga: float) -> void:
 	indice = 0
 	desviado = false
 	_pode_desviar = true
-	tempo = randf_range(4.0, 8.0) + folga
+	tempo = minimo() + randf_range(0.0, 3.0) + folga
 
 
 func local() -> StringName:
@@ -47,17 +53,30 @@ func na_porta() -> bool:
 	return indice == caminho.size() - 1
 
 
+## O mínimo em cada lugar. Quem aparece numa câmera ainda está lá na olhada seguinte.
+func minimo() -> float:
+	return permanencia + sossego * (Estado.TOTAL_NOITES - mini(turno.numero, Estado.TOTAL_NOITES))
+
+
+## Chance de andar em cada tentativa. Quem só tentasse de passo em passo ficaria em média 20 / nível passos no lugar:
+## o mínimo já cumprido é descontado daí, e a pressão nas portas continua a mesma.
+func chance() -> float:
+	if nivel() <= 0.0:
+		return 0.0
+	return 1.0 / (1.0 + maxf(0.0, 20.0 / nivel() - minimo() / passo))
+
+
 func tique(delta: float) -> void:
 	tempo -= delta
+	if timido and turno.sendo_visto(local()):
+		tempo = maxf(tempo, disfarce)
 	if tempo > 0.0:
 		return
 	if na_porta():
 		_decidir_na_porta()
 		return
 	tempo = passo
-	if timido and turno.sendo_visto(local()):
-		return
-	if randf() * 20.0 >= nivel():
+	if randf() >= chance():
 		return
 	if desviado:
 		_desviar(false)
@@ -69,6 +88,7 @@ func tique(delta: float) -> void:
 			return
 	var proximo := caminho[indice + 1]
 	if Turno.so_cabe_um(proximo) and turno.ocupado(proximo):
+		tempo = minimo() # recomeça a espera, para não entrar assim que o outro sai
 		return
 	_ir(indice + 1)
 
@@ -78,7 +98,7 @@ func _decidir_na_porta() -> void:
 		atacou.emit(self)
 	elif randf() < 0.72:
 		_ir(VOLTA)
-		tempo = passo + 2.0
+		tempo = maxf(tempo, passo + 2.0)
 	else:
 		tempo = 2.2
 
@@ -86,6 +106,7 @@ func _decidir_na_porta() -> void:
 func _desviar(valor: bool) -> void:
 	var de := local()
 	desviado = valor
+	tempo = minimo()
 	moveu.emit(self, de, local())
 
 
@@ -95,5 +116,5 @@ func _ir(novo: int) -> void:
 	if novo == VOLTA:
 		_pode_desviar = true
 	# tempo que o jogador tem para reagir quando ele chega na porta: 10 s na noite 1, 6 s na noite 5 e na personalizada
-	tempo = 11.0 - mini(turno.numero, Estado.TOTAL_NOITES) if na_porta() else passo
+	tempo = 11.0 - mini(turno.numero, Estado.TOTAL_NOITES) if na_porta() else minimo()
 	moveu.emit(self, de, local())

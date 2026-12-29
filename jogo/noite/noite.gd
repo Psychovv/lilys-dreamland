@@ -13,8 +13,6 @@ const AMBIENTE_FOTO := preload("res://efeitos/ambiente_foto.tres") ## sem mexer 
 const CHANCE_RARO := 0.07 ## de as duas do palco virarem para a câmera, a cada vez que ela abre
 const CHANCE_OCO := 0.15 ## de os olhos virarem dois pontos brancos, a cada vez que uma câmera abre
 const APAGADO_CAMERA := 0.25 ## quanto o olho escurece nas câmeras: 0 como na sala, 1 quase preto
-const CHANCE_MUDAR := {"kiki": 0.6} ## de alguém estar de outro jeito na próxima olhada, sem ter saído do lugar (Lugares, ".b"). Os outros: o normal
-const CHANCE_MUDAR_NORMAL := 0.3
 const TREMEM := {"lola": &"corredor_e", "kiki": &"corredor_d", "ed": &"estoque2"} ## quem treme e onde
 ## Barulhos do prédio, de vez em quando. Não são pista de nada: vêm de longe e do meio, e quem anda pelos corredores soa sempre de um lado.
 const FUNDO := {"fundo_passos_teto": -9.0, "fundo_passos_salao": -10.0, "fundo_cano": -11.0, "fundo_rangido": -12.0,
@@ -224,7 +222,7 @@ func _sombrear() -> void:
 	(salas[_sala_atual()] as Sala).sombrear(v)
 
 
-## O lugar com o jeito sorteado para esta visita.
+## O lugar com o jeito sorteado para esta visita. Só muda quando ele sai do lugar.
 func _lugar_de(id: String) -> StringName:
 	var lugar := turno.onde_esta(id)
 	if not sorteia or not Lugares.LUGARES[id].has(lugar):
@@ -232,13 +230,6 @@ func _lugar_de(id: String) -> StringName:
 	if Lugares.base(_jeito.get(id, &"")) != lugar:
 		_jeito[id] = Lugares.sortear(id, lugar)
 	return _jeito[id]
-
-
-## Antes de o jogador olhar de novo: quem está lá pode ter mudado de jeito enquanto ninguém via.
-func _mudar_jeitos(sala: StringName) -> void:
-	for id: String in _jeito:
-		if Lugares.sala(_jeito[id]) == sala and randf() < CHANCE_MUDAR.get(id, CHANCE_MUDAR_NORMAL):
-			_jeito[id] = Lugares.sortear(id, Lugares.base(_jeito[id]), _jeito[id])
 
 
 func _por_boneco(id: String) -> void:
@@ -460,7 +451,6 @@ func _monitor() -> void:
 	_chiado = 0.75
 	_raro = randf() < CHANCE_RARO
 	_oco = randf() < CHANCE_OCO
-	_mudar_jeitos(_sala_atual())
 	_mostrar()
 	hud.atualizar()
 
@@ -495,7 +485,6 @@ func _trocar_sala(id: StringName) -> void:
 	_raro = randf() < CHANCE_RARO
 	_oco = randf() < CHANCE_OCO
 	_falha = 1.0 if turno.sem_sinal(id) else 0.0
-	_mudar_jeitos(id)
 	_mostrar()
 	hud.atualizar()
 
