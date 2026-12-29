@@ -109,7 +109,7 @@ Quem entra em cada noite: Lola e Kiki na 1, Robby na 2, Lily, Ed e a coruja na 3
 | Páginas do manual | `jogo/ui/manual/paginas/*.webp` |
 | Nome, descrição e dica de um personagem | `jogo/dados/personagens/*.tres` |
 | Posição de cada personagem no mapa | `jogo/dados/lugares.gd` |
-| Outro jeito de aparecer no mesmo lugar | repita o lugar com `.b`, `.c`... em `jogo/dados/lugares.gd` e em `jogo/personagens/poses.gd`. A chance de mudar entre uma olhada e outra é `CHANCE_MUDAR` em `jogo/noite/noite.gd` |
+| Outro jeito de aparecer no mesmo lugar | repita o lugar com `.b`, `.c`... em `jogo/dados/lugares.gd` e em `jogo/personagens/poses.gd`. A noite sorteia um a cada visita, e ele fica assim até sair do lugar |
 | Pose, luz e cara de cada um em cada lugar | `jogo/personagens/poses.gd` |
 | Barulhos de fundo: quais tocam e o volume de cada um (`FUNDO`), e de quanto em quanto tempo (`_animar_fundo`) | `jogo/noite/noite.gd` |
 | Quanto o jogo é mais baixo que o grito do susto (`JOGO_DB`) | `jogo/nucleo/som.gd` |
@@ -123,6 +123,7 @@ Quem entra em cada noite: Lola e Kiki na 1, Robby na 2, Lily, Ed e a coruja na 3
 | Expressões do rosto | `jogo/personagens/expressoes.gd` |
 | Desenho do mapa e botões das câmeras | `jogo/ui/hud/mapa.gd` |
 | Caminho, desvio e velocidade de cada um | `jogo/noite/noite.tscn`, nós dentro de `Turno` |
+| Tempo mínimo em cada lugar | `permanencia` (noite 5) e `sossego` (a mais por noite antes dela) em `jogo/ia/ia_rota.gd` |
 | Duração da hora e gasto de energia | `jogo/noite/noite.tscn`, nó `Turno` |
 | Cores e fontes da interface | `jogo/ui/tema.tres` |
 | Claridade das salas | `jogo/salas/*.tscn`, propriedades `exposicao` e `contraste` |
