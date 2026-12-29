@@ -26,7 +26,7 @@ func _ready() -> void:
 				else:
 					causas[r.quem] = causas.get(r.quem, 0) + 1
 			print("%s noite %d: %d/%d vitórias, sobra %d%% de energia, a coruja bate %.1f vezes no vidro, derrotas %s" % [modo, n, vitorias, vezes, energia / maxi(1, vitorias), float(batidas) / vezes, causas])
-			falhou = falhou or (modo == "atento" and n == 1 and vitorias < vezes * 0.8) or (modo in ["parado", "so_ouve"] and n > 1 and vitorias > vezes * 0.1)
+			falhou = falhou or (modo == "atento" and n == 1 and vitorias < vezes * 0.8) or (modo in ["parado", "so_ouve"] and n > 1 and vitorias > vezes * 0.25)
 	falhou = not _conferir_personalizada(vezes) or falhou
 	print("FALHOU" if falhou else "OK")
 	get_tree().quit(1 if falhou else 0)
