@@ -56,8 +56,8 @@ const POSES := {
 		&"duto2": {"engatinha": true, "luz": Vector3(104, 12, 4.5), "pose": {
 			"antebracoE": Vector3(-20, 0, 0), "antebracoD": Vector3(-55, 0, 0), "cabeca": Vector3(6, -15, 0), "boca": Vector3(6, 0, 0), "palp": Vector3(6, 0, 0)}},
 		# espia pelo canto da ventilação: os olhos acesos e um fio de contorno. O corpo fica no escuro
-		&"grade": {"escuro": true, "luz": Vector3(-128, 20, 0.7), "cor": Color(1, 0.86, 0.70), "brilho": 1.3, "pose": {
-			"quadril": Vector3(80, 0, 0), "pescoco": Vector3(-16, 0, 0), "cabeca": Vector3(3, 26, 0), "boca": Vector3(8, 0, 0),
+		&"grade": {"escuro": true, "luz": Vector3(-128, 20, 0.7), "cor": Color(1, 0.86, 0.70), "brilho": 3.2, "pose": {
+			"quadril": Vector3(80, 0, 0), "pescoco": Vector3(-16, 0, 0), "palp": Vector3(-20, 0, 0), "palp2": Vector3(-14, 0, 0), "cabeca": Vector3(3, 26, 0), "boca": Vector3(8, 0, 0),
 			"bracoE": Vector3(-14, 0, 0), "antebracoE": Vector3(-20, 0, 0), "bracoD": Vector3(-14, 0, 0), "antebracoD": Vector3(-20, 0, 0)}},
 		# no escuro do duto, só os olhos acesos
 		&"vulto": {"escuro": true, "luz": Vector3.ZERO, "brilho": 0.9, "pose": {
