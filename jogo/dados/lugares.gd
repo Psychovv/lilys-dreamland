@@ -46,6 +46,8 @@ const LUGARES := {
 		&"sala_jogos.b": {"perto": Vector3(0.34, -0.10, 1.1), "mira": 0.0},
 		&"salao": {"pos": Vector3(-0.9, 0, -1.0), "mira": 0.0},
 		&"salao.b": {"pos": Vector3(-2.4, 0, 1.2), "mira": 0.0},
+		&"festas": {"pos": Vector3(1.40, 0, -1.90), "mira": 0.0}, ## atrás do bolo, como quem vai cantar parabéns
+		&"festas.b": {"perto": Vector3(-0.34, -0.12, 1.15), "mira": 0.0},
 		&"corredor_e": {"pos": Vector3(-0.55, 0, 0.9), "mira": 0.0},
 		&"corredor_e.b": {"pos": Vector3(0.30, 0, -2.6), "mira": 0.0},
 		&"porta_e": {"pos": Vector3(-2.858, 0, -1.873), "mira": 0.0, "escala": 1.05},
