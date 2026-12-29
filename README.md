@@ -10,6 +10,7 @@ Feito em **Godot 4.7.2** com GDScript. Roda no Windows e no Android.
 | ![Câmera do salão](docs/cameras.jpg) | ![Susto da Lily](docs/susto.jpg) |
 | ![Coruja saindo da passagem da oficina](docs/coruja.jpg) | ![Robby na sala de jogos](docs/sala_jogos.jpg) |
 | ![Kiki na câmera do playground](docs/playground.jpg) | ![Lola na câmera da cozinha](docs/cozinha.jpg) |
+| ![Coruja atrás do vidro trincado](docs/vidro.jpg) | ![Coruja no corredor dos fundos](docs/corredor_fundos.jpg) |
 | ![Manual de sobrevivência](docs/manual.jpg) | ![Ligação com legenda](docs/ligacao.jpg) |
 
 ## Abrir e jogar
@@ -261,6 +262,7 @@ cd ferramentas
 python modelar.py                 # forma dos personagens (ou: python modelar.py lily,ed)
 python modelar_coruja.py          # as três versões da coruja (com "a" no fim, só a do jogo)
 python previa.py lily foto.png    # foto rápida da forma, sem exportar (rosto, perfil, corpo ou costas)
+python pinturas.py cortica         # quadros e placas pintados do fundo do escritório (sem nome, faz todos)
 python exportar_personagens.py    # texturas e .glb (ou: python exportar_personagens.py lily,ed)
 python salas.py 64 1024           # salas e iluminação (uma só: python salas.py 64 1024 cozinha)
 python gerar_cenas_salas.py       # cenas das salas; apaga ajustes feitos no editor
