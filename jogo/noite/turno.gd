@@ -61,7 +61,7 @@ func comecar(n: int) -> void:
 	config = Elenco.noite(n)
 	tempo = 0.0
 	hora = 0
-	energia = 100.0
+	energia = config.carga
 	portas = {"E": false, "D": false, "V": false}
 	luz = ""
 	monitor = false
@@ -143,6 +143,10 @@ func virar(valor: bool) -> void:
 			luz = ""
 
 
+func espera_do_audio() -> float:
+	return recarga_audio * config.espera_audio
+
+
 ## O disjuntor fica na parede de trás.
 func religar() -> void:
 	if ativo and queda and costas:
@@ -165,7 +169,7 @@ func _cair() -> void:
 func tocar_audio() -> void:
 	if not ativo or sem_energia or not monitor or recarga > 0.0:
 		return
-	recarga = recarga_audio
+	recarga = espera_do_audio()
 	contas.audios += 1
 	energia = maxf(0.1, energia - custo_audio)
 	_seguidas = _seguidas + 1 if sala == _ultima_isca else 1

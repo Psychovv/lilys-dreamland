@@ -209,7 +209,7 @@ func _process(delta: float) -> void:
 	energia.modulate = Color(1, 0.4, 0.35) if turno.energia < 20.0 else Color.WHITE
 	rec.visible = turno.monitor and fmod(Time.get_ticks_msec() / 1000.0, 1.2) < 0.7
 	uso.queue_redraw()
-	som.carga = 1.0 - turno.recarga / turno.recarga_audio
+	som.carga = 1.0 - turno.recarga / turno.espera_do_audio()
 	ar.visible = turno.ar < 97.0
 	ar.text = "Ar %d%%" % ceili(turno.ar)
 	ar.modulate = Color(1, 0.4, 0.35) if turno.ar < 45.0 else Color.WHITE
