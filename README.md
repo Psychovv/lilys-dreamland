@@ -10,6 +10,7 @@ Feito em **Godot 4.7.2** com GDScript. Roda no Windows e no Android.
 | ![Câmera do salão](docs/cameras.jpg) | ![Susto da Lily](docs/susto.jpg) |
 | ![Coruja saindo da passagem da oficina](docs/coruja.jpg) | ![Robby na sala de jogos](docs/sala_jogos.jpg) |
 | ![Kiki na câmera do playground](docs/playground.jpg) | ![Lola na câmera da cozinha](docs/cozinha.jpg) |
+| ![Coruja atrás do vidro trincado](docs/vidro.jpg) | ![Coruja no corredor dos fundos](docs/corredor_fundos.jpg) |
 | ![Manual de sobrevivência](docs/manual.jpg) | ![Ligação com legenda](docs/ligacao.jpg) |
 
 ## Abrir e jogar
