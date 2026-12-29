@@ -64,6 +64,10 @@ columns = 6
 layout_mode = 2
 theme_override_constants/separation = 12
 
+[node name="Desafios" type="BoxContainer" parent="Margem/Lista"]
+layout_mode = 2
+theme_override_constants/separation = 12
+
 [node name="Soma" type="Label" parent="Margem/Lista"]
 layout_mode = 2
 theme_override_font_sizes/font_size = 24

@@ -16,7 +16,7 @@ static func ficha(id: String) -> Personagem:
 
 static func noite(n: int) -> NoiteConfig:
 	if n == Estado.PERSONALIZADA:
-		return NoiteConfig.dos_niveis(Estado.niveis)
+		return NoiteConfig.dos_niveis(Estado.niveis, Estado.desafios)
 	return load("res://dados/noites/noite_%d.tres" % n)
 
 

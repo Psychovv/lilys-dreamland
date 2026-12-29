@@ -116,6 +116,9 @@ func _seis_horas() -> void:
 		var soma := Estado.soma_niveis()
 		var maximo := Estado.NIVEL_MAXIMO * Estado.niveis.size()
 		texto.text = "Você sobreviveu à noite personalizada, com dificuldade %d de %d." % [soma, maximo]
+		var feitos := NoiteConfig.DESAFIOS.keys().filter(func(d: String) -> bool: return Estado.desafios[d])
+		if feitos:
+			texto.text += "\nDesafios: %s." % ", ".join(feitos.map(func(d: String) -> String: return NoiteConfig.DESAFIOS[d][0]))
 		if soma == maximo:
 			texto.text = "Todos no 20, e você ainda está aqui.\nNem a Lily acreditou."
 		$Centro/Lista/Botoes/Principal.text = "Jogar de novo"
