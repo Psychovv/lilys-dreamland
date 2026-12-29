@@ -41,9 +41,9 @@ func agressividade(id: String) -> float:
 
 ## Os desafios da personalizada: [nome, o que muda].
 const DESAFIOS := {
-	"bateria": ["Bateria velha", "A noite começa com 80% de energia"],
+	"bateria": ["Bateria velha", "A noite começa com 92% de energia"],
 	"fiacao": ["Fiação ruim", "O disjuntor cai 4 vezes"],
-	"alto_falante": ["Alto-falante gasto", "O áudio demora o dobro para voltar"]}
+	"alto_falante": ["Alto-falante gasto", "O áudio demora 12 segundos para voltar"]}
 
 
 ## A noite personalizada. Nível 0 deixa o personagem fora.
@@ -56,8 +56,8 @@ static func dos_niveis(niveis: Dictionary, desafios := {}) -> NoiteConfig:
 	if desafios.get("fiacao", false):
 		c.quedas = 4
 	if desafios.get("bateria", false):
-		c.carga = 80.0
+		c.carga = 92.0
 	if desafios.get("alto_falante", false):
-		c.espera_audio = 2.0
+		c.espera_audio = 1.5
 	c.gasto = lerpf(1.0, GASTO_MINIMO, minf(1.3 * soma / float(Estado.NIVEL_MAXIMO * niveis.size()), 1.0))
 	return c
