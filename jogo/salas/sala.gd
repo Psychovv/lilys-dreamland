@@ -102,7 +102,7 @@ func _criar_poeira() -> void:
 	p.scale_amount_min = 0.4
 	p.scale_amount_max = 1.0
 	var grao := QuadMesh.new()
-	grao.size = Vector2.ONE * 0.008
+	grao.size = Vector2.ONE * 0.0055
 	var m := StandardMaterial3D.new()
 	m.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
 	m.blend_mode = BaseMaterial3D.BLEND_MODE_ADD
@@ -118,7 +118,7 @@ func _criar_poeira() -> void:
 	some.add_point(0.7, Color.WHITE)
 	p.color_ramp = some
 	add_child(p)
-	p.global_transform = Transform3D(Basis.IDENTITY, camera.global_position - camera.global_basis.z * 2.0)
+	p.global_transform = Transform3D(Basis.IDENTITY, camera.global_position - camera.global_basis.z * 2.4)
 
 
 ## Peças que se mexem usam material comum, não o lightmap.

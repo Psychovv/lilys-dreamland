@@ -9,6 +9,7 @@
 
 [node name="Escritorio" type="Node3D"]
 script = ExtResource("1")
+feixes = 0.0
 luz_base = ExtResource("3")
 luz_e = ExtResource("4")
 luz_d = ExtResource("5")

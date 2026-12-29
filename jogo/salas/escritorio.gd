@@ -21,6 +21,7 @@ var energia := true
 var fraca := {"E": false, "D": false}
 var trincas := 0 ## 0 inteiro, 3 aberto
 var _tem_atras := false
+var _bafo := 0.0
 var _atras := 0.0 ## quanto a luz do corredor dos fundos está acesa, de 0 a 1
 
 @onready var porta_e: MeshInstance3D = $Modelo.find_child("portaE", true, false)
@@ -58,6 +59,7 @@ func _ready() -> void:
 		t.material_override = m
 		_telas.append(m)
 	trincar(0) # o material fica na memória de uma noite para a outra
+	vidro.set_shader_parameter("bafo", 0.0)
 	_iluminar_vidro()
 
 
@@ -95,6 +97,12 @@ func trincar(n: int) -> void:
 ## Tem alguém do outro lado do vidro? Acende devagar uma luz atrás, que recorta o contorno.
 func quem_atras(tem: bool) -> void:
 	_tem_atras = tem
+
+
+## Quem está do outro lado respira no vidro, neste ponto do mundo.
+func respirar(ponto: Vector3) -> void:
+	var p := ($Tras/Vidro as MeshInstance3D).to_local(ponto)
+	vidro.set_shader_parameter("boca", Vector2(p.x, p.y))
 
 
 func _iluminar_vidro() -> void:
@@ -179,5 +187,8 @@ func _process(delta: float) -> void:
 	_atras = move_toward(_atras, 1.0 if _tem_atras else 0.0, delta * (0.7 if energia else 4.0))
 	if _atras != antes:
 		_iluminar_vidro()
+	if _tem_atras or _bafo > 0.0:
+		_bafo = move_toward(_bafo, 1.0 if _tem_atras and trincas < TRINCAS else 0.0, delta * (0.16 if _tem_atras else 0.08))
+		vidro.set_shader_parameter("bafo", _bafo)
 	var c := get_viewport().get_camera_3d()
 	tras.visible = c == null or (global_basis.inverse() * c.global_basis.z).z < 0.86 # olhando para a frente, nada de trás aparece

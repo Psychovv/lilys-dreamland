@@ -12,6 +12,9 @@ uniform sampler2D sujeira : filter_linear_mipmap, repeat_enable, hint_default_wh
 uniform float reflexo = 0.05;
 uniform float po = 0.05; // a poeira
 
+uniform vec2 boca = vec2(0.0); // onde quem está atrás respira, nas medidas do vidro
+uniform float bafo : hint_range(0.0, 1.0) = 0.0; // quanto já embaçou
+
 // o que se vê refletido, nas medidas do próprio vidro (a sala fica em +z): lâmpada e as três telas
 const vec3 LAMPADA = vec3(0.0, 0.84, 5.48);
 const vec3 TELAS[3] = { vec3(0.80, -0.50, 0.21), vec3(0.28, -0.50, 0.21), vec3(0.58, -0.06, 0.17) };
@@ -69,6 +72,15 @@ void fragment() {
 	vec3 c = luzes * reflexo * raso * claro * (0.6 + lasca * 0.8);
 	c += suja * po * (luz_aqui * 0.55 + luz_la * 0.9);
 	float a = suja * 0.30 + 0.04;
+
+	if (bafo > 0.0) {
+		// o bafo do outro lado: cresce a cada respirada e encolhe devagar
+		float sopro = pow(0.5 + 0.5 * sin(TIME * 1.5), 2.0);
+		float d = length((p.xy - boca) * vec2(1.0, 1.25)) + (n - 0.5) * 0.16;
+		float nevoa = (1.0 - smoothstep(0.05, 0.20 + 0.16 * bafo + 0.07 * sopro, d)) * bafo * (0.55 + 0.45 * sopro);
+		c += nevoa * 0.24 * (luz_la + luz_aqui * 0.35);
+		a = max(a, nevoa * 0.62);
+	}
 
 	if (trincas > 0) {
 		// cada pedaço pega a luz de um jeito
