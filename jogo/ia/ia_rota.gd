@@ -24,6 +24,9 @@ extends IA
 ## Chance de desviar cada vez que passa.
 @export_range(0.0, 1.0) var chance_desvio := 0.35
 
+## Gosta de música: o áudio na sala vizinha chama (a Lola). Só não larga a porta por isso.
+@export var musical := false
+
 const PORTAS := {&"porta_e": "E", &"porta_d": "D", &"grade": "V"}
 const VOLTA := 1 ## lugar do caminho para onde volta, e de onde sai o desvio
 
@@ -64,6 +67,24 @@ func chance() -> float:
 	if nivel() <= 0.0:
 		return 0.0
 	return 1.0 / (1.0 + maxf(0.0, 20.0 / nivel() - minimo() / passo))
+
+
+func ouvir(sala: StringName) -> bool:
+	if not musical or na_porta() or agressividade <= 0.0 or turno.ocupado(sala) and Turno.so_cabe_um(sala):
+		return false
+	if desviado:
+		if sala == caminho[VOLTA]:
+			_desviar(false)
+			return true
+		return false
+	if sala == desvio and indice == VOLTA:
+		_desviar(true)
+		return true
+	for i: int in [indice - 1, indice + 1]:
+		if i >= 0 and i < caminho.size() - 1 and caminho[i] == sala:
+			_ir(i)
+			return true
+	return false
 
 
 func tique(delta: float) -> void:

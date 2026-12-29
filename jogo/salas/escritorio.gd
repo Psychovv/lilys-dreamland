@@ -13,6 +13,7 @@ var _luz_pedida := {"E": false, "D": false}
 var _telas: Array[ShaderMaterial] = []
 var _giro := 1.0
 var _tempo := 0.0
+var _cartaz := {} ## cartaz original: o que está no lugar dele
 var energia := true
 ## A luz daquele corredor está fraca: tem alguém do outro lado da porta fechada.
 var fraca := {"E": false, "D": false}
@@ -51,6 +52,14 @@ func _ready() -> void:
 
 func peca_movel(nome: String) -> bool:
 	return nome.begins_with("porta") or nome.begins_with("grade") or nome.begins_with("helice") or nome.begins_with("tela")
+
+
+## Embaralha os cartazes da parede. Às vezes aparece um que ninguém pregou.
+func trocar_cartazes() -> void:
+	var antes: String = cartazes.keys().pick_random()
+	var nomes := ["p0", "p1", "p2", "p3", "p4"].filter(func(n: String) -> bool: return n != _cartaz.get(antes, antes))
+	_cartaz[antes] = nomes.pick_random()
+	(cartazes[antes] as ShaderMaterial).set_shader_parameter("cor_tex", load("res://salas/texturas/%s.png" % _cartaz[antes]))
 
 
 func fechar(lado: String, valor: bool) -> void:

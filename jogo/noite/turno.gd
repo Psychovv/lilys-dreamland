@@ -14,6 +14,8 @@ signal coruja_bateu(trincas: int)
 signal audio_tocou(sala: StringName, atraiu: bool)
 signal audio_falhou(sala: StringName)
 signal ar_acabou
+signal disjuntor_caiu
+signal disjuntor_voltou
 signal atacado(id: String)
 signal venceu
 
@@ -46,6 +48,10 @@ var sala: StringName = &"palco"
 var ativo := false
 var sem_energia := false
 var ias: Array[IA] = []
+var queda := false          ## o disjuntor caiu: portas, luzes e grade não respondem. As câmeras têm bateria
+## O que o jogador fez, para o relatório do fim.
+var contas := {"portas": 0, "audios": 0, "pancadas": 0, "quedas": 0}
+var _quedas: Array[float] = [] ## segundos da noite em que o disjuntor cai
 var _ultima_isca: StringName
 var _seguidas := 0
 
@@ -65,6 +71,13 @@ func comecar(n: int) -> void:
 	_ultima_isca = &""
 	_seguidas = 0
 	sem_energia = false
+	queda = false
+	for c: String in contas:
+		contas[c] = 0
+	_quedas.clear()
+	for i in config.quedas: # uma em cada pedaço da noite, entre 1h e 5h30
+		var pedaco := segundos_por_hora * 4.5 / config.quedas
+		_quedas.append(segundos_por_hora + pedaco * (i + randf_range(0.1, 0.8)))
 	ias.clear()
 	for ia: IA in get_children():
 		ias.append(ia)
@@ -78,7 +91,9 @@ func comecar(n: int) -> void:
 			elif ia is IAEspreita:
 				ia.saiu.connect(func(_i: IA) -> void: coruja_saiu.emit())
 				ia.arrastou.connect(func(_i: IA, lugar: StringName) -> void: coruja_arrastou.emit(lugar))
-				ia.bateu.connect(func(_i: IA, trincas: int) -> void: coruja_bateu.emit(trincas))
+				ia.bateu.connect(func(_i: IA, trincas: int) -> void:
+					contas.pancadas += 1
+					coruja_bateu.emit(trincas))
 	ativo = true
 
 
@@ -102,12 +117,13 @@ func fechado(lado: String) -> bool:
 
 
 func alternar_porta(lado: String) -> void:
-	if ativo and not sem_energia and not costas:
+	if ativo and not sem_energia and not costas and not queda:
 		portas[lado] = not portas[lado]
+		contas.portas += int(portas[lado])
 
 
 func alternar_luz(lado: String) -> void:
-	if ativo and not sem_energia and not costas:
+	if ativo and not sem_energia and not costas and not queda:
 		luz = "" if luz == lado else lado
 
 
@@ -127,11 +143,30 @@ func virar(valor: bool) -> void:
 			luz = ""
 
 
+## O disjuntor fica na parede de trás.
+func religar() -> void:
+	if ativo and queda and costas:
+		queda = false
+		disjuntor_voltou.emit()
+
+
+## Só cai com as entradas livres e o Ed parado: ninguém perde por azar.
+func _cair() -> void:
+	if ocupado(&"porta_e") or ocupado(&"porta_d") or ocupado(&"grade"):
+		return
+	_quedas.pop_front()
+	queda = true
+	luz = ""
+	contas.quedas += 1
+	disjuntor_caiu.emit()
+
+
 ## Toca a cantiga no alto-falante da câmera aberta, para chamar a coruja.
 func tocar_audio() -> void:
 	if not ativo or sem_energia or not monitor or recarga > 0.0:
 		return
 	recarga = recarga_audio
+	contas.audios += 1
 	energia = maxf(0.1, energia - custo_audio)
 	_seguidas = _seguidas + 1 if sala == _ultima_isca else 1
 	_ultima_isca = sala
@@ -140,8 +175,8 @@ func tocar_audio() -> void:
 		return
 	var atraiu := false
 	for ia in ias:
-		if ia is IAEspreita:
-			atraiu = ia.ouvir(sala) or atraiu
+		if ia.ouvir(sala) and ia is IAEspreita:
+			atraiu = true
 	audio_tocou.emit(sala, atraiu)
 
 
@@ -206,6 +241,8 @@ func tique(delta: float) -> void:
 	if sem_energia:
 		return
 	energia -= gasto * config.gasto * uso() * delta
+	if _quedas and not queda and tempo >= _quedas[0]:
+		_cair()
 	recarga = maxf(0.0, recarga - delta)
 	ar = clampf(ar + (-100.0 / folego if portas["V"] else 100.0 / respiro) * delta, 0.0, 100.0)
 	if ar <= 0.0:

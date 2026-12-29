@@ -18,6 +18,7 @@ static var hora := 6
 static var energia := 0
 static var quem := ""
 static var no_escuro := false
+static var contas := {}
 
 var _papel: TextureRect ## a carta na tela; null quando não há
 var _lendo := false
@@ -31,6 +32,7 @@ static func guardar(v: bool, t: Turno, id: String) -> void:
 	energia = ceili(t.energia)
 	quem = id
 	no_escuro = t.sem_energia
+	contas = t.contas.duplicate()
 
 
 @onready var titulo: Label = $Centro/Lista/Titulo
@@ -47,6 +49,8 @@ func _ready() -> void:
 	_arrumar()
 	botoes.modulate.a = 0.0
 	texto.modulate.a = 0.0
+	$Centro/Lista/Relatorio.modulate.a = 0.0
+	$Centro/Lista/Relatorio.visible = venceu
 	if venceu:
 		await _seis_horas()
 		if CARTAS.has(noite):
@@ -63,6 +67,7 @@ func _ready() -> void:
 		$Centro/Lista/Botoes/Principal.text = "Tentar de novo"
 	var t := create_tween()
 	t.tween_property(texto, "modulate:a", 1.0, 0.6)
+	t.tween_property($Centro/Lista/Relatorio, "modulate:a", 1.0, 0.4)
 	t.tween_property(botoes, "modulate:a", 1.0, 0.4)
 	$Centro/Lista/Botoes/Principal.grab_focus()
 
@@ -81,6 +86,18 @@ static func _h(h: int) -> String:
 
 static func _as(h: int) -> String:
 	return ("à %dh" if h == 1 else "às %dh") % h
+
+
+## O que a Starlight achou do turno, com os números da noite.
+static func relatorio() -> String:
+	if contas.is_empty():
+		return ""
+	var nota := "Funcionário descuidado"
+	if contas.pancadas == 0 and energia >= 12:
+		nota = "Funcionário exemplar"
+	elif contas.pancadas == 0 or energia >= 8:
+		nota = "Funcionário dentro do esperado"
+	return "Portas fechadas: %d   ·   Áudios: %d   ·   Pancadas no vidro: %d   ·   Energia: %d%%\nAvaliação: %s." % [contas.portas, contas.audios, contas.pancadas, energia, nota]
 
 
 func _seis_horas() -> void:
@@ -106,8 +123,9 @@ func _seis_horas() -> void:
 		texto.text = "Você sobreviveu às cinco noites. A Lily disse que vai sentir sua falta.\nNo menu: Noite personalizada e Extras."
 		$Centro/Lista/Botoes/Principal.text = "Jogar a noite 5 de novo"
 	else:
-		texto.text = "Você sobreviveu à noite %d. Sobraram %d%% de energia." % [noite, energia]
+		texto.text = "Você sobreviveu à noite %d." % noite
 		$Centro/Lista/Botoes/Principal.text = "Ir para a noite %d" % (noite + 1)
+	$Centro/Lista/Relatorio.text = relatorio()
 	await get_tree().create_timer(0.8).timeout
 
 
@@ -164,6 +182,7 @@ func _principal() -> void:
 
 func _arrumar() -> void:
 	texto.custom_minimum_size.x = minf(Tela.area().x - 60.0, 760.0)
+	$Centro/Lista/Relatorio.custom_minimum_size.x = minf(Tela.area().x - 60.0, 1100.0)
 	titulo.add_theme_font_size_override("font_size", 78 if Tela.em_pe and not venceu else (150 if venceu else 104))
 	(botoes as BoxContainer).vertical = Tela.em_pe
 	if _papel:

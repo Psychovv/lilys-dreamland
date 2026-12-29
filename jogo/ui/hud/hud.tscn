@@ -135,6 +135,14 @@ texto = "Virar"
 tecla = "S"
 cor = Color(0.55, 0.75, 1, 1)
 
+[node name="Disjuntor" type="TextureButton" parent="Raiz"]
+visible = false
+layout_mode = 0
+script = ExtResource("3")
+texto = "Disjuntor"
+tecla = "C"
+cor = Color(0.35, 0.8, 0.35, 1)
+
 [node name="Audio" type="TextureButton" parent="Raiz"]
 visible = false
 layout_mode = 0

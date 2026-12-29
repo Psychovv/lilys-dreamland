@@ -306,5 +306,10 @@ def n_panelas(): # na cozinha lá longe alguma coisa revira as panelas: empurra,
     q=1.45;dt=.17
     while dt>.022:L.append((q,c(1.22+R.uniform(-.02,.02),.30+dt*1.6)));q+=dt;dt*=.88
     L.append((q+.12,c(.8,.6)));return corta(longe(mix(*L),2300,.4),3.4,.5)
-for i,(n,f,pico,sat) in enumerate((('passos',n_passos,.89,0),('isca',n_isca,.8,0),('isca_falha',n_isca_falha,.7,0),('vidro_unha',n_vidro_unha,.7,0),('vidro_trinca',n_vidro_trinca,.88,1.2),('vidro_quebra',n_vidro_quebra,.62,1.1),('virar',n_virar,.35,0),('abafado',n_abafado,.5,0),('panelas',n_panelas,.65,0))):
+def n_disjuntor_cai(): # a chave desarma: um estalo de mola, o zumbido da sala morre e a fiação esfria
+    return rev(mix((0,estala(1.6)),(.01,golpe(.35)),(.02,(sweep(120,34,1.1,'saw')*.35+sweep(240,60,1.1)*.2)*env(1.1,.002,3)),(.25,chuvisco(.9,.5)*env(.9,.01,3))),SALA,.6)
+def n_disjuntor_volta(): # a alavanca sobe, trava, e o zumbido da luz volta com um pisco
+    z=np.sign(np.sin(2*np.pi*120*T(.9)))*.12+np.sin(2*np.pi*240*T(.9))*.1
+    return rev(mix((0,filt(ru(.12),[400,2600],'band')*env(.12,.02,4)*.5),(.13,estala(1.8)),(.14,golpe(.3)),(.2,z*np.minimum(T(.9)/.2,1)*np.where((T(.9)*14)%1>.35,1,.2)*env(.9,.05,2.5))),SALA,.5)
+for i,(n,f,pico,sat) in enumerate((('passos',n_passos,.89,0),('isca',n_isca,.8,0),('isca_falha',n_isca_falha,.7,0),('vidro_unha',n_vidro_unha,.7,0),('vidro_trinca',n_vidro_trinca,.88,1.2),('vidro_quebra',n_vidro_quebra,.62,1.1),('virar',n_virar,.35,0),('abafado',n_abafado,.5,0),('panelas',n_panelas,.65,0),('disjuntor_cai',n_disjuntor_cai,.85,0),('disjuntor_volta',n_disjuntor_volta,.75,0))):
     if SO is None or n in SO:R=np.random.default_rng(1991+i);grava(n,f(),pico,sat)

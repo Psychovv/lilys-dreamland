@@ -10,4 +10,5 @@ kiki = 3.0
 ed = -10.0
 cao = 1.0
 folga = 20.0
-recados = PackedStringArray("Você voltou. O último não voltou.", "Repare no Robby. Ele nunca se mexe quando você olha.", "Isso não quer dizer que ele esteja parado.")
+quedas = 1
+recados = PackedStringArray("Você voltou. O último não voltou.", "O disjuntor daqui cai sozinho e trava as portas e as luzes. Fica na parede atrás de você.", "Repare no Robby. Ele nunca se mexe quando você olha.", "Isso não quer dizer que ele esteja parado.")

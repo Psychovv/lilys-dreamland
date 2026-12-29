@@ -12,4 +12,5 @@ cao = 5.0
 coruja = 3.0
 folga = 0.0
 gasto = 0.85
-recados = PackedStringArray("Última noite.", "Ela perguntou o seu nome.")
+quedas = 2
+recados = PackedStringArray("Última noite.", "A Lola também vai atrás da cantiga. Pode ajudar, ou não.", "Ela perguntou o seu nome.")

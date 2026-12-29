@@ -27,6 +27,7 @@ id = "lola"
 caminho = Array[StringName]([&"palco", &"salao", &"corredor_e", &"porta_e"])
 passo = 4.6
 desvio = &"cozinha"
+musical = true
 
 [node name="Kiki" type="Node" parent="Turno"]
 script = ExtResource("3")
