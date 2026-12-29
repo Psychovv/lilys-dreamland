@@ -7,7 +7,10 @@ extends TextureButton
 		texto = v
 		queue_redraw()
 @export var tecla := ""
-@export var cor := Color(0.95, 0.18, 0.16)
+@export var cor := Color(0.95, 0.18, 0.16):
+	set(v):
+		cor = v
+		queue_redraw()
 var ligado := false:
 	set(v):
 		ligado = v

@@ -26,8 +26,9 @@ Feito em **Godot 4.7.2** com GDScript. Roda no Windows e no Android.
 | W | Grade da ventilação |
 | S | Vira de costas, para o vidro de trás, e volta |
 | Espaço | Abre e fecha as câmeras |
-| 1 a 9, 0 e - | Troca de câmera (0 é a câmera 10 e - é a 11) |
+| 1 a 9, 0, - e = | Troca de câmera (0 é a câmera 10, - é a 11 e = é a 12) |
 | R | Toca o áudio na câmera aberta |
+| C | Religa o disjuntor, de costas |
 | Arrastar, A / D ou setas | Vira a câmera de lado |
 | F | Desliga o telefone |
 | Esc | Pausa |
@@ -41,6 +42,7 @@ Ao passar da noite 5, o vigia recebe o envelope de agradecimento da Starlight, c
 Quem passa da noite 5 também ganha dois itens no menu:
 
 - **Noite personalizada**: escolha o nível de cada personagem, de 0 (fora) a 20, ou use os atalhos. Segurar o + ou o − corre os números. O jogo guarda os níveis e a maior dificuldade vencida, e vencer com todos no 20 dá mais uma estrela no menu. Sem energia, a Lily vem mesmo no 0.
+- **Desafios** da noite personalizada: bateria velha (começa com 80% de energia), fiação ruim (o disjuntor cai 4 vezes) e alto-falante gasto (o áudio demora o dobro para voltar).
 - **Extras**: os bonecos de perto. Arraste para girar, use a roda do mouse ou dois dedos para aproximar, troque a pose, ouça o som de cada um e veja os sustos (a Lily tem dois).
 
 | | |
@@ -64,17 +66,23 @@ O jogo não escreve na tela o que está acontecendo. Quem quer saber, olha:
 - **Vidro de trás**: unhas no vidro são a coruja. Três pancadas e ele quebra. As trincas ficam até o fim da noite.
 - **Áudio**: toca uma cantiga no alto-falante da câmera aberta e puxa a coruja, se ela estiver na sala vizinha. Gasta 1% de energia, leva 8 segundos para recarregar e falha na terceira vez seguida no mesmo lugar. Encarar ela pelo vidro faz ela demorar mais para bater.
 
-O Ed é a exceção: a corrida dele tem som próprio e lado, porque quase não dá tempo de reagir.
+Outras coisas que acontecem na noite:
+
+- **Disjuntor**: da noite 2 em diante ele cai sozinho, uma ou duas vezes por noite, com um estalo e o escuro. Portas, luzes e grade ficam travadas como estavam até alguém virar de costas e religar. Nunca cai com alguém na entrada.
+- **Cartazes**: os do escritório às vezes mudam quando ninguém está olhando.
+- **Relatório**: depois das 6h a Starlight mostra os números do turno e dá uma nota.
+
+O Ed é a exceção das pistas: a corrida dele tem som próprio e lado, porque quase não dá tempo de reagir.
 
 ## Personagens
 
 | Nome | Animal | Como ataca |
 | --- | --- | --- |
 | Lily | Gata | Sai do palco e rasteja pela ventilação. Vem também quando a energia acaba. |
-| Lola | Coelha | Sai do palco, às vezes passa na cozinha e vem pelo corredor e porta da esquerda. |
+| Lola | Coelha | Sai do palco, às vezes passa na cozinha e vem pelo corredor e porta da esquerda. Gosta da cantiga: o áudio na sala vizinha chama ela também. |
 | Kiki | Girafa | Sai do playground e vem pelo corredor e porta da direita. |
 | Ed | Alce | Fica no depósito e corre pelo corredor direito se ninguém olhar a câmera 7. |
-| Robby | Cachorro | Começa na sala de jogos e vem pela esquerda. Só anda quando ninguém está olhando. |
+| Robby | Cachorro | Começa na sala de jogos e vem pela esquerda, pelo salão ou pela sala de festas. Só anda quando ninguém está olhando. |
 | (sem nome) | Coruja | Fica na oficina, câmera 5, onde toca uma cantiga de ninar, e vai saindo do escuro em quatro estágios. Olhar atrasa, mas não segura. Depois se arrasta pelo corredor dos fundos até o vidro atrás do jogador. Porta não resolve: só o áudio leva ela embora, uma sala por vez, até a cozinha. Enquanto se arrasta, a câmera dali fica sem sinal. |
 
 Quem entra em cada noite: Lola e Kiki na 1, Robby na 2, Lily, Ed e a coruja na 3 (ela só acorda às 2h). A noite dura 6 minutos. Sem energia, a Lily ataca em qualquer noite.
@@ -94,6 +102,7 @@ Quem entra em cada noite: Lola e Kiki na 1, Robby na 2, Lily, Ed e a coruja na 3
 | 9 | Playground | Kiki |
 | 10 | Cozinha | |
 | 11 | Corredor dos fundos, atrás do escritório | |
+| 12 | Sala de festas | |
 
 ## Onde mexer
 
@@ -124,6 +133,10 @@ Quem entra em cada noite: Lola e Kiki na 1, Robby na 2, Lily, Ed e a coruja na 3
 | Desenho do mapa e botões das câmeras | `jogo/ui/hud/mapa.gd` |
 | Caminho, desvio e velocidade de cada um | `jogo/noite/noite.tscn`, nós dentro de `Turno` |
 | Tempo mínimo em cada lugar | `permanencia` (noite 5) e `sossego` (a mais por noite antes dela) em `jogo/ia/ia_rota.gd` |
+| Quantas vezes o disjuntor cai | `quedas` em `jogo/dados/noites/noite_N.tres` |
+| Desafios da noite personalizada | `DESAFIOS` e `dos_niveis` em `jogo/dados/noite_config.gd` |
+| Chance de um cartaz do escritório mudar (`CHANCE_CARTAZ`) | `jogo/noite/noite.gd` |
+| Feixes de luz das lâmpadas e poeira no ar (`feixes` e `poeira`, em cada sala) | `jogo/salas/sala.gd` |
 | Duração da hora e gasto de energia | `jogo/noite/noite.tscn`, nó `Turno` |
 | Cores e fontes da interface | `jogo/ui/tema.tres` |
 | Claridade das salas | `jogo/salas/*.tscn`, propriedades `exposicao` e `contraste` |

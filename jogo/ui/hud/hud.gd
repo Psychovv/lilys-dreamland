@@ -150,7 +150,8 @@ func atualizar() -> void:
 	costas.texto = "Voltar" if turno.costas else "Virar"
 	som.visible = no_monitor
 	chave.visible = turno.costas
-	chave.ligado = not turno.queda
+	chave.ligado = true
+	chave.cor = Color(1.0, 0.25, 0.18) if turno.queda else Color(0.35, 0.8, 0.35)
 	for b: Control in botoes.values() + [grade]:
 		b.modulate = Color(0.45, 0.45, 0.5) if turno.queda else Color.WHITE
 	if mapa.visible != no_monitor:
