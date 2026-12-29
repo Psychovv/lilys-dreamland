@@ -8,7 +8,8 @@
 script = ExtResource("1")
 luz_base = ExtResource("3")
 vira = Vector2(14, 5)
-exposicao = 3.3
+exposicao = 2.5
+contraste = 1.0
 relevo = 0.012
 brilho = 0.5
 reflexo = 1.2

@@ -11,6 +11,7 @@
 script = ExtResource("1")
 feixes = 0.0
 luz_base = ExtResource("3")
+exposicao = 2.45
 relevo = 0.012
 brilho = 0.5
 luz_e = ExtResource("4")
