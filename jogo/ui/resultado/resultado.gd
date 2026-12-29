@@ -97,7 +97,7 @@ static func relatorio() -> String:
 		nota = "Funcionário exemplar"
 	elif contas.pancadas == 0 or energia >= 8:
 		nota = "Funcionário dentro do esperado"
-	return "Portas fechadas: %d   ·   Áudios: %d   ·   Pancadas no vidro: %d   ·   Energia: %d%%\nAvaliação: %s." % [contas.portas, contas.audios, contas.pancadas, energia, nota]
+	return "Portas fechadas: %d · Áudios: %d · Pancadas no vidro: %d · Energia: %d%%\nAvaliação: %s." % [contas.portas, contas.audios, contas.pancadas, energia, nota]
 
 
 func _seis_horas() -> void:
