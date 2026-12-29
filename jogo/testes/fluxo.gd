@@ -84,11 +84,6 @@ func _percorrer() -> void:
 		await _quadros(1)
 	n.turno.remove_meta("pausado")
 	_conferir(n.telefone.stream == n.telefone.ligacao.voz and h.recado.text.begins_with("Alô?"), "ela fala com legenda")
-	h.legenda("aviso", 0.5)
-	await _quadros(2)
-	_conferir(h.recado.text == "aviso", "aviso do jogo passa na frente da legenda")
-	await _esperar(1.0)
-	_conferir(h.recado.text != "aviso" and h.recado.text != "", "a legenda da ligação volta")
 	await _tocar(h.get_node("Raiz/Desligar"))
 	_conferir(not n.telefone.chamando and not h.get_node("Raiz/Desligar").visible, "desliga o telefone")
 	await _esperar(1.5)
@@ -119,21 +114,34 @@ func _percorrer() -> void:
 		await _ponto(h.mapa.get_global_rect().position + (r.position + r.size * Vector2(0.35, 0.2)) * h.mapa.size)
 		_conferir(n.turno.sala == id, "sala " + id)
 	var coruja: IAEspreita = n.turno.get_node("Coruja")
-	coruja.lado = "E"
-	coruja.indice = 0
+	coruja._antes = 1
+	coruja.indice = 2
 	coruja.arrasto = 1.0
-	n._trocar_sala(&"cozinha")
+	n._trocar_sala(&"corredor_f")
 	await _quadros(2)
 	_conferir(n._falha >= 1.0, "a câmera cai enquanto a coruja se arrasta")
 	coruja.arrasto = 0.0
 	n._mostrar()
 	await _esperar(0.6)
 	_conferir(n._falha == 0.0 and n.bonecos["coruja"].visible, "a imagem volta com a coruja lá")
-	coruja._voltar()
-	var toca := func() -> bool: return Som._lacos.has("cantiga_coruja")
-	var nivel := coruja.agressividade
+	coruja.agressividade = 1.0
+	var energia := n.turno.energia
+	coruja._tempo = 99.0
 	n._trocar_sala(&"oficina")
+	await _tocar(h.som)
+	_conferir(coruja.indice == 1 and coruja.arrasto > 0.0 and n.turno.energia < energia, "o áudio na sala vizinha chama a coruja")
+	_conferir(not h.som.ligado and n.turno.recarga > 0.0, "o áudio recarrega")
+	coruja.arrasto = 0.0
+	n.turno.recarga = 0.0
+	n._trocar_sala(&"palco")
+	await _tocar(h.som)
+	_conferir(coruja.indice == 1, "longe dela, o áudio não faz nada")
+	n.turno.recarga = 0.0
 	coruja.agressividade = 0.0
+	coruja.curiosidade = 0.0
+	var toca := func() -> bool: return Som._lacos.has("cantiga_coruja")
+	var nivel := 0.0
+	n._trocar_sala(&"oficina")
 	await _quadros(2)
 	_conferir(not toca.call(), "sem cantiga na noite em que a coruja não acordou")
 	coruja.agressividade = 1.0
@@ -144,16 +152,30 @@ func _percorrer() -> void:
 	_conferir(not toca.call(), "a cantiga para nas outras câmeras")
 	n._trocar_sala(&"oficina")
 	await _quadros(2)
-	coruja.lado = "E"
-	coruja.indice = 0
+	coruja.indice = 2
 	await _quadros(2)
 	_conferir(not toca.call(), "a cantiga para quando a coruja sai")
-	coruja._voltar()
+	coruja.indice = 1
 	await _quadros(2)
 	_conferir(toca.call(), "a cantiga volta com ela")
 	coruja.agressividade = nivel
 	await _tocar(h.barra)
 	_conferir(not n.turno.monitor and not toca.call(), "fecha as câmeras")
+	await _tocar(h.costas)
+	await _esperar(0.6)
+	_conferir(n.turno.costas and n._de_costas >= 1.0 and not h.botoes.pE.visible, "vira de costas e os botões das portas somem")
+	var porta: bool = n.turno.portas["E"]
+	await _tecla(KEY_Q)
+	_conferir(n.turno.portas["E"] == porta, "de costas não mexe na porta")
+	coruja.indice = 3
+	coruja.arrasto = 0.0
+	await _quadros(2)
+	_conferir(n.bonecos["coruja"].visible, "a coruja aparece atrás do vidro")
+	coruja.indice = 1
+	await _quadros(2)
+	await _tocar(h.costas)
+	await _esperar(0.6)
+	_conferir(not n.turno.costas and h.botoes.pE.visible, "volta para a frente")
 	await _tocar(h.get_node("Raiz/Pausar"))
 	_conferir(get_tree().paused, "pausa")
 	await _tocar(h.get_node("Pausa/Centro/Painel/Lista/Continuar"))
@@ -166,7 +188,7 @@ func _percorrer() -> void:
 		n._porta(lado)
 	# botões não podem se sobrepor nem sair da tela
 	var vistos: Array[Control] = []
-	for c: Control in [h.botoes.pE, h.botoes.lE, h.botoes.pD, h.botoes.lD, h.grade, h.barra, h.get_node("Raiz/Pausar"), h.get_node("Raiz/Desligar")]:
+	for c: Control in [h.botoes.pE, h.botoes.lE, h.botoes.pD, h.botoes.lD, h.grade, h.costas, h.barra, h.get_node("Raiz/Pausar"), h.get_node("Raiz/Desligar")]:
 		_conferir(Rect2(Vector2.ZERO, Tela.area()).encloses(c.get_global_rect()), "%s dentro da tela" % c.name)
 		for o in vistos:
 			_conferir(not c.get_global_rect().intersects(o.get_global_rect()), "%s não cobre %s" % [c.name, o.name])

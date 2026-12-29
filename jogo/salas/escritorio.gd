@@ -12,7 +12,10 @@ var _luz := {"E": 0.0, "D": 0.0}
 var _luz_pedida := {"E": false, "D": false}
 var _telas: Array[ShaderMaterial] = []
 var _giro := 1.0
+var _tempo := 0.0
 var energia := true
+## A luz daquele corredor está fraca: tem alguém do outro lado da porta fechada.
+var fraca := {"E": false, "D": false}
 
 @onready var porta_e: MeshInstance3D = $Modelo.find_child("portaE", true, false)
 @onready var porta_d: MeshInstance3D = $Modelo.find_child("portaD", true, false)
@@ -104,11 +107,14 @@ func _process(delta: float) -> void:
 		var v := 0.0
 		if _luz_pedida[l]:
 			v = 1.0 if Estado.menos_flashes or randf() > 0.06 else randf_range(0.2, 0.6)
+			if fraca[l]:
+				v = 0.3 if Estado.menos_flashes else 0.22 + 0.30 * maxf(0.0, sin(_tempo * 9.0) * sin(_tempo * 23.0))
 		_luz[l] = lerpf(_luz[l], v, 1.0 - exp(-28.0 * delta))
 		var a: float = _luz[l] * (1.0 - _pos[l] * 0.92)
 		parametro("forca_" + l.to_lower(), a if a > 0.004 else 0.0)
 		var o: OmniLight3D = get_node("LuzCorredor" + l)
 		o.visible = _luz[l] > 0.01
 		o.light_energy = 0.7 * _luz[l]
+	_tempo += delta
 	_giro = move_toward(_giro, 1.0 if energia else 0.0, delta * 0.4)
 	helice.rotate_z(delta * 16.0 * _giro)

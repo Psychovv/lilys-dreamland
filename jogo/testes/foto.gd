@@ -355,7 +355,7 @@ func cameras(n: Noite = null) -> void:
 	await foto("cam3_ed_corre")
 
 
-## Só a coruja: ficha, câmera, portas, menu e susto.
+## Só a coruja: câmera, vidro de trás, susto e menu.
 func coruja() -> void:
 	var n := await _noite()
 	var ia: IAEspreita = n.turno.get_node("Coruja")
@@ -368,12 +368,10 @@ func coruja() -> void:
 		n._mostrar()
 		await esperar(0.6)
 		await foto("cam_oficina%d" % i)
-	n._monitor()
-	n._monitor()
-	ia.lado = "E"
-	for i in 3: # a câmera cai enquanto ela se arrasta e volta com ela lá
+	for i in [0, 2]: # a câmera cai enquanto ela se arrasta e volta com ela lá
+		ia._antes = 1
 		ia.indice = i
-		n._trocar_sala(IAEspreita.CAMINHOS.E[i])
+		n._trocar_sala(IAEspreita.ROTA[i])
 		for sem: float in [1.0, 0.0]:
 			ia.arrasto = sem
 			n._mostrar()
@@ -384,16 +382,17 @@ func coruja() -> void:
 					await get_tree().process_frame
 			await foto("cam_%s_%s" % [n.turno.sala, "sem_sinal" if sem else "volta"])
 	n._monitor()
-	for l: String in ["E", "D"]:
-		ia.lado = l
-		ia.indice = IAEspreita.CAMINHOS[l].size() - 1
-		n._mostrar()
-		n._luz(l)
-		n._alvo_giro = -0.9 if l == "E" else 0.9
-		await esperar(1.0)
-		await foto("coruja_porta_" + l.to_lower())
+	n._virar_costas()
+	ia.indice = 1
+	await esperar(0.8)
+	await foto("costas_vazio")
+	ia.indice = 3
+	for i in 3:
+		(n.salas[&"escritorio"] as Escritorio).trincar(i)
+		await esperar(0.8)
+		await foto("costas_coruja_%d" % i)
 	n.turno.atacado.emit("coruja")
-	await esperar(0.22 + 0.06)
+	await esperar(0.80 + 0.22 + 0.06)
 	for i in 4:
 		await foto("susto_coruja_%d" % i)
 		await esperar([0.12, 0.2, 0.25, 0.1][i])

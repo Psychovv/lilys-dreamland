@@ -6,8 +6,9 @@ const CENAS_SALAS := {
 	&"escritorio": "res://salas/escritorio.tscn", &"palco": "res://salas/palco.tscn", &"salao": "res://salas/salao.tscn",
 	&"corredor_e": "res://salas/corredor_e.tscn", &"corredor_d": "res://salas/corredor_d.tscn",
 	&"oficina": "res://salas/oficina.tscn", &"duto": "res://salas/duto.tscn", &"estoque": "res://salas/estoque.tscn",
-	&"sala_jogos": "res://salas/sala_jogos.tscn", &"playground": "res://salas/playground.tscn", &"cozinha": "res://salas/cozinha.tscn"}
-const LADO := {&"porta_e": -1.0, &"corredor_e": -1.0, &"porta_d": 1.0, &"corredor_d": 1.0}
+	&"sala_jogos": "res://salas/sala_jogos.tscn", &"playground": "res://salas/playground.tscn", &"cozinha": "res://salas/cozinha.tscn",
+	&"corredor_f": "res://salas/corredor_f.tscn"}
+const DUTO: Array[StringName] = [&"duto", &"duto2", &"grade"]
 const AMBIENTE_FOTO := preload("res://efeitos/ambiente_foto.tres") ## sem mexer nos tons: a foto já vem pronta
 const CHANCE_RARO := 0.07 ## de as duas do palco virarem para a câmera, a cada vez que ela abre
 const CHANCE_OCO := 0.15 ## de os olhos virarem dois pontos brancos, a cada vez que uma câmera abre
@@ -41,7 +42,11 @@ var _apagao := -1.0
 var _apagao_fim := 0.0
 var _corre := 0.0
 var _treme := 0.0
-var _presenca := 0.0
+var _de_costas := 0.0 ## 0 de frente, 1 virado para o vidro
+var _no_vidro := false ## a coruja está à vista do outro lado
+var _unha := 0.0 ## segundos até ela arranhar o vidro de novo
+var _panela := 0.0 ## segundos até mexer nas panelas de novo
+var _abafado := 0.0
 var _tremor := {} ## id: segundos até a próxima tremedeira
 var _fundo := 12.0 ## segundos até o próximo barulho de fundo
 var _fundo_antes := ""
@@ -78,11 +83,14 @@ func _ready() -> void:
 	turno.hora_mudou.connect(_ao_mudar_hora)
 	turno.energia_acabou.connect(_ao_acabar_energia)
 	turno.alguem_moveu.connect(_ao_mover)
-	turno.ed_correu.connect(func() -> void: Som.tocar("corrida", _lado_do_ed(), 2))
+	turno.ed_correu.connect(func() -> void: Som.tocar("corrida", _lado_do_ed(), 2)) # o único que avisa de que lado vem: quase não dá tempo
 	turno.ed_bateu.connect(_ao_bater)
 	turno.coruja_saiu.connect(_ao_sair)
 	turno.coruja_arrastou.connect(_ao_arrastar)
-	turno.coruja_arranhou.connect(_ao_arranhar)
+	turno.coruja_bateu.connect(_ao_bater_no_vidro)
+	turno.audio_tocou.connect(_ao_tocar_audio)
+	turno.audio_falhou.connect(func(_s: StringName) -> void: Som.tocar("isca_falha", 0, -5))
+	turno.ar_acabou.connect(_ao_acabar_ar)
 	turno.atacado.connect(_ao_ser_atacado)
 	turno.venceu.connect(_ao_vencer)
 	susto.terminou.connect(_ao_terminar_susto)
@@ -90,6 +98,8 @@ func _ready() -> void:
 	hud.luz.connect(_luz)
 	hud.monitor.connect(_monitor)
 	hud.sala.connect(_trocar_sala)
+	hud.virar.connect(_virar_costas)
+	hud.audio.connect(_audio)
 	hud.desligar.connect(telefone.desligar)
 	telefone.falou.connect(hud.fala)
 	telefone.desligou.connect(_ao_desligar)
@@ -142,7 +152,8 @@ func _process(delta: float) -> void:
 	if not _fim:
 		_mover_camera(delta)
 		_animar_ed(delta)
-		_animar_presenca(delta)
+		_animar_coruja(delta)
+		_animar_ar(delta)
 		_animar_tremor(delta)
 		_animar_fundo(delta)
 		_animar_sinal(delta)
@@ -152,6 +163,10 @@ func _process(delta: float) -> void:
 				b.luz = (salas[&"escritorio"] as Escritorio).luz_do_lado(b.get_meta("porta"))
 			if b.visible and b.has_meta("entrada"):
 				_encostar(b)
+		for l: String in ["E", "D"]: # com a porta fechada, a lâmpada fraca é o que conta que ainda tem alguém ali
+			var fraca := turno.fechado(l) and turno.quem_esta(&"porta_e" if l == "E" else &"porta_d") != ""
+			(salas[&"escritorio"] as Escritorio).fraca[l] = fraca
+			hud.fraca(l, fraca)
 	_sombrear()
 	if _apagao >= 0.0 and not _fim:
 		_animar_apagao(delta)
@@ -243,6 +258,9 @@ func _por_boneco(id: String) -> void:
 		b.set_meta("porta", "E" if parada == &"porta_e" else "D")
 	else:
 		b.remove_meta("porta")
+	if parada == &"vidro" and not (turno.get_node("Coruja") as IAEspreita).no_vidro() and sozinho.is_empty():
+		b.visible = false # ainda está chegando
+		return
 	if IARota.PORTAS.has(parada):
 		b.set_meta("entrada", IARota.PORTAS[parada])
 		_encostar(b)
@@ -251,7 +269,7 @@ func _por_boneco(id: String) -> void:
 		b.chapa(Vector4.ZERO)
 	var dele := 4 << Elenco.ORDEM.find(id) # camada da luz que é só dele
 	for m: MeshInstance3D in b.find_children("*", "MeshInstance3D", true, false):
-		m.layers = dele | (CAMADA_PORTA if na_porta else (0 if Lugares.colado(id, lugar) or Poses.de(id, lugar).get("escuro", false) else 1))
+		m.layers = dele | (CAMADA_PORTA if na_porta else (0 if Lugares.colado(id, lugar) or Poses.de(id, lugar).get("escuro", false) or parada == &"vidro" else 1))
 	b.luz = 0.0 if na_porta else 1.0
 	Poses.iluminar(b, id, lugar, salas[sala].camera.global_position, dele)
 	# na câmera o boneco é quase uma foto: imóvel e aos trancos
@@ -307,7 +325,8 @@ func _mover_camera(delta: float) -> void:
 		camera.global_transform = Transform3D(Basis(Vector3.UP, deg_to_rad(-g)) * base.basis * Basis(Vector3.RIGHT, deg_to_rad(-baixo)), base.origin)
 		return
 	_giro = lerpf(_giro if absf(_giro) <= 1.0 else 0.0, _alvo_giro, 1.0 - exp(-7.0 * delta))
-	var ang := deg_to_rad(-_giro * _giro_limite())
+	_de_costas = move_toward(_de_costas, 1.0 if turno.costas else 0.0, delta * 2.6)
+	var ang := deg_to_rad(-_giro * _giro_limite()) - PI * smoothstep(0.0, 1.0, _de_costas)
 	var tr := Vector3(randf_range(-1, 1), randf_range(-1, 1), 0) * 0.03 * _treme
 	camera.global_transform = Transform3D(Basis(Vector3.UP, ang) * base.basis, base.origin + tr)
 
@@ -363,6 +382,8 @@ func _input(ev: InputEvent) -> void:
 	elif ev.is_action("luz_d"): _luz("D")
 	elif ev.is_action("duto"): _porta("V")
 	elif ev.is_action("cameras"): _monitor()
+	elif ev.is_action("virar"): _virar_costas()
+	elif ev.is_action("audio"): _audio()
 	elif ev.is_action("desligar"): telefone.desligar()
 	elif ev.is_action("pausar"):
 		get_viewport().set_input_as_handled() # senão o HUD recebe a mesma tecla e despausa na hora
@@ -377,7 +398,7 @@ func _pode_agir() -> bool:
 
 
 func _porta(lado: String) -> void:
-	if not _pode_agir() or turno.monitor:
+	if not _pode_agir() or turno.monitor or turno.costas:
 		return
 	turno.alternar_porta(lado)
 	var fechou := turno.fechado(lado)
@@ -394,7 +415,7 @@ func _porta(lado: String) -> void:
 
 
 func _luz(lado: String) -> void:
-	if not _pode_agir() or turno.monitor:
+	if not _pode_agir() or turno.monitor or turno.costas:
 		return
 	turno.alternar_luz(lado)
 	Som.tocar("clique")
@@ -405,8 +426,6 @@ func _luz(lado: String) -> void:
 		_flagrado[na_luz] = true # só na primeira vez que o vê ali: é o que separa o susto do barulho
 		Som.tocar("flagra", -0.6 if lado == "E" else 0.6, -3)
 		_treme = 0.12
-	if turno.luz != "" and turno.fechado(lado):
-		hud.legenda("Ainda tem alguém do outro lado." if na_luz != "" else "Parece que não tem ninguém.", 2.5)
 	hud.atualizar()
 
 
@@ -436,12 +455,34 @@ func _monitor() -> void:
 	else:
 		Som.parar("chiado_camera", 0.1)
 		_giro = _alvo_giro
+	_de_costas = 0.0
 	_atualizar_luz()
 	_chiado = 0.75
 	_raro = randf() < CHANCE_RARO
 	_oco = randf() < CHANCE_OCO
 	_mudar_jeitos(_sala_atual())
 	_mostrar()
+	hud.atualizar()
+
+
+## Vira para o vidro de trás e volta.
+func _virar_costas() -> void:
+	if not _pode_agir() or turno.monitor:
+		return
+	turno.virar(not turno.costas)
+	Som.tocar("virar", 0, -4)
+	_atualizar_luz()
+	hud.atualizar()
+
+
+## A cantiga no alto-falante da câmera aberta.
+func _audio() -> void:
+	if not _pode_agir() or not turno.monitor:
+		return
+	if turno.recarga > 0.0:
+		Som.tocar("clique", 0, -6, 0.7)
+		return
+	turno.tocar_audio()
 	hud.atualizar()
 
 
@@ -466,16 +507,11 @@ func _ao_mover(id: String, de: StringName, para: StringName) -> void:
 	if turno.sendo_visto(de) or turno.sendo_visto(para):
 		_chiado = 1.0
 		Som.tocar("estatica", 0, -9)
-	if id == "coruja": # o barulho dela é o arrasto, em _ao_arrastar
-		if de in LADO:
-			Som.tocar("arrasto_2", LADO[de], -8, 1.35)
-	elif para in [&"duto", &"duto2", &"grade"]:
-		Som.tocar("duto", 0, {&"duto": -15.0, &"duto2": -8.0, &"grade": -3.0}[para])
-	elif id != "ed" and para != &"salao":
-		var perto := para in [&"porta_e", &"porta_d"]
-		Som.tocar("passos_perto" if perto else "passos_longe", LADO.get(para, 0.0), -4 if perto else -10)
-	elif de in [&"porta_e", &"porta_d"]:
-		Som.tocar("passos_perto", LADO[de], -7)
+	# os passos são iguais para todos, sem lado e sem distância: dizem que alguém andou, e só. Quem quer saber, olha
+	if de in DUTO or para in DUTO:
+		Som.tocar("duto", 0, -7)
+	elif id not in ["ed", "coruja"]: # o barulho dela é o arrasto, em _ao_arrastar, e o dele é a corrida
+		Som.tocar("passos", 0, -7, randf_range(0.92, 1.06))
 	if id == "ed" and para in [&"corredor_e", &"corredor_d"]:
 		_corre = 0.0
 	if de in [&"porta_e", &"porta_d"] and turno.luz != "" and not Estado.menos_flashes:
@@ -484,7 +520,6 @@ func _ao_mover(id: String, de: StringName, para: StringName) -> void:
 		get_tree().create_timer(0.18).timeout.connect(_atualizar_luz)
 	_por_boneco(id)
 	_fotografar()
-	(salas[&"escritorio"] as Escritorio).get_node("LuzGrade").visible = turno.quem_esta(&"grade") != ""
 
 
 ## O Ed atravessa o corredor correndo de verdade.
@@ -510,23 +545,43 @@ func _animar_ed(delta: float) -> void:
 	Poses.iluminar(b, "ed", lugar, s.camera.global_position, 4 << Elenco.ORDEM.find("ed"))
 
 
-## Respiração quando tem alguém parado na porta com a luz apagada.
-func _animar_presenca(delta: float) -> void:
-	if turno.monitor or not turno.ativo:
+## A coruja do outro lado do vidro: a luz fraca atrás dela, as unhas e, na cozinha, as panelas.
+func _animar_coruja(delta: float) -> void:
+	var ia: IAEspreita = turno.get_node("Coruja")
+	if ia.no_vidro() != _no_vidro:
+		_no_vidro = ia.no_vidro()
+		_unha = 0.4
+		_por_boneco("coruja")
+		(salas[&"escritorio"] as Escritorio).quem_atras(_no_vidro)
+	if not turno.ativo or turno.has_meta("pausado"):
 		return
-	_presenca -= delta
-	var coruja: IAEspreita = turno.get_node("Coruja")
-	for l: StringName in [&"porta_e", &"porta_d"]:
-		var q := turno.quem_esta(l)
-		if q != "" and q != "ed" and _presenca <= 0.0 and not (q == "coruja" and coruja.arrasto > 0.0):
-			_presenca = randf_range(5.0, 9.0)
-			if q == "coruja":
-				Som.tocar("coruja_voz", LADO[l], -12, randf_range(0.8, 0.92))
-			else:
-				Som.tocar("pescoco" if q == "kiki" else "presenca", LADO[l], -9, randf_range(0.9, 1.1))
+	_unha -= delta
+	if _no_vidro and _unha <= 0.0:
+		_unha = randf_range(4.5, 7.5)
+		Som.tocar("vidro_unha", 0, -3 if turno.costas else (-14 if turno.monitor else -8), randf_range(0.92, 1.05))
+	_panela -= delta
+	if ia.indice == 0 and ia.arrasto <= 0.0 and _panela <= 0.0:
+		_panela = randf_range(6.0, 10.0)
+		Som.tocar("panelas", 0, -4 if turno.sendo_visto(&"cozinha") else -13, randf_range(0.94, 1.04))
 
 
-## A tremedeira de quem está a um passo da porta. O som sai mesmo com o monitor fechado: é o aviso de que ela está ali.
+## Grade fechada tempo demais: o ar some e a vista embaça.
+func _animar_ar(delta: float) -> void:
+	_abafado = move_toward(_abafado, smoothstep(60.0, 5.0, turno.ar), delta)
+	pos.set_shader_parameter("abafado", _abafado * (0.35 if turno.monitor else 1.0))
+	if turno.ar < 55.0 and not turno.sem_energia:
+		Som.laco("abafado", -8, 1.5)
+	elif turno.ar > 65.0:
+		Som.parar("abafado", 1.5)
+
+
+func _ao_acabar_ar() -> void:
+	(salas[&"escritorio"] as Escritorio).fechar("V", false)
+	Som.tocar("grade", 0, 0, 1.25)
+	hud.atualizar()
+
+
+## A tremedeira de quem está a um passo da porta. Só quem está olhando a câmera vê e ouve.
 ## Uma logo que ela chega e depois só de vez em quando, um pouco mais a partir da noite 4. O Ed só dá um tranco, quando acorda.
 func _animar_tremor(delta: float) -> void:
 	if not turno.ativo or turno.sem_energia or turno.has_meta("pausado"):
@@ -547,8 +602,7 @@ func _animar_tremor(delta: float) -> void:
 		var a_vista := turno.sendo_visto(TREMEM[id])
 		if a_vista:
 			b.tremer(dura)
-		if a_vista or id != "ed":
-			Som.tocar("tremor", 0.0 if a_vista else LADO[TREMEM[id]], -4.0 if a_vista else -13.0, randf_range(0.9, 1.1))
+			Som.tocar("tremor", 0.0, -4.0, randf_range(0.9, 1.1))
 
 
 ## Um barulho por vez, nunca o mesmo duas vezes seguidas. Cala no apagão.
@@ -571,25 +625,34 @@ func _lado_do_ed() -> float:
 func _ao_bater() -> void:
 	Som.tocar("batida", _lado_do_ed(), 3)
 	_treme = 1.0
-	hud.legenda("O Ed bateu na porta e levou 4% da energia.", 3.0)
 	hud.atualizar()
 
 
-## A legenda ajuda quem joga sem fone, porque o lado do som é a pista.
-func _ao_sair(lado: String) -> void:
+func _ao_sair() -> void:
 	Som.tocar("coruja_voz", 0, -7)
-	hud.legenda("Alguma coisa se arrasta, indo para a %s." % ("esquerda" if lado == "E" else "direita"), 3.5)
 
 
 ## Cada trecho que ela se arrasta. Quanto mais perto, mais alto, e pela câmera dá para ouvir como se fosse ali.
 func _ao_arrastar(lugar: StringName) -> void:
-	var lado := -1.0 if (turno.get_node("Coruja") as IAEspreita).lado == "E" else 1.0
-	var db: float = {&"cozinha": -11.0, &"salao": -7.0, &"corredor_e": -2.0, &"corredor_d": -2.0}.get(lugar, 3.0)
+	var db: float = {&"cozinha": -13.0, &"oficina": -10.0, &"corredor_f": -6.0, &"vidro": 1.0}[lugar]
 	if turno.monitor and turno.sem_sinal(turno.sala):
 		db = maxf(db, 1.0)
-	Som.tocar("arrasto_%d" % randi_range(1, 3), lado, db, randf_range(0.94, 1.04))
-	if lugar in [&"porta_e", &"porta_d"]:
-		hud.legenda("Está se arrastando até a porta %s." % ("esquerda" if lado < 0.0 else "direita"), 3.0)
+	Som.tocar("arrasto_%d" % randi_range(1, 3), 0, db, randf_range(0.94, 1.04))
+
+
+func _ao_bater_no_vidro(trincas: int) -> void:
+	Som.tocar("vidro_trinca", 0, 1)
+	_treme = 0.7
+	(salas[&"escritorio"] as Escritorio).trincar(trincas)
+
+
+func _ao_tocar_audio(sala: StringName, atraiu: bool) -> void:
+	Som.tocar("isca", 0, -6)
+	hud.mapa.tocar(sala)
+	if atraiu:
+		get_tree().create_timer(1.1).timeout.connect(func() -> void:
+			if turno.ativo:
+				Som.tocar("coruja_voz", 0, -13, 0.85))
 
 
 ## A imagem da câmera cai enquanto ela se arrasta por ali e volta com ela já parada.
@@ -617,13 +680,6 @@ func _animar_cantiga() -> void:
 		Som.laco("cantiga_coruja", -9, 0.15)
 	else:
 		Som.parar("cantiga_coruja", 0.15)
-
-
-func _ao_arranhar(lado: String) -> void:
-	Som.tocar("batida", -1 if lado == "E" else 1, -5, 1.45)
-	_treme = 0.5
-	hud.legenda("Alguma coisa arranhou a porta e levou %d%% da energia." % int((turno.get_node("Coruja") as IAEspreita).custo), 3.0)
-	hud.atualizar()
 
 
 func _ao_mudar_hora(h: int) -> void:
@@ -685,14 +741,19 @@ func _ao_ser_atacado(id: String) -> void:
 	bonecos[id].olho_acoes("apagado", 0.0)
 	bonecos[id].olho_acoes("oco", 0.0)
 	pos.set_shader_parameter("falha", 0.0)
+	pos.set_shader_parameter("abafado", 0.0)
 	hud.sem_sinal(false)
 	Som.silencio()
 	hud.visible = false
 	if estava_na_camera:
 		_chiado = 1.0
+	if id == "coruja":
+		_de_costas = 1.0 if turno.costas else 0.0
 	_mostrar()
 	_mover_camera(1.0)
 	_fim = true
+	if id == "coruja":
+		await _quebrar_vidro()
 	for o: String in bonecos:
 		bonecos[o].visible = false
 	# um instante de escuro e silêncio antes do bote
@@ -713,6 +774,21 @@ func _ao_ser_atacado(id: String) -> void:
 	# a Lily tem dois sustos: pela grade é sorteado, no apagão ela vem sempre por baixo
 	susto.atacar(bonecos[id], Elenco.ficha(id), camera, turno.sem_energia or randf() < 0.5)
 	Resultado.guardar(false, turno, id)
+
+
+## O vidro cede e a cabeça do jogador vira sozinha. Ela ainda está do outro lado.
+func _quebrar_vidro() -> void:
+	(salas[&"escritorio"] as Escritorio).trincar(IAEspreita.TRINCAS)
+	Som.tocar("vidro_quebra", 0, 2)
+	var de := camera.global_transform
+	var ate: Transform3D = salas[&"escritorio"].camera.global_transform
+	ate.basis = Basis(Vector3.UP, PI) * ate.basis
+	var t := create_tween()
+	t.tween_method(func(k: float) -> void:
+		var tr := Vector3(randf_range(-1, 1), randf_range(-1, 1), 0) * 0.02
+		camera.global_transform = Transform3D(de.basis.slerp(ate.basis, k), ate.origin + tr), 0.0, 1.0, 0.45)
+	await t.finished
+	await get_tree().create_timer(0.35).timeout
 
 
 func _ao_terminar_susto() -> void:
