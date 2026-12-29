@@ -16,6 +16,7 @@ var recorde := -1          ## maior soma de níveis vencida na noite personaliza
 var volume := 0.8
 var sensibilidade := 1.0
 var menos_flashes := false
+var barra_com_mouse := true ## subir o mouse pela barra abre as câmeras ou vira, sem clicar
 
 
 func _ready() -> void:
@@ -36,6 +37,7 @@ func carregar() -> void:
 	volume = c.get_value("opcoes", "volume", 0.8)
 	sensibilidade = c.get_value("opcoes", "sensibilidade", 1.0)
 	menos_flashes = c.get_value("opcoes", "menos_flashes", false)
+	barra_com_mouse = c.get_value("opcoes", "barra_com_mouse", true)
 
 
 func salvar() -> void:
@@ -50,6 +52,7 @@ func salvar() -> void:
 	c.set_value("opcoes", "volume", volume)
 	c.set_value("opcoes", "sensibilidade", sensibilidade)
 	c.set_value("opcoes", "menos_flashes", menos_flashes)
+	c.set_value("opcoes", "barra_com_mouse", barra_com_mouse)
 	c.save(ARQUIVO)
 
 

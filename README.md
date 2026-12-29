@@ -26,14 +26,16 @@ Feito em **Godot 4.7.2** com GDScript. Roda no Windows e no Android.
 | Q / E | Porta esquerda / direita |
 | A / D | Luz esquerda / direita |
 | W | Grade da ventilação |
-| S, ou passar o mouse na barra Virar | Vira de costas, para o vidro de trás, e volta |
-| Espaço, ou passar o mouse na barra Câmeras | Abre e fecha as câmeras |
+| S, ou subir o mouse pela barra Virar | Vira de costas, para o vidro de trás, e volta |
+| Espaço, ou subir o mouse pela barra Câmeras | Abre e fecha as câmeras |
 | 1 a 9, 0, - e = | Troca de câmera (0 é a câmera 10, - é a 11 e = é a 12) |
 | R | Toca o áudio na câmera aberta |
 | C | Religa o disjuntor, de costas |
 | Arrastar, A / D ou setas | Vira a câmera de lado |
 | F | Desliga o telefone |
 | Esc | Pausa |
+
+As barras também funcionam com clique. Para só clicar, desligue "Abrir câmeras sem clicar" nas opções.
 
 No celular, use os botões e arraste para virar a cabeça. Funciona deitado ou em pé.
 

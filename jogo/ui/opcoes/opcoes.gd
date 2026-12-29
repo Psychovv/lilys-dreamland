@@ -8,6 +8,7 @@ var _apagar := false
 @onready var volume: HSlider = $Centro/Painel/Lista/Volume
 @onready var sens: HSlider = $Centro/Painel/Lista/Sensibilidade
 @onready var flashes: Button = $Centro/Painel/Lista/Flashes
+@onready var barra: Button = $Centro/Painel/Lista/Barra
 @onready var apagar: Button = $Centro/Painel/Lista/Apagar
 
 
@@ -20,6 +21,10 @@ func _ready() -> void:
 	flashes.pressed.connect(func() -> void:
 		Estado.menos_flashes = not Estado.menos_flashes
 		_mostrar_flashes())
+	barra.visible = not OS.has_feature("mobile")
+	barra.pressed.connect(func() -> void:
+		Estado.barra_com_mouse = not Estado.barra_com_mouse
+		_mostrar_barra())
 	apagar.pressed.connect(_ao_apagar)
 	$Centro/Painel/Lista/Voltar.pressed.connect(fechar)
 
@@ -29,6 +34,7 @@ func abrir() -> void:
 	volume.value = Estado.volume
 	sens.value = Estado.sensibilidade
 	_mostrar_flashes()
+	_mostrar_barra()
 	_apagar = false
 	apagar.text = "Apagar progresso"
 	$Centro/Painel/Lista/Voltar.grab_focus()
@@ -36,6 +42,10 @@ func abrir() -> void:
 
 func _mostrar_flashes() -> void:
 	flashes.text = "Menos flashes e tremor: %s" % ("sim" if Estado.menos_flashes else "não")
+
+
+func _mostrar_barra() -> void:
+	barra.text = "Abrir câmeras sem clicar: %s" % ("sim" if Estado.barra_com_mouse else "não")
 
 
 func fechar() -> void:

@@ -57,6 +57,11 @@ custom_minimum_size = Vector2(0, 60)
 layout_mode = 2
 text = "Menos flashes e tremor: não"
 
+[node name="Barra" type="Button" parent="Centro/Painel/Lista"]
+custom_minimum_size = Vector2(0, 60)
+layout_mode = 2
+text = "Abrir câmeras sem clicar: sim"
+
 [node name="Apagar" type="Button" parent="Centro/Painel/Lista"]
 custom_minimum_size = Vector2(0, 60)
 layout_mode = 2

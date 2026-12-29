@@ -1,7 +1,7 @@
 class_name BarraMonitor
 extends TextureButton
 ## Barra larga na base da tela: uma abre as câmeras, a outra vira de costas.
-## Com o mouse, basta passar por cima (veja Hud._input). Para valer de novo, ele precisa sair da barra e voltar.
+## Com o mouse, basta passar por ela de baixo para cima (veja Hud._input), se a opção estiver ligada.
 
 @export var texto := "Câmeras"
 @export var texto_aberto := "Fechar"
@@ -13,7 +13,6 @@ var aberto := false:
 
 const ESPERA_CLIQUE := 500 ## milésimos depois de passar o mouse em que o clique não conta, para não desfazer
 
-var armada := false ## o mouse já esteve fora dela
 var _passou := -ESPERA_CLIQUE
 
 const FONTE := preload("res://ui/fontes/ShareTechMono.ttf")
@@ -27,13 +26,16 @@ func _ready() -> void:
 	mouse_exited.connect(queue_redraw)
 
 
-## O mouse passou por aqui. Devolve true se é para agir.
-func passar(dentro: bool) -> bool:
-	var vale := dentro and armada
-	armada = not dentro
-	if vale:
-		_passou = Time.get_ticks_msec()
-	return vale
+## O mouse foi de um ponto a outro. Devolve true se entrou por baixo: descer até ela ou entrar pelo lado não vale.
+func passar(de: Vector2, ate: Vector2) -> bool:
+	var r := get_global_rect()
+	if de.y < r.end.y or ate.y >= r.end.y:
+		return false
+	var x := lerpf(de.x, ate.x, (de.y - r.end.y) / (de.y - ate.y)) # rápido, o mouse pula a barra inteira
+	if x < r.position.x or x > r.end.x:
+		return false
+	_passou = Time.get_ticks_msec()
+	return true
 
 
 ## O clique logo depois de passar o mouse é de quem ia clicar de qualquer jeito.

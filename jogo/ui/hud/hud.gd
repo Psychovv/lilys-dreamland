@@ -22,6 +22,8 @@ var _letras := 0.0
 var _apagado := false
 var _vira := 0.0 ## -1 a 1: para onde a câmera está virada
 
+var _mouse := Vector2.INF ## onde o mouse estava no último movimento
+
 @onready var energia: Label = $Raiz/Energia
 @onready var uso: Control = $Raiz/Uso
 @onready var hora: Label = $Raiz/Hora
@@ -132,8 +134,6 @@ func _arrumar() -> void:
 	_por(chave, grade.position, grade.size) # de costas, a grade dá lugar ao disjuntor
 	_por($Raiz/SemSinal, Vector2(0, t.y * (0.24 if Tela.em_pe else 0.32)), Vector2(t.x, 60))
 	_por(nome_sala, mapa.position - Vector2(0, 54), Vector2(mapa.size.x, 48))
-	for b: BarraMonitor in [barra, costas]:
-		b.armada = false # a barra pode ter ido parar debaixo do mouse
 
 
 func _por(c: Control, p: Vector2, s: Vector2) -> void:
@@ -287,15 +287,17 @@ func _notification(o: int) -> void:
 		pausar()
 
 
-## Como no FNaF: passar o mouse na barra já abre as câmeras ou vira. O toque do celular não conta, nem quem está arrastando a câmera.
+## Subir o mouse pela barra abre e fecha as câmeras, ou vira. O toque do celular não conta, nem quem está arrastando a câmera.
 func _input(ev: InputEvent) -> void:
 	if not ev is InputEventMouseMotion or ev.device == InputEvent.DEVICE_ID_EMULATION or turno == null:
 		return
+	var de := _mouse
+	_mouse = ev.position
+	if not Estado.barra_com_mouse or not visible or get_tree().paused or ev.button_mask or not de.is_finite():
+		return
 	for b: Array in [[barra, monitor], [costas, virar]]:
 		var c: BarraMonitor = b[0]
-		if not c.is_visible_in_tree() or not visible or get_tree().paused or ev.button_mask:
-			c.armada = false
-		elif c.passar(c.get_global_rect().has_point(ev.position)):
+		if c.is_visible_in_tree() and c.passar(de, ev.position):
 			(b[1] as Signal).emit()
 			return
 
