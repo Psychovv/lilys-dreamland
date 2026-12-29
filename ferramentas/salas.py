@@ -5,12 +5,14 @@ import bpy,bmesh,math,sys,os,random,json,time
 import numpy as np,cv2
 from mathutils import Vector,Matrix
 from limpar_ruido import denoise
+import pinturas
 AQUI=os.path.dirname(os.path.abspath(__file__));TEX=os.path.join(AQUI,'texturas','');OUT=os.path.join(AQUI,'..','jogo','salas','modelos','');os.makedirs(OUT,exist_ok=True);FONTE=os.path.join(AQUI,'..','jogo','ui','fontes','SpecialElite.ttf')
-S=None;M={};IM={};CAM={};LUZ=[];SALA={};DOOR={}
+S=None;M={};IM={};CAM={};LUZ=[];SALA={};DOOR={};EXTRA={} # EXTRA: nome do segundo lightmap -> a luz dele, que o jogo acende à parte
 def reset():
     global S
-    bpy.ops.wm.read_factory_settings(use_empty=True);S=bpy.context.scene;M.clear();IM.clear();LUZ.clear();SALA.clear();DOOR.clear();CAM.clear();random.seed(7)
+    bpy.ops.wm.read_factory_settings(use_empty=True);S=bpy.context.scene;M.clear();IM.clear();LUZ.clear();SALA.clear();DOOR.clear();CAM.clear();EXTRA.clear();random.seed(7)
     S.render.engine='CYCLES';c=S.cycles;c.device='CPU';c.use_denoising=False;c.max_bounces=5;c.diffuse_bounces=4;c.sample_clamp_indirect=4;c.caustics_reflective=False
+    if os.environ.get('NUCLEOS'):S.render.threads_mode='FIXED';S.render.threads=int(os.environ['NUCLEOS'])
     w=bpy.data.worlds.new('w');S.world=w;w.use_nodes=True;b=w.node_tree.nodes['Background'];b.inputs[0].default_value=(.02,.025,.05,1);b.inputs[1].default_value=.25
 def img(n):
     if n not in IM:IM[n]=bpy.data.images.load(TEX+n)
@@ -450,6 +452,172 @@ def escr():
     post('p4.png',(-1.12,2.69,1.75),.68,0,roll=-3);post('note.png',(1.02,2.69,1.8),.34,0,roll=5);post('p0.png',(1.32,2.69,1.42),.52,0,roll=-4);post('note.png',(-.55,2.69,1.75),.3,0,roll=4)
     bulb(0,1.2,2.95,.32,34);light('POINT',(-.6,1.15,1.3),3.2,(110,180,255),.2);light('POINT',(0,-1.9,2.4),7,(255,190,150),.4)
     SALA['portas']={('E' if q<0 else 'D'):dict(c=list(DOOR[q][0]),n=list(DOOR[q][1]),u=list(DOOR[q][2]),ang=DOOR[q][3],larg=DOOR[q][4],alt=DOOR[q][5]) for q in DOOR}
+# ---- os fundos: o que tem atrás do vigia e o corredor de serviço
+def cano(P,r,m,cinta=None):
+    """cano que passa pelos pontos P, com joelho em cada curva e cinta de metal de tanto em tanto"""
+    for a,b in zip(P,P[1:]):
+        cyl(a,b,r,m,16)
+        if cinta:
+            A,B=Vector(a),Vector(b);d=(B-A).normalized();L=(B-A).length;s=.35
+            while s<L:c=A+d*s;cyl(c-d*.025,c+d*.025,r*1.28,cinta,16);s+=1.15
+    for p in P[1:-1]:sph(*p,r*1.22,m,n=16,k=10)
+def registro(x,y,z,ang,r=.1):
+    """volante vermelho de fechar a água, virado para -y"""
+    n=len(S.objects);v=mat((150,30,26),.5);k=14
+    for i in range(k):a,b=2*math.pi*i/k,2*math.pi*(i+1)/k;cyl((r*math.cos(a),-.1,z+r*math.sin(a)),(r*math.cos(b),-.1,z+r*math.sin(b)),.012,v,8)
+    for i in range(3):a=i*math.pi/3;cyl((-r*math.cos(a),-.1,z-r*math.sin(a)),(r*math.cos(a),-.1,z+r*math.sin(a)),.008,v,6)
+    cyl((0,0,z),(0,-.12,z),.018,mat((120,120,126)),10);gira(n,x,y,ang)
+def quadro_luz(x,y,z,ang,lado=1):
+    """quadro de energia na parede, virado para -y, com a porta aberta para um `lado` e fio solto"""
+    n=len(S.objects);cx=mat((96,104,100),.5,.5);pr=mat((20,20,24));w,h=.62,.86;box(0,-.07,z,w,.14,h,cx)
+    if lado:
+        quad((-w/2+.03,-.142,z-h/2+.03),(w/2-.03,-.142,z-h/2+.03),(w/2-.03,-.142,z+h/2-.03),(-w/2+.03,-.142,z+h/2-.03),pr)
+        for l in range(4):
+            box(0,-.146,z+.29-l*.17,.5,.012,.03,mat((130,130,134)),bev=0)
+            for i in range(6):box(-.2+i*.08,-.155,z+.23-l*.17,.055,.03,.085,mat((44,44,48) if (i*l+i)%5 else (150,44,36)),bev=.004);box(-.2+i*.08,-.175,z+(.245 if (i+l)%4 else .215)-l*.17,.022,.02,.028,mat((206,200,186)),bev=0)
+        o=box(0,0,0,w,.02,h,cx);o.location=(lado*(w/2+.24),-.34,z);o.rotation_euler.z=-lado*.9
+        for i,c in enumerate(((160,36,32),(190,160,40),(40,70,150))):cano([(-.12+i*.11,-.16,z-h/2+.05),(-.14+i*.13,-.24,z-h/2-.10),(-.1+i*.10,-.2,z-h/2-.26-.05*i)],.007,mat(c))
+        sph(.24,-.165,z+.37,.016,mat((255,70,40),e=6),n=10,k=6)
+    cyl((0,-.06,z+h/2),(0,-.06,z+h/2+.9),.022,mat((96,98,104)),10);gira(n,x,y,ang)
+def balde(x,y,ang=0):
+    """balde amarelo de rodinha com o esfregão dentro"""
+    n=len(S.objects);am=mat((196,150,40),.5);pr=mat((26,26,30));box(0,0,.27,.34,.5,.36,am,bev=.05);box(0,0,.455,.28,.44,.012,mat((34,36,34)),bev=0);box(0,.12,.53,.33,.2,.16,am,bev=.03)
+    for a in(-.14,.14):
+        for b in(-.2,.2):cyl((a-.02,b,.05),(a+.02,b,.05),.05,pr,12)
+    cyl((0,-.08,.3),(.1,.62,1.62),.016,mat((150,110,70)),8);cyl((0,-.09,.28),(.012,-.0,.5),.07,mat((150,142,124)),12,.03);gira(n,x,y,ang)
+def cadeira(x,y,z,rz,m=None):
+    """cadeira de festa do salão"""
+    n=len(S.objects);v=mat((150,40,40),.45);f=mat((120,120,126),.3,.9);box(0,0,.42,.38,.36,.04,v);box(0,.17,.66,.38,.03,.46,v)
+    for a in(-.15,.15):
+        for b in(-.14,.14):cyl((a,b,0),(a,b,.4),.013,f,8)
+    poe(n,Matrix.Translation((x,y,z))@Matrix.Rotation(rz,4,'Z')@(m or Matrix()))
+def poe(n,m):
+    """move, gira ou tomba tudo o que foi criado depois do objeto n"""
+    for o in list(S.objects)[n:]:
+        if o.type=='MESH':o.matrix_world=m@o.matrix_basis
+def armario(x,y,ang,gav,aberta=-1,c=(82,92,84)):
+    """arquivo de aço, com `gav` gavetas, virado para -y"""
+    n=len(S.objects);m=mat(c,.5,.4);pr=mat((26,26,30));h=gav*.33+.04;box(0,0,h/2,.5,.6,h,m)
+    for i in range(gav):
+        z=.19+i*.33;d=.26 if i==aberta else 0;box(0,-.31-d/2,z,.46,.03+d,.3,m);box(0,-.335-d,z+.07,.14,.03,.02,mat((150,150,156)));box(0,-.329-d,z-.02,.13,.008,.06,mat((206,196,172)),bev=0)
+        if d:
+            for k in range(6):box(random.uniform(-.02,.02),-.34-d+.05+k*.04,z+.15,.4,.006,.1+random.uniform(0,.05),mat((190,164,110) if k%3 else (206,196,176)),bev=0)
+    gira(n,x,y,ang);return h
+def corneta(x,y,z,ang,tomba=.2):
+    """alto-falante de corneta, virado para -y"""
+    n=len(S.objects);m=mat((128,132,124),.5,.4);cyl((0,-.02,0),(0,-.16,0),.07,m,20);cyl((0,-.14,0),(0,-.4,0),.05,m,28,.2);cyl((0,-.40,0),(0,-.42,0),.2,m,28,.212);cyl((0,-.402,0),(0,-.425,0),.186,mat((14,14,16)),28);cyl((0,-.2,0),(0,-.41,0),.045,m,16,.03);poe(n,Matrix.Translation((x,y,z))@Matrix.Rotation(math.radians(ang),4,'Z')@Matrix.Rotation(tomba,4,'X'))
+    box(x,y,z,.1,.12,.16,mat((60,62,66)),math.radians(ang))
+def caixa_de_som(x,y,z,ang):
+    """a caixa que toca música nas salas: grade, medidor aceso, botões e microfone"""
+    n=len(S.objects);m=mat((104,108,92),.5,.4);pr=mat((18,18,20));cr=mat((150,150,156));box(0,-.09,z,.62,.18,.78,m,bev=.02);quad((-.25,-.182,z+.02),(.02,-.182,z+.02),(.02,-.182,z+.33),(-.25,-.182,z+.33),pr)
+    for i in range(9):box(-.115,-.186,z+.045+i*.034,.27,.012,.012,m,bev=0)
+    box(.17,-.185,z+.25,.2,.02,.14,pr);quad((.09,-.198,z+.20),(.25,-.198,z+.20),(.25,-.198,z+.30),(.09,-.198,z+.30),mat((255,176,80),e=1.6));o=box(.18,-.202,z+.24,.005,.004,.085,pr,bev=0);o.rotation_euler.y=.5
+    for i in range(3):cyl((.10+i*.07,-.18,z+.10),(.10+i*.07,-.215,z+.10),.022,cr,14)
+    for l in range(2):
+        for i in range(6):c=(i*3+l*5)%7;box(-.23+i*.092,-.19,z-.09-l*.12,.05,.03,.05,mat([(190,180,150),(60,58,56)][c>1]));sph(-.23+i*.092,-.185,z-.045-l*.12,.010,mat((255,60,30),e=5) if c==2 else mat((60,16,14)),n=8,k=5)
+    box(0,-.19,z-.31,.5,.012,.07,mat((206,196,172)),bev=0);cano([(.36,-.1,z-.36),(.39,-.26,z-.30),(.33,-.36,z-.06)],.009,cr);sph(.33,-.37,z-.03,.035,pr,1.3,14,8)
+    for i in range(3):cano([(-.2+i*.13,-.06,z+.39),(-.2+i*.13,-.05,z+.62),(-.26+i*.16,-.05,2.95)],.011,pr)
+    gira(n,x,y,ang)
+def escr_tras():
+    """o que o vigia vê quando se vira: a parede de trás, com uma vidraça que dá para o corredor dos fundos. A frente entra só para tapar e iluminar"""
+    escr()
+    for o in S.objects:
+        if o.type=='MESH':o['fora']=1
+    LUZ.clear();SALA.clear();random.seed(31);cam((0,-1.75,1.6),(0,-6.1,1.28),92,1920,900)
+    t='wall.png';Z=2.95;F=-4.2;C=3.1;P=(4.241,-.794);st=mat((86,88,94),.4,.7);cr=mat((150,150,156));pr=mat((20,20,24));md=mat((92,56,38),.45);L=math.dist(P,(C,F))
+    floor(-5,F,5,-3,.45,(150,140,128),(48,28,34));ceil(-5,F,5,-3,Z);wallq(P,(C,F),0,Z,t,.72);wallq((-C,F),(-P[0],P[1]),0,Z,t,.33-L/6);u0=.72+L/6
+    J,z0,z1,E=1.3,.75,2.35,.16;U=lambda x:u0+(C-x)/6
+    for a,b,q,w in((C,J,0,Z),(-J,-C,0,Z),(J,-J,0,z0),(J,-J,z1,Z)):wallq((a,F),(b,F),q,w,t,U(a));wallq((b,F-E),(a,F-E),q,w,'tijolo.png')
+    # moldura de ferro com parafuso, e o peitoril de madeira
+    for q in(-1,1):box(q*(J+.045),F+.0,(z0+z1)/2,.12,.12,z1-z0+.2,st);quad((q*J,F,z0),(q*J,F-E,z0),(q*J,F-E,z1),(q*J,F,z1),st)
+    box(0,F,z1+.045,2*J+.2,.12,.12,st);quad((-J,F,z1),(J,F,z1),(J,F-E,z1),(-J,F-E,z1),st);box(0,F,z0-.02,2*J+.34,.34,.05,md);box(0,F+.03,z0-.09,2*J+.2,.05,.1,md)
+    for q in(-1,1):
+        for i in range(5):sph(q*(J+.055),F+.06,z0+.12+i*.34,.013,cr,n=8,k=5)
+    for i in range(8):sph(-1.2+i*.343,F+.06,z1+.055,.013,cr,n=8,k=5)
+    # no peitoril: caneca, lanterna, pilha e uma mosca de costas
+    cyl((1.12,F+.09,z0+.006),(1.12,F+.09,z0+.105),.042,mat((196,186,170)),18);cyl((-1.17,F+.1,z0+.04),(-.98,F+.07,z0+.04),.026,pr,14);cyl((-.98,F+.07,z0+.04),(-.92,F+.06,z0+.04),.028,pr,14,.042)
+    # arquivos de aço, rádio, papéis e o quadro de recados em cima
+    h=armario(1.80,F+.31,180,4,2);h2=armario(2.36,F+.31,180,3,c=(92,84,72))
+    box(1.72,F+.27,h+.09,.26,.16,.18,mat((58,44,36)));cyl((1.67,F+.355,h+.09),(1.67,F+.36,h+.09),.055,pr,16);box(1.80,F+.355,h+.12,.07,.01,.05,mat((255,150,70),e=1.2),bev=0);cyl((1.61,F+.27,h+.18),(1.5,F+.24,h+.46),.004,cr,6)
+    for i in range(9):box(2.36+random.uniform(-.015,.015),F+.3,h2+.012+i*.018,.3,.22,.017,mat((206,196,172) if i%3 else (150,60,50)),random.uniform(-.08,.08),.002)
+    cyl((2.2,F+.42,h2),(2.2,F+.42,h2+.1),.045,mat((180,40,40)),16)
+    post('cortica.png',(2.1,F+.03,1.94),1.02,180)
+    for a,b,c,d in((2.1,1.94+.385,1.1,.045),(2.1,1.94-.385,1.1,.045),(2.1-.53,1.94,.045,.8),(2.1+.53,1.94,.045,.8)):box(a,F+.03,b,c,.05,d,md)
+    # a caixa de som, a corneta e o calendário
+    caixa_de_som(-1.83,F,1.45,180);corneta(-1.76,F+.04,2.42,180-12);letreiro('SOM DAS SALAS',(-1.83,F+.10,2.02),.66,180,(250,214,140));post('calendario.png',(-2.52,F+.02,1.74),.42,180,roll=3)
+    # canto direito: cabide com a farda, e o bebedouro. Canto esquerdo: cartaz, extintor e vassoura
+    w=math.degrees(math.atan2(F-P[1],C-P[0]))
+    n=len(S.objects);box(0,-.03,1.86,.7,.04,.1,md)
+    for q in(-.24,0,.24):cyl((q,-.04,1.86),(q,-.13,1.9),.012,cr,8)
+    fa=mat((44,52,78),.8);o=sph(0,0,0,.2,fa,1.0);o.location=(-.24,-.15,1.42);o.scale=(1.05,.5,2.0)
+    for q in(-1,1):cyl((-.24+q*.17,-.15,1.68),(-.24+q*.25,-.13,1.02),.062,fa,14,.05)
+    box(-.24,-.245,1.5,.012,.02,.5,mat((150,130,70)),bev=0);box(-.15,-.245,1.55,.07,.01,.08,mat((190,160,70)));o=sph(.24,-.14,1.90,.12,fa,.6);o=sph(0,0,0,.12,pr,.12);o.location=(.24,-.24,1.87);gira(n,-3.33,-3.52,-w)
+    n=len(S.objects);br=mat((196,190,176));box(0,-.2,.5,.34,.34,1.0,br,bev=.03);cyl((0,-.2,1.0),(0,-.2,1.06),.09,br,18);cyl((0,-.2,1.05),(0,-.2,1.42),.145,mat((70,120,160)),24);box(0,-.375,.78,.2,.03,.16,pr);sph(-.05,-.4,.82,.02,mat((40,90,190)),n=8,k=6);sph(.05,-.4,.82,.02,mat((190,40,40)),n=8,k=6);gira(n,-3.63,-2.6,-w)
+    post('p1.png',(3.37,-3.31,1.75),.72,w,roll=-4)
+    n=len(S.objects);cyl((0,-.1,.62),(0,-.1,1.02),.075,mat((170,30,28)),20);cyl((0,-.1,1.02),(0,-.1,1.1),.03,pr,10);box(0,-.1,1.12,.1,.05,.03,pr);gira(n,3.73,-2.33,w)
+    # a passagem do outro lado do vidro
+    G=-7.0;K=3.8;tj='tijolo.png';co=mat(tex='concreto.png');fe=mat((104,92,80),.5,.6);ve=mat((64,78,70),.6);wallq((K,G),(-K,G),0,2.75,tj,.35);wallq((K,F-E),(K,G),0,2.75,tj);wallq((-K,G),(-K,F-E),0,2.75,tj)
+    quad((-K,G,.001),(K,G,.001),(K,F-E,.001),(-K,F-E,.001),co,((0,0),(1.9,0),(1.9,.66),(0,.66)));ceil(-K,G,K,F-E,2.75)
+    cano([(K,G+.16,2.42),(-K,G+.16,2.42)],.085,mat((150,142,126),.8),fe);cano([(K,G+.1,2.2),(-1.05,G+.1,2.2),(-1.05,G+.1,0)],.04,fe,st);cano([(K,G+.08,2.08),(-K,G+.08,2.08)],.022,mat((110,60,44)),st);cano([(1.95,G+.1,2.75),(1.95,G+.1,0)],.055,ve,st);registro(1.95,G+.06,1.25,180,.13)
+    for x in(-2.4,-.8,.8,2.4):cano([(x,G,2.62),(x,F-E,2.62)],.03,fe)
+    post('p5.png',(.98,G+.02,1.52),.82,180,roll=5);post('p3.png',(-.2,G+.02,1.35),.62,180,roll=-9);quadro_luz(-1.72,G,1.5,180);post('tensao.png',(-1.72,G+.02,2.28-.36+.12),.2,180)
+    for x,y,z,l,a,r in((1.35,-6.55,0,.62,.52,.2),(1.42,-6.6,.52,.45,.36,-.3),(-.55,-6.7,0,.5,.4,.12),(2.2,-6.3,0,.6,.7,-.2)):caixa(x,y,z,l,a,r,(104,74,48))
+    cadeira(-1.35,-6.2,.0,2.4);cadeira(.35,-6.35,.19,.6,Matrix.Rotation(1.5,4,'X'));balde(-2.05,-6.3,200)
+    for i in range(16):box(random.uniform(-2.2,2.2),random.uniform(-6.9,-5.2),.01+i*.001,random.uniform(.06,.24),random.uniform(.05,.2),random.uniform(.004,.05),mat([(110,60,46),(150,142,124),(84,80,76)][i%3]),random.random()*3,.004)
+    o=box(-.75,-6.86,1.0,.16,.03,2.1,md);o.rotation_euler=(-.05,.12,0)
+    bulb(1.25,-5.9,2.75,.42,3.4,(255,176,96));light('POINT',(1.9,F+.55,1.95),3.2,(255,206,140),.12)
+    # luminária de parede em cima do vidro, e um pouco de claro geral para se ver o papel de parede
+    box(0,F+.12,2.63,.5,.2,.05,pr);box(0,F+.12,2.60,.42,.13,.03,mat((255,206,140),e=2.5),bev=0);light('AREA',(0,F+.14,2.57),5,(255,206,140),.12,(0,F+.02,1.0),sizey=.4,boneco=False);light('SPOT',(0,-1.6,2.75),52,(255,196,140),.3,(0,F,1.5),120,boneco=False)
+    EXTRA['luzV']=((.1,-6.05,1.5),52,(196,214,190),.12)
+def corredor_f():
+    """corredor dos fundos: passa atrás do escritório, da oficina até a vidraça. Tijolo, canos e tudo que quebrou nas festas"""
+    cam((.92,-3.95,2.36),(-.40,1.6,.74),66,roll=3);random.seed(23)
+    X,A,B,H=1.45,-5.0,6.2,2.75;tj='tijolo.png';st=mat((86,88,94),.4,.7);fe=mat((104,92,80),.5,.6);ve=mat((64,78,70),.6);pr=mat((20,20,24));md=mat((92,62,42),.8);cr=mat((150,150,156))
+    quad((-X,A,.001),(X,A,.001),(X,B,.001),(-X,B,.001),mat(tex='concreto.png'),((0,0),(X/2,0),(X/2,(B-A)/4),(0,(B-A)/4)));ceil(-X,A,X,B,H);wallq((X,B),(X,A),0,H,tj,.2);wallq((X,A),(-X,A),0,H,tj)
+    parede((-X,B),(X,B),H,.1,tj,vaos=((.62,1.92,2.15),));letreiro('OFICINA',(-.18,B-.07,2.43),1.0,0,(250,214,140));light('POINT',(-.1,B+.75,1.5),24,(255,170,100),.15)
+    # a porta da oficina, arrombada, pendurada numa dobradiça
+    o=box(0,0,0,1.18,.05,2.05,mat((70,46,38)));o.location=(.84,B-.46,1.03);o.rotation_euler=(.05,.09,-1.15)
+    # a vidraça do escritório vista de fora, com a luz lá dentro
+    a,b,z0,z1=.25,2.85,.75,2.35
+    for p,q,u,w in((A,a,0,H),(b,B,0,H),(a,b,0,z0),(a,b,z1,H)):wallq((-X,p),(-X,q),u,w,tj,.45+(p-A)/6)
+    for y in(a-.05,b+.05):box(-X+.02,y,(z0+z1)/2,.1,.12,z1-z0+.22,st)
+    for z in(z0-.05,z1+.05):box(-X+.02,(a+b)/2,z,.1,b-a+.2,.12,st)
+    D=-4.6;f0,f1=-1.2,4.3;wallq((D,f0),(D,f1),0,2.95,'wall.png');wallq((D,f1),(-X-.16,f1),0,2.95,'wall.png');wallq((-X-.16,f0),(D,f0),0,2.95,'wall.png');quad((D,f0,0),(-X,f0,0),(-X,f1,0),(D,f1,0),mat((60,46,44)));ceil(D,f0,-X-.16,f1,2.95)
+    for y in(a,b):quad((-X,y,z0),(-X-.16,y,z0),(-X-.16,y,z1),(-X,y,z1),st)
+    for z in(z0,z1):quad((-X,a,z),(-X,b,z),(-X-.16,b,z),(-X-.16,a,z),st)
+    post('p4.png',(D+.02,2.6,1.75),.7,90);post('note.png',(D+.02,1.2,1.8),.34,90,roll=5);cyl((-3.1,1.55,2.95),(-3.1,1.55,2.62),.008,pr,6);cyl((-3.1,1.55,2.64),(-3.1,1.55,2.5),.05,mat((60,66,60)),20,.22);sph(-3.1,1.55,2.5,.05,mat((255,206,140),e=9));light('POINT',(-3.0,1.55,2.35),150,(255,200,130),.1);light('POINT',(-4.1,1.6,1.2),16,(110,180,255),.2,boneco=False)
+    # a cadeira do vigia, de costas para o vidro
+    box(-2.35,1.55,.98,.09,.5,.62,pr,.12,.04);cyl((-2.4,1.55,.4),(-2.4,1.55,.8),.03,cr,10);box(-2.6,1.55,.5,.5,.5,.09,pr,.12,.03)
+    # canos no teto e nas paredes
+    cano([(-X+.16,A,H-.16),(-X+.16,B,H-.16)],.09,mat((150,142,126),.8),fe);cano([(-X+.36,A,H-.1),(-X+.36,3.6,H-.1),(X,3.6,H-.1)],.045,fe,st);cano([(X,-1.7,2.1),(X-.12,-1.7,2.1),(X-.12,B,2.1)],.05,ve,st);cano([(X,-1.2,1.96),(X-.07,-1.2,1.96),(X-.07,B,1.96)],.024,mat((110,60,44)),st)
+    cano([(-X+.1,3.35,H-.16),(-X+.1,3.35,0)],.06,ve,st);registro(-X+.05,3.35,1.2,90,.12);cano([(-X+.08,-.02,0),(-X+.08,-.02,H)],.03,fe,st)
+    for y in(-2.2,.4,3.0,5.4):box(0,y,H-.05,2*X,.1,.1,mat((58,54,56)))
+    quadro_luz(-X,-.75,1.55,90,-1);post('tensao.png',(-X+.02,-1.32,1.62),.24,90,roll=4);post('note.png',(-X+.02,-1.85,1.6),.3,90,roll=-5);post('p5.png',(X-.02,1.35,1.42),.8,-90,roll=5)
+    # o que quebrou nas festas, encostado na parede da direita
+    n=len(S.objects);k=len(LUZ);fliper(0,0,0,(40,70,150),(0,0,0),'.##./####/#..#');poe(n,Matrix.Translation((.98,3.95,.0))@Matrix.Rotation(math.radians(-72),4,'Z')@Matrix.Rotation(.10,4,'Y'))
+    n=len(S.objects);fliper(0,0,0,(150,34,48),(0,0,0),'#..#/.##./.##./#..#');poe(n,Matrix.Translation((.86,2.62,.36))@Matrix.Rotation(math.radians(-100),4,'Z')@Matrix.Rotation(-1.22,4,'X'))
+    for x,y,z,l,a_,r in((1.08,.55,0,.6,.5,.15),(1.12,.6,.5,.44,.36,-.25),(1.12,5.2,0,.6,.55,.1),(1.1,5.15,.55,.5,.4,.4),(-1.1,4.6,0,.55,.5,-.2),(-1.05,5.4,0,.62,.6,.1),(-1.1,5.35,.6,.42,.34,.3)):caixa(x,y,z,l,a_,r,(112,80,52))
+    for i in range(3):cadeira(1.12,-.42,i*.13,1.5+.1*i)
+    n=len(S.objects);am=mat((206,160,60),.6);v=[]
+    for i in range(10):a_=math.pi/2+i*math.pi/5;r=.46 if i%2==0 else .2;v.append((r*math.cos(a_),r*math.sin(a_)))
+    mesh([(x,-.03,y) for x,y in v]+[(x,.03,y) for x,y in v],[tuple(range(10)),tuple(range(10,20))[::-1]]+[(i,(i+1)%10,10+(i+1)%10,10+i) for i in range(10)],am);poe(n,Matrix.Translation((-1.22,4.05,.44))@Matrix.Rotation(math.radians(82),4,'Z')@Matrix.Rotation(.18,4,'X'))
+    letreiro('PLAYGROUND',(1.36,-1.55,.42),1.3,-96,(255,206,90))
+    # uma casca de cabeça e um braço, em cima e em volta das caixas
+    cl=mat((196,186,176),.45);sph(1.1,.6,1.06,.2,cl)
+    for q in(-1,1):sph(.925,.6+q*.08,1.10,.045,pr,n=12,k=8);cyl((1.1,.6+q*.12,1.2),(1.1,.6+q*.2,1.46),.045,cl,12,.02)
+    cyl((.55,3.35,.06),(.42,2.95,.06),.055,cl,14);sph(.4,2.92,.06,.065,cr,n=12,k=8);cyl((.4,2.9,.06),(.62,2.68,.06),.045,cl,14)
+    balde(-1.02,-1.45,24)
+    # ralo no meio, poça e os riscos de garra de quem se arrasta por aqui
+    for i in range(22):box(-.05,A+.6+i*.5,.004,.16,.4,.004,mat((14,14,16)),bev=0)
+    for j in range(5):
+        P=[(-.42+j*.085+.16*math.sin(i*.55+j*.12),5.9-i*.42) for i in range(14)]
+        for i in range(13):
+            if (i*7+j*3)%5:(xa,ya),(xb,yb)=P[i],P[i+1];g=.011;quad((xa-g,ya,.006),(xa+g,ya,.006),(xb+g*.6,yb,.006),(xb-g*.6,yb,.006),mat((190,184,172) if j%2 else (22,20,20)))
+    for i in range(11):box(random.uniform(-1.0,.6),random.uniform(-1.2,5.4),.02+i*.001,.06,random.uniform(.22,.38),.006,mat((112,86,64),.8),random.random()*3,0)
+    for i in range(12):box(random.uniform(-1.2,1.2),random.uniform(-2.2,5.6),.008+i*.001,random.uniform(.05,.2),random.uniform(.05,.26),.004+.03*(i%3==0),mat((176,166,146) if i%3 else (110,60,46),.8),random.random()*3,.002)
+    bulb(.12,4.5,H-.1,.34,115,(255,190,116));light('POINT',(.25,-3.3,2.5),34,(150,165,240),.3)
+    # luz de emergência em cima do quadro
+    box(-X+.06,-1.32,2.16,.12,.16,.1,mat((60,62,66)));sph(-X+.14,-1.32,2.16,.055,mat((120,10,6),e=9),n=14,k=8);light('POINT',(-X+.3,-1.32,2.1),15,(255,64,40),.05)
 def pecas_escr():
     """portas, grade e hélices: peças que se mexem, exportadas à parte"""
     L=[]
@@ -514,7 +682,7 @@ def festas():
     for i in range(3):sph(-1.6+i*1.5,-1.4+.5*(i%2),.13,.14,mat(cs[i],.3),1.1)
     for i in range(70):box(random.uniform(-3,3.2),random.uniform(-2.2,2.6),.004,.045,.03,.003,mat(cs[i%5],.8),random.random()*3,0)
     bulb(.7,.6,Z,.55,48,(255,196,130));light('POINT',(-2.4,1.5,2.6),26,(150,150,240),.3);light('POINT',(2.7,-1.5,2.7),24,(230,110,170),.25)
-ROOMS=dict(palco=palco,salao=salao,corredor_e=corredor(-1),corredor_d=corredor(1),festas=festas,oficina=oficina,duto=duto,estoque=estoque,sala_jogos=sala_jogos,playground=playground,cozinha=cozinha,escritorio=escr)
+ROOMS=dict(palco=palco,salao=salao,corredor_e=corredor(-1),corredor_d=corredor(1),festas=festas,oficina=oficina,duto=duto,estoque=estoque,sala_jogos=sala_jogos,playground=playground,cozinha=cozinha,escritorio=escr,escritorio_tras=escr_tras,corredor_f=corredor_f)
 def limpa(obs):
     """aplica modificadores, acerta normais (planos olham para a câmera) e põe a cor nos vértices"""
     dg=bpy.context.evaluated_depsgraph_get();cam_=Vector(CAM['pos'])
@@ -536,11 +704,11 @@ def sel(obs):
     bpy.context.view_layer.objects.active=obs[0]
 if __name__=='__main__':
     a=sys.argv[1:];SPP=int(a[0]) if a else 160;TAM=int(a[1]) if len(a)>1 else 1024;W=a[2].split(',') if len(a)>2 else list(ROOMS)
-    jf=os.path.join(AQUI,'saida','salas.json');J=json.load(open(jf)) if os.path.exists(jf) else {}
+    os.makedirs(os.path.join(AQUI,'saida'),exist_ok=True);jf=os.path.join(AQUI,'saida','salas.json');J=json.load(open(jf)) if os.path.exists(jf) else {}
     for rn in W:
-        T0=time.time();reset();ROOMS[rn]();base=[dict(l) for l in LUZ]
+        T0=time.time();reset();pinturas.faltam();ROOMS[rn]();base=[dict(l) for l in LUZ]
         if rn=='escritorio':pecas_escr()
-        bpy.context.view_layer.update();obs=[o for o in S.objects if o.type=='MESH'];limpa(obs)
+        bpy.context.view_layer.update();obs=[o for o in S.objects if o.type=='MESH' and 'fora' not in o];limpa(obs)
         fixos=[o for o in obs if 'din' not in o];din={}
         for o in obs:
             if 'din' in o:din.setdefault(o['din'],[]).append(o)
@@ -568,7 +736,7 @@ if __name__=='__main__':
             p=np.empty(TAM*TAM*4,np.float32);I.pixels.foreach_get(p);p=p.reshape(TAM,TAM,4)[::-1,:,:3]
             p=np.clip(denoise(p.copy()),0,8);q=((p/8)**.25*255).round().astype(np.uint8)[...,::-1];cv2.imwrite(OUT+f'{rn}_{nome}.png',q);print(rn,nome,'media',p.mean(),'max',p.max(),round(time.time()-T0),'s',flush=True)
         assa('luz')
-        if rn=='escritorio':
+        if rn=='escritorio' or EXTRA:
             for o in S.objects:
                 if o.type=='LIGHT':o.data.energy=0
             S.world.node_tree.nodes['Background'].inputs[1].default_value=0
@@ -576,7 +744,8 @@ if __name__=='__main__':
                 if m.use_nodes:
                     b=next((n for n in m.node_tree.nodes if n.type=='BSDF_PRINCIPLED'),None)
                     if b:b.inputs['Emission Strength'].default_value=0
-            for q,n in((-1,'luzE'),(1,'luzD')):
+            for n,(p,e,c,r) in EXTRA.items():k=light('POINT',p,e,c,r,boneco=False);assa(n);k.data.energy=0
+            for q,n in((-1,'luzE'),(1,'luzD')) if rn=='escritorio' else():
                 c,nn=DOOR[q][:2];k=light('POINT',(*(c+nn*.10),2.38),40,(255,226,170),.12);assa(n);k.data.energy=0
         for i,m in enumerate(list(G.data.materials)):G.data.materials[i]=emat(tab[m.name])
         for n,L in din.items():
@@ -589,7 +758,7 @@ if __name__=='__main__':
             if n[:5]=='porta':c=DOOR[-1 if n[-1]=='E' else 1];piv=Vector((c[0].x,c[0].y,0))
             o.data.transform(Matrix.Translation(-piv));o.location=piv
         for o in list(S.objects):
-            if o.type=='LIGHT':bpy.data.objects.remove(o)
+            if o.type=='LIGHT' or 'fora' in o:bpy.data.objects.remove(o)
         # materiais repetidos viram um só por nome
         for o in S.objects:
             if o.type!='MESH':continue

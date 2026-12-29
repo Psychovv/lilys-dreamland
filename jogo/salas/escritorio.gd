@@ -1,9 +1,11 @@
 class_name Escritorio
 extends Sala
 ## O escritório do jogador: portas, luzes dos corredores, grade do duto, ventilador e telas.
+## O que fica atrás dele, com a vidraça, é outra sala (escritorio_tras.tscn), no nó Tras.
 
 const TELA_SHADER := preload("res://efeitos/tela_monitor.gdshader")
 const ALTURA_PORTA := 2.5
+const TRINCAS := 3 ## pancadas até o vidro abrir
 
 ## 0 = aberta, 1 = fechada. O movimento é suave; `fechado` guarda o pedido.
 var fechado := {"E": false, "D": false, "V": false}
@@ -17,11 +19,18 @@ var _cartaz := {} ## cartaz original: o que está no lugar dele
 var energia := true
 ## A luz daquele corredor está fraca: tem alguém do outro lado da porta fechada.
 var fraca := {"E": false, "D": false}
+var trincas := 0 ## 0 inteiro, 3 aberto
+var _tem_atras := false
+var _atras := 0.0 ## quanto a luz do corredor dos fundos está acesa, de 0 a 1
 
 @onready var porta_e: MeshInstance3D = $Modelo.find_child("portaE", true, false)
 @onready var porta_d: MeshInstance3D = $Modelo.find_child("portaD", true, false)
 @onready var grade: MeshInstance3D = $Modelo.find_child("grade", true, false)
 @onready var helice: MeshInstance3D = $Modelo.find_child("helice", true, false)
+@onready var tras: Sala = $Tras
+@onready var vidro: ShaderMaterial = ($Tras/Vidro as MeshInstance3D).material_override
+@onready var luz_vidro: OmniLight3D = $Tras/LuzVidro
+@onready var _forca_vidro := luz_vidro.light_energy
 
 
 func _ready() -> void:
@@ -48,6 +57,8 @@ func _ready() -> void:
 		m.set_shader_parameter("semente", randf() * 10.0)
 		t.material_override = m
 		_telas.append(m)
+	trincar(0) # o material fica na memória de uma noite para a outra
+	_iluminar_vidro()
 
 
 func peca_movel(nome: String) -> bool:
@@ -75,6 +86,42 @@ func luz_do_lado(lado: String) -> float:
 	return _luz[lado]
 
 
+## Quantas pancadas o vidro levou: 0 inteiro, 1 e 2 trincado, 3 com um buraco e pedaços faltando.
+func trincar(n: int) -> void:
+	trincas = clampi(n, 0, TRINCAS)
+	vidro.set_shader_parameter("trincas", trincas)
+
+
+## Tem alguém do outro lado do vidro? Acende devagar uma luz atrás, que recorta o contorno.
+func quem_atras(tem: bool) -> void:
+	_tem_atras = tem
+
+
+func _iluminar_vidro() -> void:
+	luz_vidro.visible = _atras > 0.0
+	luz_vidro.light_energy = _forca_vidro * _atras
+	tras.parametro("forca_e", _atras)
+	vidro.set_shader_parameter("atras", _atras)
+
+
+## O apagão, as falhas da lâmpada e a sombra dos bonecos valem também para a parte de trás.
+func _aplicar(v: float) -> void:
+	super(v)
+	tras._aplicar(v)
+	vidro.set_shader_parameter("claro", v)
+
+
+func parametro(nome: String, valor: Variant) -> void:
+	super(nome, valor)
+	if nome == "ambiente":
+		tras.parametro(nome, valor)
+
+
+func sombrear(v: Array) -> void:
+	super(v)
+	tras.sombrear(v)
+
+
 ## O plano da porta ou da grade, para quem está encostado nela: direção para fora e distância. Zero com ela aberta.
 func chapa(lado: String) -> Vector4:
 	if _pos[lado] <= 0.0:
@@ -96,6 +143,7 @@ func apagao() -> void:
 	energia = false
 	fechado = {"E": false, "D": false, "V": false}
 	_luz_pedida = {"E": false, "D": false}
+	quem_atras(false)
 	acender(0.0)
 	for m in _telas:
 		m.set_shader_parameter("ligada", 0.0)
@@ -127,3 +175,9 @@ func _process(delta: float) -> void:
 	_tempo += delta
 	_giro = move_toward(_giro, 1.0 if energia else 0.0, delta * 0.4)
 	helice.rotate_z(delta * 16.0 * _giro)
+	var antes := _atras
+	_atras = move_toward(_atras, 1.0 if _tem_atras else 0.0, delta * (0.7 if energia else 4.0))
+	if _atras != antes:
+		_iluminar_vidro()
+	var c := get_viewport().get_camera_3d()
+	tras.visible = c == null or (global_basis.inverse() * c.global_basis.z).z < 0.86 # olhando para a frente, nada de trás aparece
