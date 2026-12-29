@@ -293,14 +293,15 @@ python fotos.py palco 24 8 lily+lola    # prévia de uma só
 
 A luz de cada sala fica na tabela `LUZ`, em `fotos.py`. Para comparar com o 3D: `foto.tscn -- palco /tmp` e `foto.tscn -- palco /tmp 3d`.
 
-As ligações usam uma voz sintética que roda no próprio computador. Baixe `kokoro-v1.0.onnx` e `voices-v1.0.bin` [desta página](https://github.com/thewh1teagle/kokoro-onnx/releases/tag/model-files-v1.0) para `ferramentas/saida/voz` e rode:
+A voz das ligações foi gerada no ElevenLabs e está limpa, sem efeito, em `ferramentas/voz`. O efeito de telefone, as pausas e as legendas saem daqui:
 
 ```bash
-pip install kokoro-onnx scipy
-python ligacoes.py                # as cinco ligações e as legendas (uma só: python ligacoes.py 4)
+pip install scipy soundfile faster-whisper
+python ligacoes.py                          # as cinco ligações e as legendas (uma só: python ligacoes.py 4)
+python ligacoes.py cortar gravacao.mp3 4    # troca a voz da noite 4 (sem número, as cinco)
 ```
 
-Para usar uma atriz de verdade, troque os `jogo/sons/ligacao_N.ogg` e acerte os tempos das legendas em `jogo/dados/ligacoes/ligacao_N.tres`.
+O `cortar` procura no arquivo as frases do roteiro (`TEXTO`) e joga fora o resto, como títulos lidos sem querer. Se faltar uma frase, ele avisa e não mexe naquela noite.
 
 | Quero mudar... | Arquivo em `ferramentas/` |
 | --- | --- |

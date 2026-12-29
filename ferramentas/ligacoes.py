@@ -1,20 +1,16 @@
-"""Grava as ligações da funcionária da Starlight (uma por noite), com voz sintética e som de telefone.
+"""Monta as ligações da funcionária da Starlight (uma por noite) a partir da voz gravada, com som de telefone.
 O texto é o do manual do vigia. Saída: jogo/sons/ligacao_N.ogg e jogo/dados/ligacoes/ligacao_N.tres (legendas).
-uso: python ligacoes.py [2,5]   (sem número, refaz as cinco)
-Precisa de: pip install kokoro-onnx scipy, ffmpeg, e os dois arquivos do modelo em ferramentas/saida/voz
-(kokoro-v1.0.onnx e voices-v1.0.bin, de github.com/thewh1teagle/kokoro-onnx/releases/tag/model-files-v1.0)"""
-import os,re,subprocess,sys
-import numpy as np
+uso: python ligacoes.py [2,5]                       refaz as ligações com a voz que está em ferramentas/voz (sem número, as cinco)
+     python ligacoes.py cortar gravacao.mp3 [2,5]   troca a voz: acha no arquivo as frases do TEXTO e joga fora o que não for dele
+A gravação pode ter uma noite ou todas, com títulos lidos no meio, mas sem efeito de telefone.
+Precisa de: pip install scipy soundfile, ffmpeg e, para cortar, faster-whisper (baixa o modelo na primeira vez)"""
+import difflib,json,os,re,subprocess,sys,unicodedata
+import numpy as np, soundfile
 from scipy.signal import butter,sosfilt,resample_poly
-AQUI=os.path.dirname(os.path.abspath(__file__));JOGO=os.path.join(AQUI,'..','jogo');MODELO=os.environ.get('MODELO_VOZ',os.path.join(AQUI,'saida','voz'))
-VOZ='pf_dora';SR=24000
-# Como ela fala os nomes em inglês. A legenda continua com a escrita certa.
-FALA={"Lily's Dreamland":"Lílis Drímilêndi","Lily's Gameland":"Lílis Guêimilêndi","Starlight":"Istarláiti","Lily":"Líli","Lola":"Lóla","Robby":"Róbi","Kiki":"Kíki","Ed":"Édi","E...":"e, "}
-# Símbolos que o modelo aprendeu no lugar dos pares do espeak.
-PARES={'dʒ':'ʤ','tʃ':'ʧ','eɪ':'A','aɪ':'I','aʊ':'W','ɔɪ':'Y','oʊ':'O'}
-# noite: ritmo da fala, pausa entre frases, chiado da linha, distorção
-JEITO={1:(1.05,.32,.010,1.6),2:(1.04,.34,.012,1.8),3:(1.01,.40,.016,2.2),4:(.95,.55,.024,2.8),5:(.92,.62,.034,3.4)}
-# Uma frase por linha. Linha em branco = pausa de parágrafo. "[1.2]" no fim = pausa própria, em segundos.
+AQUI=os.path.dirname(os.path.abspath(__file__));JOGO=os.path.join(AQUI,'..','jogo');VOZ=os.path.join(AQUI,'voz');SR=24000
+# noite: chiado da linha, distorção. A linha piora a cada noite.
+JEITO={1:(.007,1.3),2:(.008,1.4),3:(.011,1.6),4:(.015,1.8),5:(.019,2.0)}
+# Uma frase por linha. Linha em branco = pausa de parágrafo. "[1.2]" no fim = pausa de pelo menos isso, em segundos.
 TEXTO={1:"""
 Alô? Alô, alô!
 Opa! Boa noite!
@@ -110,7 +106,7 @@ Boa noite.
 Hoje eu gostaria de conversar um pouco sobre algumas coisas que aconteceram por aqui.
 Imagino que já tenha percebido que o comportamento dos animatrônicos está ficando... [1.0]
 diferente. [0.8]
-Não sou técnico, então não vou tentar explicar algo que não conheço.
+Não sou técnica, então não vou tentar explicar algo que não conheço.
 
 Mas trabalho para a Starlight há alguns anos e posso garantir que a empresa leva esses assuntos muito a sério.
 Você talvez tenha ouvido alguma coisa sobre o que aconteceu nos Estados Unidos. [1.0]
@@ -124,7 +120,7 @@ A investigação recebeu bastante atenção da imprensa e, como pode imaginar, i
 A administração não gosta muito que esse assunto seja comentado. [0.8]
 E eu também não deveria estar falando sobre isso com você. [1.2]
 
-Quando anunciaram a abertura do Lily's Gameland aqui no Brasil, muita gente acreditou que seria uma oportunidade de começar novamente.
+Quando anunciaram a abertura do Lily's Dreamland aqui no Brasil, muita gente acreditou que seria uma oportunidade de começar novamente.
 Personagens novos, equipamentos novos, uma administração diferente... [0.9]
 Tudo foi planejado para deixar os acontecimentos anteriores no passado. [0.8]
 Pelo menos era o que diziam. [1.2]
@@ -159,7 +155,7 @@ Era realmente impressionante. [0.8]
 Mas acho que algumas coisas foram longe demais. [1.2]
 
 Encontrei documentos antigos enquanto organizava os arquivos da empresa.
-Alguns registros do Lily's Gameland possuem referências a equipamentos que deveriam pertencer à antiga unidade americana.
+Alguns registros do Lily's Dreamland possuem referências a equipamentos que deveriam pertencer à antiga unidade americana.
 Não sei por que esses registros estão aqui.
 Também encontrei referências ao ano de 1989 e uma observação sobre o comportamento dos animatrônicos durante o período noturno. [1.1]
 
@@ -186,19 +182,9 @@ E... se tudo der certo, espero que nunca mais precise trabalhar aqui.
 """}
 
 def filt(x,f,t):return sosfilt(butter(3,np.array(f)/(SR/2),t,output='sos'),x)
-
-def dizer(k,frase,ritmo):
-    fala='Alô? Boa noite.' if frase=='Alô?' else frase
-    for a,b in FALA.items():fala=re.sub(rf"\b{re.escape(a)}(?!\w)",b,fala)
-    f=k.tokenizer.phonemize(re.sub('[“”]','',fala),'pt-br')
-    for a,b in PARES.items():f=f.replace(a,b)
-    x,_=k.create(f,voice=VOZ,speed=ritmo,is_phonemes=True)
-    # tira o silêncio das pontas: quem manda nas pausas é o roteiro
-    v=np.where(np.abs(x)>.012)[0];x=x[max(0,v[0]-600):v[-1]+1200].astype(float)
-    if frase=="Alô?": # sozinha, a palavra ganha um sopro no fim: vem de uma frase maior, cortada na pausa
-        i=min(range(int(.24*SR/ritmo),int(.46*SR/ritmo),240),key=lambda i:(x[i:i+960]**2).mean());x=x[:i+480]
-    n=240 if len(x)>SR*.6 else 480;x[:n]*=np.linspace(0,1,n);x[-n:]*=np.linspace(1,0,n)
-    return x/np.sqrt((x**2).mean())*.09
+def frases(noite):return [(m[1],float(m[2] or 0)) for m in (re.match(r'(.*?)(?: \[([\d.]+)\])?$',l) for l in TEXTO[noite].strip().split('\n') if l)]
+def letras(s):return re.sub('[^a-z0-9]','',unicodedata.normalize('NFD',s.lower()).encode('ascii','ignore').decode())
+def ogg(x,sr,saida,q):subprocess.run(['ffmpeg','-y','-loglevel','error','-f','f32le','-ar',str(sr),'-ac','1','-i','-','-c:a','libvorbis','-q:a',str(q),saida],input=x.astype(np.float32).tobytes(),check=True)
 
 def legendas(frase,limite=96):
     """Quebra a frase comprida em pedaços que cabem na tela, de preferência depois de vírgula."""
@@ -208,6 +194,42 @@ def legendas(frase,limite=96):
     c=min(cortes,key=lambda i:abs(i-meio))
     if min(c,len(frase)-c)<len(frase)*.25:c=min((m.end() for m in re.finditer(' ',frase)),key=lambda i:abs(i-meio))
     return legendas(frase[:c].strip(),limite)+legendas(frase[c:].strip(),limite)
+
+def volume(x,sr):
+    """100 medidas por segundo."""
+    h=sr//100;return np.sqrt(np.maximum(np.convolve(x**2,np.ones(h*2)/(h*2),'same')[::h],1e-12))
+def silencio(e,a,b):
+    """O silêncio em volta do ponto mais baixo entre a e b, em segundos. `e` vem de volume()."""
+    i0=max(0,int(a*100));i1=min(len(e),int(b*100)+1);i=i0+int(e[i0:i1].argmin());lim=max(.0035,e[i]*2.5);c=d=i
+    while c>0 and e[c-1]<lim and i-c<300:c-=1
+    while d<len(e)-1 and e[d+1]<lim and d-i<300:d+=1
+    return c/100,d/100
+
+def cortar(arquivo,noites):
+    """Ouve a gravação, casa as palavras com o TEXTO e guarda cada noite limpa, com os tempos de cada frase e legenda."""
+    from faster_whisper import WhisperModel
+    ler=lambda sr:np.frombuffer(subprocess.run(['ffmpeg','-loglevel','error','-i',arquivo,'-f','f32le','-ac','1','-ar',str(sr),'-'],capture_output=True,check=True).stdout,np.float32)
+    m=WhisperModel('deepdml/faster-whisper-large-v3-turbo-ct2',device='cpu',compute_type='int8',download_root=os.environ.get('MODELO_VOZ'))
+    ditas=[(w.start,w.end,letras(w.word)) for s in m.transcribe(ler(16000),language='pt',word_timestamps=True,beam_size=2,condition_on_previous_text=False)[0] for w in s.words]
+    roteiro=[(n,i,j,letras(p)) for n in noites for i,(f,_) in enumerate(frases(n)) for j,p in enumerate(f.split()) if letras(p)]
+    tempo={}
+    for a,b,n in difflib.SequenceMatcher(None,[d[2] for d in ditas],[r[3] for r in roteiro],autojunk=False).get_matching_blocks():
+        for k in range(n):tempo[roteiro[b+k][:3]]=ditas[a+k][:2]
+    sr=44100;x=ler(sr);e=volume(x,sr);os.makedirs(VOZ,exist_ok=True)
+    for n in noites:
+        F=frases(n);P=[sorted((j,t) for (q,i,j),t in tempo.items() if (q,i)==(n,k)) for k in range(len(F))]
+        falta=[f for (f,_),p in zip(F,P) if len(p)<.6*len([w for w in f.split() if letras(w)])]
+        if falta:print(f'noite {n}: não achei',falta);continue
+        ini=P[0][0][1][0];fim=P[-1][-1][1][1];s=[silencio(e,ini-.45,ini+.05)]
+        for a,b in zip(P,P[1:]):s.append(silencio(e,a[-1][1][1]-.12,b[0][1][0]+.22))
+        s.append(silencio(e,fim,fim+.45));z=max(0,s[0][1]-.06);dados=[]
+        for (f,_),p,a,b in zip(F,P,s,s[1:]):
+            leg=[a[1]];pal=0
+            for c in legendas(f)[:-1]:
+                pal+=len(c.split());leg.append(next((t[0] for j,t in p if j>=pal),p[-1][1][0]))
+            dados.append(dict(inicio=round(a[1]-z,2),fim=round(b[0]-z,2),legendas=[round(t-z,2) for t in leg]))
+        ogg(x[int(z*sr):int((s[-1][0]+.12)*sr)],sr,os.path.join(VOZ,f'noite_{n}.ogg'),6)
+        json.dump(dados,open(os.path.join(VOZ,f'noite_{n}.json'),'w'));print(f'noite {n}: {len(F)} frases, {s[-1][0]-z:.1f} s')
 
 def telefone(x,chiado,sat,R):
     """Linha ruim de 1991: só os médios, compressão, distorção, chiado, zumbido e estalos."""
@@ -220,19 +242,19 @@ def telefone(x,chiado,sat,R):
     for i in R.integers(0,n-400,int(n/SR*chiado*22)):x[i:i+400]+=R.standard_normal(400)*np.exp(-np.arange(400)/60)*chiado*6
     return filt(x,[260,3600],'band')
 
-def gravar(k,noite):
-    ritmo,pausa,chiado,sat=JEITO[noite];R=np.random.default_rng(noite)
-    partes=[np.zeros(int(SR*.9))];t=.9;inicios=[];falas=[]
-    for linha in TEXTO[noite].strip().split('\n'):
-        if not linha:
-            p=np.zeros(int(SR*pausa*1.1));partes.append(p);t+=len(p)/SR;continue
-        m=re.match(r'(.*?)(?: \[([\d.]+)\])?$',linha);frase=m[1];p=float(m[2] or pausa)
-        x=dizer(k,frase,ritmo);cada=legendas(frase);total=sum(map(len,cada));u=t
-        for c in cada:inicios.append(round(u,2));falas.append(c);u+=len(x)/SR*len(c)/total
-        partes+=[x,np.zeros(int(SR*p))];t+=len(x)/SR+int(SR*p)/SR
-    y=telefone(np.concatenate(partes+[np.zeros(int(SR*.4))]),chiado,sat,R);y=y/np.abs(y).max()*.85
-    saida=os.path.join(JOGO,'sons',f'ligacao_{noite}.ogg')
-    subprocess.run(['ffmpeg','-y','-loglevel','error','-f','f32le','-ar',str(SR),'-ac','1','-i','-','-c:a','libvorbis','-q:a','4',saida],input=y.astype(np.float32).tobytes(),check=True)
+def gravar(noite):
+    chiado,sat=JEITO[noite];R=np.random.default_rng(noite);x,sr=soundfile.read(os.path.join(VOZ,f'noite_{noite}.ogg'));x=resample_poly(x,80,147) if sr==44100 else resample_poly(x,SR,sr)
+    D=json.load(open(os.path.join(VOZ,f'noite_{noite}.json')));F=frases(noite);T=lambda t:int(t*SR);alto=[np.sqrt((x[T(d['inicio']):T(d['fim'])]**2).mean()) for d in D];media=np.median(alto)
+    partes=[np.zeros(T(.9))];t=.9;inicios=[];falas=[]
+    for i,(d,(f,pausa)) in enumerate(zip(D,F)):
+        # o ar em volta da frase vai junto: metade do silêncio de cada lado
+        a=(D[i-1]['fim']+d['inicio'])/2 if i else max(0,d['inicio']-.05);b=(d['fim']+D[i+1]['inicio'])/2 if i+1<len(D) else d['fim']+.1
+        y=x[T(a):T(b)]*(.09/media)*(media/alto[i])**.55;n=120;y[:n]*=np.linspace(0,1,n);y[-n:]*=np.linspace(1,0,n)
+        inicios+=[round(t+l-a,2) for l in d['legendas']];falas+=legendas(f)
+        resto=max(0,pausa-(D[i+1]['inicio']-d['fim'])) if i+1<len(D) else 0
+        partes+=[y,np.zeros(T(resto))];t+=(len(y)+T(resto))/SR
+    y=telefone(np.concatenate(partes+[np.zeros(T(.4))]),chiado,sat,R);y=y/np.abs(y).max()*.85
+    ogg(y,SR,os.path.join(JOGO,'sons',f'ligacao_{noite}.ogg'),4)
     esc=lambda s:'"'+s.replace('"','\\"')+'"'
     os.makedirs(os.path.join(JOGO,'dados','ligacoes'),exist_ok=True)
     with open(os.path.join(JOGO,'dados','ligacoes',f'ligacao_{noite}.tres'),'w',encoding='utf8',newline='\n') as f:
@@ -242,6 +264,6 @@ def gravar(k,noite):
     print(f'ligacao_{noite}',round(len(y)/SR,1),'s')
 
 if __name__=='__main__':
-    from kokoro_onnx import Kokoro
-    k=Kokoro(os.path.join(MODELO,'kokoro-v1.0.onnx'),os.path.join(MODELO,'voices-v1.0.bin'))
-    for n in (map(int,sys.argv[1].split(',')) if len(sys.argv)>1 else TEXTO):gravar(k,n)
+    a=sys.argv[1:];num=lambda i:list(map(int,a[i].split(','))) if len(a)>i else list(TEXTO)
+    if a[:1]==['cortar']:cortar(a[1],num(2));a=a[2:]
+    for n in num(0):gravar(n)
