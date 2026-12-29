@@ -52,7 +52,6 @@ grava('monitor_abre',mix((0,filt(ru(.18),[300,3000],'band')*env(.18,.03,3)*.7),(
 # ---- aproximação
 def passo(v=1.):s=R.uniform(.88,1.12);return mix((0,sweep(92*s,38,.3)*env(.3,.003,5)*v),(0,filt(ru(.12),900)*env(.12,.001,6)*v*.8),(.02,np.sin(2*np.pi*430*s*T(.25))*env(.25,.001,8)*.07*v),(.05,filt(ru(.09),[1500,4500],'band')*env(.09,.002,5)*.08*v))
 def anda(n,dt,v,ir,w):return rev(mix(*[(i*dt+R.uniform(-.02,.02),passo(v*(1-i*.07))) for i in range(n)]),ir,w)
-grava('passos_longe',filt(anda(5,.52,.8,NAVE,1.6).T,900).T,.6);grava('passos_perto',anda(4,.46,1,SALA,.7),.9)
 def arr(d):x=filt(ru(d),[R.uniform(800,1500),R.uniform(2400,4200)],'band',3);m=np.sin(np.pi*T(d)/d)**1.5*(.6+.4*np.sin(2*np.pi*R.uniform(18,34)*T(d)));return x*m
 grava('duto',rev(mix(*[(i*.42+R.uniform(0,.08),arr(.42)*R.uniform(.6,1)) for i in range(6)],*[(i*.42+.3,sweep(150,62,.24)*env(.24,.002,5)*.9) for i in range(6)]),TUBO,1.),.85)
 grava('corrida',rev(mix(*[(sum([.2]*i),passo(.35+i*.045)) for i in range(20)]),SALA,.6),.98,1.3)
