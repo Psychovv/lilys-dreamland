@@ -675,3 +675,44 @@ func novidades() -> void:
 	get_tree().change_scene_to_file("res://ui/resultado/resultado.tscn")
 	await esperar(6.0)
 	await foto("relatorio")
+
+
+## O cenário vazio e sem interface, para comparar antes e depois. Aceita nomes, e "cru" para tirar o filtro: -- cenario /tmp salao,cru
+func cenario() -> void:
+	var a := OS.get_cmdline_user_args()
+	var quais: PackedStringArray = a[2].split(",") if a.size() > 2 else PackedStringArray(["escritorio", "corredor_e", "corredor_d", "salao"])
+	var n := await _noite()
+	n.hud.visible = false
+	n.sozinho = ["lily", &"fora"]
+	if "cru" in quais:
+		n.pos = n.pos.duplicate() # solta o material do filtro
+		for r: CanvasItem in n.find_children("*", "ColorRect", true, false):
+			if r.material is ShaderMaterial:
+				r.visible = false
+	if "escritorio" in quais:
+		n._mostrar()
+		for giro: float in [0.0, -0.9, 0.9]:
+			n._alvo_giro = giro
+			n._mostrar()
+			await _sem_desenhar(1.2)
+			await foto("escritorio" + ("" if giro == 0.0 else ("_e" if giro < 0 else "_d")))
+	n._monitor()
+	for s in quais:
+		if s in ["escritorio", "cru"]:
+			continue
+		n._trocar_sala(StringName(s))
+		n._mostrar()
+		for v: float in [0.0, -90.0, 90.0]:
+			n._vira_alvo = v
+			await _sem_desenhar(1.5)
+			n._chiado = 0.0
+			await foto(s + ("" if v == 0.0 else ("_e" if v < 0 else "_d")))
+
+
+## Espera sem desenhar, que aqui não tem placa de vídeo. Só vale com --fixed-fps.
+func _sem_desenhar(s: float) -> void:
+	RenderingServer.render_loop_enabled = false
+	await esperar(s)
+	RenderingServer.render_loop_enabled = true
+	for i in 5:
+		await get_tree().process_frame

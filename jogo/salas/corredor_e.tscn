@@ -8,6 +8,11 @@
 script = ExtResource("1")
 luz_base = ExtResource("3")
 vira = Vector2(5, 14)
+exposicao = 3.3
+relevo = 0.012
+brilho = 0.5
+reflexo = 1.2
+pocas = 0.8
 
 [node name="Modelo" parent="." instance=ExtResource("2")]
 

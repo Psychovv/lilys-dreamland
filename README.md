@@ -139,6 +139,7 @@ Quem entra em cada noite: Lola e Kiki na 1, Robby na 2, Lily, Ed e a coruja na 3
 | Desafios da noite personalizada | `DESAFIOS` e `dos_niveis` em `jogo/dados/noite_config.gd` |
 | Chance de um cartaz do escritório mudar (`CHANCE_CARTAZ`) | `jogo/noite/noite.gd` |
 | Feixes de luz das lâmpadas e poeira no ar (`feixes` e `poeira`, em cada sala) | `jogo/salas/sala.gd` |
+| Relevo das paredes, brilho, reflexo e poças do piso (`relevo`, `brilho`, `reflexo` e `pocas`, em cada sala; 0 desliga) | `jogo/salas/sala.gd` |
 | Duração da hora e gasto de energia | `jogo/noite/noite.tscn`, nó `Turno` |
 | Cores e fontes da interface | `jogo/ui/tema.tres` |
 | Claridade das salas | `jogo/salas/*.tscn`, propriedades `exposicao` e `contraste` |
@@ -205,6 +206,7 @@ godot --path jogo --fixed-fps 60 --scene res://testes/foto.tscn -- retratos "$PW
 
 # cada câmera virada até o fim dos dois lados (aceita nomes de salas)
 godot --path jogo --fixed-fps 60 --scene res://testes/foto.tscn -- virar /tmp
+godot --path jogo --fixed-fps 60 --scene res://testes/foto.tscn -- cenario /tmp salao,corredor_e   # cenário vazio (com "cru", sem o filtro)
 
 # cada personagem em cada lugar do mapa, sozinho e sem a interface (aceita nomes e lugares)
 godot --path jogo --fixed-fps 60 --scene res://testes/foto.tscn -- lugares /tmp lola,ed
@@ -264,8 +266,10 @@ python modelar.py                 # forma dos personagens (ou: python modelar.py
 python modelar_coruja.py          # as três versões da coruja (com "a" no fim, só a do jogo)
 python previa.py lily foto.png    # foto rápida da forma, sem exportar (rosto, perfil, corpo ou costas)
 python pinturas.py cortica         # quadros e placas pintados do fundo do escritório (sem nome, faz os que faltam)
+python texturas_salas.py papel     # papel de parede, reboco, forro, madeira e ladrilhos (sem nome, faz todas)
 python exportar_personagens.py    # texturas e .glb (ou: python exportar_personagens.py lily,ed)
 python salas.py 64 1024           # salas e iluminação (uma só: python salas.py 64 1024 cozinha)
+                                  # as detalhadas pedem mais: 24 2048 salao; 24 1536 corredor_e,corredor_d,escritorio,escritorio_tras
 python gerar_cenas_salas.py       # cenas das salas; apaga ajustes feitos no editor
 python sons.py                    # sons (precisa do ffmpeg)
 ```

@@ -28,6 +28,16 @@ const PASTA_FOTOS := "res://salas/fotos/"
 ## Grãos de poeira no ar, na frente da câmera.
 @export var poeira := 36
 
+@export_group("Acabamento")
+## Altura das saliências das texturas detalhadas, em metros. 0 desliga.
+@export_range(0.0, 0.05) var relevo := 0.0
+## Brilho das lâmpadas nas peças lisas.
+@export_range(0.0, 2.0) var brilho := 0.0
+## Quanto o piso reflete a sala. 0 desliga e poupa o segundo desenho dela.
+@export_range(0.0, 2.0) var reflexo := 0.0
+## Quanto do piso está molhado.
+@export_range(0.0, 1.0) var pocas := 0.0
+
 var materiais: Array[ShaderMaterial] = []
 var cartazes := {} ## textura original: material
 var _feixes: Array[ShaderMaterial] = []
@@ -37,6 +47,8 @@ var _vultos: Array = []
 var _foto: MeshInstance3D
 var _foto_atual := ""
 var _energia_original := {}
+var _espelho: SubViewport
+var _olho_espelho: Camera3D
 
 @onready var camera: Camera3D = $Camera
 @onready var luzes: Node3D = $Luzes
@@ -55,6 +67,55 @@ func _ready() -> void:
 		_energia_original[l] = l.light_energy
 		_criar_feixe(l)
 	_criar_poeira()
+	_criar_acabamento()
+
+
+## As lâmpadas mais fortes dizem ao shader de que lado vem a luz do relevo e do brilho.
+func _criar_acabamento() -> void:
+	if relevo <= 0.0 and brilho <= 0.0:
+		return
+	var l: Array = luzes.get_children()
+	l.sort_custom(func(a: Light3D, b: Light3D) -> bool: return _energia_original[a] > _energia_original[b])
+	var v := PackedVector4Array()
+	for i in 4:
+		var p: Vector3 = l[i].global_position if i < l.size() else Vector3.ZERO
+		v.append(Vector4(p.x, p.y, p.z, _energia_original[l[i]] if i < l.size() else 0.0))
+	parametro("lampada", v)
+	parametro("lampadas", mini(l.size(), 4))
+	if reflexo <= 0.0 or OS.has_feature("mobile"): # no celular o segundo desenho da sala pesa
+		parametro("reflexo", 0.0)
+		return
+	# o reflexo é a própria sala, com quem estiver nela, vista por uma câmera espelhada embaixo do piso
+	_espelho = SubViewport.new()
+	_espelho.render_target_update_mode = SubViewport.UPDATE_DISABLED
+	_espelho.positional_shadow_atlas_size = 0
+	_olho_espelho = Camera3D.new()
+	_espelho.add_child(_olho_espelho)
+	add_child(_espelho)
+	process_priority = 10 # depois da noite, que é quem move a câmera
+	parametro("espelho", _espelho.get_texture())
+
+
+func _espelhar() -> void:
+	if _espelho == null:
+		return
+	var c := get_viewport().get_camera_3d()
+	var ver: bool = is_visible_in_tree() and c != null and $Modelo.visible
+	_espelho.render_target_update_mode = SubViewport.UPDATE_ALWAYS if ver else SubViewport.UPDATE_DISABLED
+	if not ver:
+		return
+	var t := get_viewport().get_visible_rect().size
+	var tam := Vector2i((t * 400.0 / maxf(t.x, t.y) * 1.6).max(Vector2.ONE * 16.0))
+	if _espelho.size != tam:
+		_espelho.size = tam
+	_olho_espelho.fov = c.fov
+	_olho_espelho.keep_aspect = c.keep_aspect
+	_olho_espelho.near = c.near
+	_olho_espelho.far = c.far
+	_olho_espelho.cull_mask = c.cull_mask
+	var m := Vector3(1, -1, 1)
+	var b := c.global_basis
+	_olho_espelho.global_transform = Transform3D(Basis(-b.x * m, b.y * m, b.z * m), c.global_position * m)
 
 
 ## As lâmpadas quentes do teto desenham um cone no ar. As azuladas são só o luar que preenche a sala.
@@ -135,9 +196,16 @@ func _criar_material(nome: String) -> ShaderMaterial:
 	m.set_shader_parameter("luz_d", luz_d)
 	m.set_shader_parameter("exposicao", exposicao)
 	m.set_shader_parameter("contraste", contraste)
+	m.set_shader_parameter("brilho", brilho)
 	if nome.begins_with("tex_"):
 		m.set_shader_parameter("usa_textura", true)
-		m.set_shader_parameter("cor_tex", load("res://salas/texturas/%s.png" % nome.trim_prefix("tex_")))
+		var arq := nome.trim_prefix("tex_")
+		var detalhada := ResourceLoader.exists("res://salas/texturas/%s.webp" % arq)
+		m.set_shader_parameter("cor_tex", load("res://salas/texturas/%s.%s" % [arq, "webp" if detalhada else "png"]))
+		m.set_shader_parameter("chao", arq.begins_with("ladrilho"))
+		m.set_shader_parameter("relevo", relevo if detalhada else 0.0)
+		m.set_shader_parameter("reflexo", reflexo)
+		m.set_shader_parameter("pocas", pocas)
 		if nome.trim_prefix("tex_p").is_valid_int():
 			cartazes[nome.trim_prefix("tex_")] = m
 	elif nome == "emis":
@@ -213,6 +281,7 @@ func _aplicar(v: float) -> void:
 
 
 func _process(delta: float) -> void:
+	_espelhar()
 	if not is_visible_in_tree() or Estado.menos_flashes or forca <= 0.0:
 		return
 	if _falha > 0.0:
