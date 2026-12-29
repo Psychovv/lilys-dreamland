@@ -10,6 +10,7 @@ signal sala(id: StringName)
 signal desligar
 signal virar
 signal audio
+signal disjuntor
 signal sair
 
 var turno: Turno
@@ -33,6 +34,7 @@ var _vira := 0.0 ## -1 a 1: para onde a câmera está virada
 @onready var barra: BarraMonitor = $Raiz/Barra
 @onready var grade: BotaoPainel = $Raiz/Grade
 @onready var costas: BotaoPainel = $Raiz/Costas ## virar para o vidro de trás
+@onready var chave: BotaoPainel = $Raiz/Disjuntor
 @onready var som: BotaoPainel = $Raiz/Audio
 @onready var ar: Label = $Raiz/Ar
 @onready var botoes := {"pE": $Raiz/PortaE, "lE": $Raiz/LuzE, "pD": $Raiz/PortaD, "lD": $Raiz/LuzD}
@@ -48,6 +50,7 @@ func _ready() -> void:
 	barra.pressed.connect(monitor.emit)
 	costas.pressed.connect(virar.emit)
 	som.pressed.connect(audio.emit)
+	chave.pressed.connect(disjuntor.emit)
 	mapa.escolheu.connect(sala.emit)
 	uso.draw.connect(_desenhar_uso)
 	vira.draw.connect(_desenhar_vira)
@@ -120,6 +123,7 @@ func _arrumar() -> void:
 			_por(recado, Vector2(t.x / 2 - 330, t.y - m - 66 - 112), Vector2(660, 96))
 		_por($Raiz/Pausar, Vector2(esq, topo + 78), Vector2(56, 48))
 		_por($Raiz/Desligar, Vector2(esq + 68, topo + 78), Vector2(210, 48))
+	_por(chave, grade.position, grade.size) # de costas, a grade dá lugar ao disjuntor
 	_por($Raiz/SemSinal, Vector2(0, t.y * (0.24 if Tela.em_pe else 0.32)), Vector2(t.x, 60))
 	_por(nome_sala, mapa.position - Vector2(0, 54), Vector2(mapa.size.x, 48))
 
@@ -145,6 +149,10 @@ func atualizar() -> void:
 	costas.ligado = turno.costas
 	costas.texto = "Voltar" if turno.costas else "Virar"
 	som.visible = no_monitor
+	chave.visible = turno.costas
+	chave.ligado = not turno.queda
+	for b: Control in botoes.values() + [grade]:
+		b.modulate = Color(0.45, 0.45, 0.5) if turno.queda else Color.WHITE
 	if mapa.visible != no_monitor:
 		mapa.visible = no_monitor
 		_arrumar()

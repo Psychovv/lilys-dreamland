@@ -25,6 +25,11 @@ func tique(_delta: float) -> void:
 	pass
 
 
+## Tocou áudio nesta sala. Devolve se este foi atrás.
+func ouvir(_sala: StringName) -> bool:
+	return false
+
+
 ## Fica mais agressivo a cada hora a partir das 2h.
 func nivel() -> float:
 	return agressividade + maxf(0.0, turno.hora - 1)

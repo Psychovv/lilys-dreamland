@@ -5,6 +5,7 @@ extends Node3D
 
 const SHADER := preload("res://efeitos/sala.gdshader")
 const SUJEIRA := preload("res://efeitos/sujeira.png")
+const FEIXE := preload("res://efeitos/feixe.gdshader")
 const FOTO := preload("res://efeitos/foto.gdshader")
 const PASTA_FOTOS := "res://salas/fotos/"
 
@@ -22,7 +23,14 @@ const PASTA_FOTOS := "res://salas/fotos/"
 ## Chance de a lâmpada falhar a cada segundo.
 @export_range(0.0, 1.0) var mau_contato := 0.25
 
+## Força dos feixes de luz das lâmpadas de cima. 0 desliga.
+@export_range(0.0, 1.0) var feixes := 0.10
+## Grãos de poeira no ar, na frente da câmera.
+@export var poeira := 36
+
 var materiais: Array[ShaderMaterial] = []
+var cartazes := {} ## textura original: material
+var _feixes: Array[ShaderMaterial] = []
 var forca := 1.0
 var _falha := 0.0
 var _vultos: Array = []
@@ -45,6 +53,72 @@ func _ready() -> void:
 		l.light_energy *= luz_boneco
 		l.light_cull_mask = 1 # quem está colado na câmera sai desta camada e fica só com a própria luz
 		_energia_original[l] = l.light_energy
+		_criar_feixe(l)
+	_criar_poeira()
+
+
+## As lâmpadas quentes do teto desenham um cone no ar. As azuladas são só o luar que preenche a sala.
+func _criar_feixe(l: Light3D) -> void:
+	if feixes <= 0.0 or l.position.y < 1.9 or l.light_color.b > l.light_color.r or l.light_energy < 0.1 * luz_boneco:
+		return
+	var alto := minf(l.position.y - 0.15, 2.3)
+	var tubo := CylinderMesh.new()
+	tubo.top_radius = 0.07
+	tubo.bottom_radius = alto * 0.48
+	tubo.height = alto
+	tubo.cap_top = false
+	tubo.cap_bottom = false
+	tubo.radial_segments = 28
+	tubo.rings = 6
+	var m := ShaderMaterial.new()
+	m.shader = FEIXE
+	m.set_shader_parameter("cor", l.light_color)
+	m.set_shader_parameter("forca", feixes)
+	var c := MeshInstance3D.new()
+	c.mesh = tubo
+	c.material_override = m
+	c.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	var eixo := -l.basis.z if l is SpotLight3D else Vector3.DOWN
+	add_child(c)
+	c.basis = Basis(Quaternion(Vector3.DOWN, eixo.normalized()))
+	c.position = l.position + Vector3(0, 0.08, 0) + eixo.normalized() * alto * 0.5
+	_feixes.append(m)
+
+
+func _criar_poeira() -> void:
+	if poeira <= 0:
+		return
+	var p := CPUParticles3D.new()
+	p.amount = poeira
+	p.lifetime = 9.0
+	p.preprocess = 9.0
+	p.emission_shape = CPUParticles3D.EMISSION_SHAPE_BOX
+	p.emission_box_extents = Vector3(1.6, 0.9, 1.3)
+	p.gravity = Vector3.ZERO
+	p.direction = Vector3(1, 0.3, 0)
+	p.spread = 180.0
+	p.initial_velocity_min = 0.01
+	p.initial_velocity_max = 0.05
+	p.scale_amount_min = 0.4
+	p.scale_amount_max = 1.0
+	var grao := QuadMesh.new()
+	grao.size = Vector2.ONE * 0.008
+	var m := StandardMaterial3D.new()
+	m.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	m.blend_mode = BaseMaterial3D.BLEND_MODE_ADD
+	m.billboard_mode = BaseMaterial3D.BILLBOARD_PARTICLES
+	m.vertex_color_use_as_albedo = true
+	grao.material = m
+	p.mesh = grao
+	p.color = Color(0.34, 0.31, 0.27)
+	var some := Gradient.new()
+	some.set_color(0, Color.BLACK)
+	some.set_color(1, Color.BLACK)
+	some.add_point(0.3, Color.WHITE)
+	some.add_point(0.7, Color.WHITE)
+	p.color_ramp = some
+	add_child(p)
+	p.global_transform = Transform3D(Basis.IDENTITY, camera.global_position - camera.global_basis.z * 2.0)
 
 
 ## Peças que se mexem usam material comum, não o lightmap.
@@ -64,6 +138,8 @@ func _criar_material(nome: String) -> ShaderMaterial:
 	if nome.begins_with("tex_"):
 		m.set_shader_parameter("usa_textura", true)
 		m.set_shader_parameter("cor_tex", load("res://salas/texturas/%s.png" % nome.trim_prefix("tex_")))
+		if nome.trim_prefix("tex_p").is_valid_int():
+			cartazes[nome.trim_prefix("tex_")] = m
 	elif nome == "emis":
 		m.set_shader_parameter("emissao", 3.0)
 	materiais.append(m)
@@ -128,6 +204,8 @@ func acender(valor: float) -> void:
 
 func _aplicar(v: float) -> void:
 	parametro("forca_base", v)
+	for m in _feixes:
+		m.set_shader_parameter("forca", feixes * v)
 	if _foto:
 		_foto.material_override.set_shader_parameter("forca", v)
 	for l: Light3D in _energia_original:

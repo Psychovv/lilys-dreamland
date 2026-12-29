@@ -8,6 +8,7 @@ const CENAS_SALAS := {
 	&"oficina": "res://salas/oficina.tscn", &"duto": "res://salas/duto.tscn", &"estoque": "res://salas/estoque.tscn",
 	&"sala_jogos": "res://salas/sala_jogos.tscn", &"playground": "res://salas/playground.tscn", &"cozinha": "res://salas/cozinha.tscn",
 	&"corredor_f": "res://salas/corredor_f.tscn"}
+const CHANCE_CARTAZ := 0.10 ## de um cartaz do escritório mudar, a cada vez que o jogador para de olhar
 const DUTO: Array[StringName] = [&"duto", &"duto2", &"grade"]
 const AMBIENTE_FOTO := preload("res://efeitos/ambiente_foto.tres") ## sem mexer nos tons: a foto já vem pronta
 const CHANCE_RARO := 0.07 ## de as duas do palco virarem para a câmera, a cada vez que ela abre
@@ -98,6 +99,9 @@ func _ready() -> void:
 	hud.sala.connect(_trocar_sala)
 	hud.virar.connect(_virar_costas)
 	hud.audio.connect(_audio)
+	hud.disjuntor.connect(_religar)
+	turno.disjuntor_caiu.connect(_ao_cair_disjuntor)
+	turno.disjuntor_voltou.connect(_ao_voltar_disjuntor)
 	hud.desligar.connect(telefone.desligar)
 	telefone.falou.connect(hud.fala)
 	telefone.desligou.connect(_ao_desligar)
@@ -375,6 +379,7 @@ func _input(ev: InputEvent) -> void:
 	elif ev.is_action("cameras"): _monitor()
 	elif ev.is_action("virar"): _virar_costas()
 	elif ev.is_action("audio"): _audio()
+	elif ev.is_action("disjuntor"): _religar()
 	elif ev.is_action("desligar"): telefone.desligar()
 	elif ev.is_action("pausar"):
 		get_viewport().set_input_as_handled() # senão o HUD recebe a mesma tecla e despausa na hora
@@ -390,6 +395,9 @@ func _pode_agir() -> bool:
 
 func _porta(lado: String) -> void:
 	if not _pode_agir() or turno.monitor or turno.costas:
+		return
+	if turno.queda:
+		Som.tocar("clique", 0, -4, 0.6)
 		return
 	turno.alternar_porta(lado)
 	var fechou := turno.fechado(lado)
@@ -407,6 +415,9 @@ func _porta(lado: String) -> void:
 
 func _luz(lado: String) -> void:
 	if not _pode_agir() or turno.monitor or turno.costas:
+		return
+	if turno.queda:
+		Som.tocar("clique", 0, -4, 0.6)
 		return
 	turno.alternar_luz(lado)
 	Som.tocar("clique")
@@ -443,6 +454,7 @@ func _monitor() -> void:
 	Som.tocar("monitor_abre" if turno.monitor else "monitor_fecha", 0, -4)
 	if turno.monitor:
 		Som.laco("chiado_camera", -20, 0.1)
+		_mexer_nos_cartazes()
 	else:
 		Som.parar("chiado_camera", 0.1)
 		_giro = _alvo_giro
@@ -460,9 +472,35 @@ func _virar_costas() -> void:
 	if not _pode_agir() or turno.monitor:
 		return
 	turno.virar(not turno.costas)
+	if turno.costas:
+		_mexer_nos_cartazes()
 	Som.tocar("virar", 0, -4)
 	_atualizar_luz()
 	hud.atualizar()
+
+
+func _religar() -> void:
+	if _pode_agir() and turno.costas:
+		turno.religar()
+
+
+func _ao_cair_disjuntor() -> void:
+	Som.tocar("disjuntor_cai", 0, 0)
+	(salas[&"escritorio"] as Escritorio).acender(0.22)
+	_atualizar_luz()
+	hud.atualizar()
+
+
+func _ao_voltar_disjuntor() -> void:
+	Som.tocar("disjuntor_volta", 0, 0)
+	(salas[&"escritorio"] as Escritorio).acender(1.0)
+	hud.atualizar()
+
+
+## Tem alguém trocando os cartazes de lugar. Só acontece com o jogador olhando para outro lado.
+func _mexer_nos_cartazes() -> void:
+	if turno.numero >= 2 and turno.hora >= 1 and randf() < (CHANCE_CARTAZ if turno.numero < 4 else CHANCE_CARTAZ * 2.0):
+		(salas[&"escritorio"] as Escritorio).trocar_cartazes()
 
 
 ## A cantiga no alto-falante da câmera aberta.

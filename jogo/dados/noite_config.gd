@@ -21,6 +21,8 @@ const GASTO_MINIMO := 0.74
 @export_range(-10, 20) var coruja := 0.0
 ## Hora em que ela começa a se mexer.
 @export_range(0, 5) var coruja_acorda := 0
+## Vezes que o disjuntor cai.
+@export_range(0, 4) var quedas := 0
 ## Segundos antes de alguém se mexer.
 @export var folga := 0.0
 ## Multiplica o gasto de energia do Turno.
@@ -39,5 +41,6 @@ static func dos_niveis(niveis: Dictionary) -> NoiteConfig:
 	for id: String in niveis:
 		c.set(id, float(niveis[id]) * float(ESCALA.get(id, 1.0)) if niveis[id] > 0 else FORA)
 	var soma: int = niveis.values().reduce(func(a: int, b: int) -> int: return a + b)
+	c.quedas = 0 if soma == 0 else 2
 	c.gasto = lerpf(1.0, GASTO_MINIMO, minf(1.3 * soma / float(Estado.NIVEL_MAXIMO * niveis.size()), 1.0))
 	return c

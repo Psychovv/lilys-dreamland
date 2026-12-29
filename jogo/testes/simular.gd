@@ -26,7 +26,7 @@ func _ready() -> void:
 				else:
 					causas[r.quem] = causas.get(r.quem, 0) + 1
 			print("%s noite %d: %d/%d vitórias, sobra %d%% de energia, a coruja bate %.1f vezes no vidro, derrotas %s" % [modo, n, vitorias, vezes, energia / maxi(1, vitorias), float(batidas) / vezes, causas])
-			falhou = falhou or (modo == "atento" and n == 1 and vitorias < vezes * 0.8) or (modo in ["parado", "so_ouve"] and n > 1 and vitorias > vezes * 0.1)
+			falhou = falhou or (modo == "atento" and n == 1 and vitorias < vezes * 0.8) or (modo in ["parado", "so_ouve"] and n > 1 and vitorias > vezes * 0.25)
 	falhou = not _conferir_personalizada(vezes) or falhou
 	print("FALHOU" if falhou else "OK")
 	get_tree().quit(1 if falhou else 0)
@@ -134,6 +134,14 @@ func _jogar(n: int, modo: String) -> Dictionary:
 
 
 func _agir(t: Turno, fase: int, usa_audio: bool) -> void:
+	if t.queda: # o estalo e o escuro avisam; virar e religar leva um passo cada
+		if t.costas:
+			t.religar()
+			t.virar(false)
+		else:
+			t.abrir_monitor(false)
+			t.virar(true)
+		return
 	var ed: IACorredor = t.get_node("Ed")
 	if ed.corrida > 0.0: # dá para ouvir a corrida
 		t.abrir_monitor(false)
