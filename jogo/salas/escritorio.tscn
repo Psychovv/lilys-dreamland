@@ -5,6 +5,7 @@
 [ext_resource type="Texture2D" path="res://salas/modelos/escritorio_luz.png" id="3"]
 [ext_resource type="Texture2D" path="res://salas/modelos/escritorio_luzE.png" id="4"]
 [ext_resource type="Texture2D" path="res://salas/modelos/escritorio_luzD.png" id="5"]
+[ext_resource type="PackedScene" path="res://salas/escritorio_tras.tscn" id="6"]
 
 [node name="Escritorio" type="Node3D"]
 script = ExtResource("1")
@@ -67,6 +68,8 @@ omni_range = 6.0
 transform = Transform3D(1, 0, 0, 0, 0.97384, -0.22723, 0, 0.22723, 0.97384, 0, 2, -0.9)
 visible = false
 light_color = Color(1, 0.82, 0.63, 1)
-light_energy = 0.45
+light_energy = 0.03
 spot_range = 4.0
 spot_angle = 26.0
+
+[node name="Tras" parent="." instance=ExtResource("6")]
